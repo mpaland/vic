@@ -10,6 +10,8 @@
 #include "head/memory.h"
 #include "head/framebuffer.h"
 #include "head/MIPI_DCS.h"
+#include "head/SSD1331.h"
+#include "head/SSD1351.h"
 #include "io_stub.h"
 
 #include <vector>
@@ -576,4 +578,259 @@ TEST_CASE(framebuffer_raw_transfer_l1)
   // only the changed rect went to the head
   CHECK(mem.pixel({ 1, 1 }) != color::L1_to_color(1U));
   CHECK(mem.pixel({ 9, 5 }) != color::L1_to_color(1U));
+}
+
+
+///////////////////////////////////////////////////////////////////////////////
+// the same for the RGB565 OLED heads SSD1351 and SSD1331: an address window with one byte per address (15h columns,
+// 75h rows). The SSD1351 sends a command and its arguments as two io jobs and writes the RAM after 5Ch, the SSD1331
+// sends the window as one command job and every data job goes into the RAM.
+
+namespace {
+
+class ssd_panel
+{
+public:
+  static const std::size_t size = 128U;     // columns and rows of the model
+
+  /**
+   * \param one_job The window comes as one command job (SSD1331), else command and arguments are two jobs (SSD1351)
+   * \param vertical The address pointer runs down the column first (the rotated orientations)
+   */
+  ssd_panel(bool one_job, bool vertical)
+    : gram_(size * size, 0xFFFFU)
+    , one_job_(one_job)
+    , vertical_(vertical)
+    , cmd_(0U)
+    , args_(0U)
+    , x0_(0U), x1_(0U), y0_(0U), y1_(0U), x_(0U), y_(0U)
+    , high_(0U)
+    , half_(false)
+    , jobs_(0U)
+    , windows_(0U)
+    , outside_(0U)
+  { }
+
+  // io_stub write hook: the device handle is the panel
+  static void hook(io::handle_type device_handle, std::uint32_t option, const std::uint8_t* data, std::size_t length)
+  {
+    const_cast<ssd_panel*>(static_cast<const ssd_panel*>(device_handle))->write(option, data, length);
+  }
+
+  void write(std::uint32_t option, const std::uint8_t* data, std::size_t length)
+  {
+    ++jobs_;
+    if (option == 0U) {
+      if (one_job_) {
+        // SSD1331: the window is 15h c0 c1 75h r0 r1 in one job, other commands don't touch the window
+        if ((length == 6U) && (data[0] == 0x15U) && (data[3] == 0x75U)) {
+          x0_ = data[1];
+          x1_ = data[2];
+          y0_ = data[4];
+          y1_ = data[5];
+          start();
+        }
+      }
+      else {
+        // SSD1351: the command, its arguments follow as data
+        cmd_  = data[0];
+        args_ = 0U;
+        if (cmd_ == 0x5CU) {
+          start();
+        }
+      }
+      return;
+    }
+    for (std::size_t i = 0U; i < length; ++i) {
+      const std::uint8_t b = data[i];
+      if (!one_job_ && (cmd_ == 0x15U)) {
+        if (args_++ == 0U) { x0_ = b; } else { x1_ = b; }
+      }
+      else if (!one_job_ && (cmd_ == 0x75U)) {
+        if (args_++ == 0U) { y0_ = b; } else { y1_ = b; }
+      }
+      else if (one_job_ || (cmd_ == 0x5CU)) {
+        pixel(b);
+      }
+    }
+  }
+
+  const std::vector<std::uint16_t>& gram() const
+  { return gram_; }
+
+  // io jobs (calls of io::write) so far
+  std::size_t jobs() const
+  { return jobs_; }
+
+  // address windows the RAM was written through so far
+  std::size_t windows() const
+  { return windows_; }
+
+  // pixels written outside the window or the model
+  std::size_t outside() const
+  { return outside_; }
+
+  void reset_counters()
+  {
+    jobs_    = 0U;
+    windows_ = 0U;
+  }
+
+private:
+  // the pointer goes to the window start
+  void start()
+  {
+    x_    = x0_;
+    y_    = y0_;
+    half_ = false;
+    ++windows_;
+  }
+
+  // one byte of the pixel stream, two bytes per pixel, high byte first
+  void pixel(std::uint8_t b)
+  {
+    if (!half_) {
+      high_ = b;
+      half_ = true;
+      return;
+    }
+    half_ = false;
+    if ((x_ < size) && (y_ < size) && (x_ <= x1_) && (y_ <= y1_)) {
+      gram_[y_ * size + x_] = static_cast<std::uint16_t>((static_cast<std::uint16_t>(high_) << 8U) | b);
+    }
+    else {
+      ++outside_;
+    }
+    if (vertical_) {
+      if (++y_ > y1_) {
+        y_ = y0_;
+        if (++x_ > x1_) {
+          x_ = x0_;
+        }
+      }
+    }
+    else {
+      if (++x_ > x1_) {
+        x_ = x0_;
+        if (++y_ > y1_) {
+          y_ = y0_;
+        }
+      }
+    }
+  }
+
+  std::vector<std::uint16_t>  gram_;
+  const bool                  one_job_;
+  const bool                  vertical_;
+  std::uint8_t                cmd_;
+  std::size_t                 args_;
+  std::size_t                 x0_, x1_, y0_, y1_, x_, y_;
+  std::uint8_t                high_;
+  bool                        half_;
+  std::size_t                 jobs_;
+  std::size_t                 windows_;
+  std::size_t                 outside_;
+};
+
+
+// io jobs of a line of w pixels through blit(): pieces of 64 pixels, each with a window and blocks of 32 pixels
+std::size_t ssd_line_jobs(std::size_t w, std::size_t window_jobs)
+{
+  std::size_t jobs = 0U;
+  for (std::size_t x = 0U; x < w; x += 64U) {
+    const std::size_t n = (w - x) < 64U ? (w - x) : 64U;
+    jobs += window_jobs + (n + 31U) / 32U;
+  }
+  return jobs;
+}
+
+
+// one screen in both ways, like compare_ways(), with the stream blocks of 32 pixels of these heads
+template<typename LCD, std::uint16_t W, std::uint16_t H>
+void compare_ssd(bool one_job, bool vertical)
+{
+  const std::size_t window_jobs = one_job ? 1U : 5U;    // 15h .. 75h .. in one job, or 15h, args, 75h, args, 5Ch
+  io_stub::clear();
+  io_stub::set_write_hook(&ssd_panel::hook);
+  static ssd_panel raw_panel(one_job, vertical), old_panel(one_job, vertical);
+  static LCD raw_lcd(&raw_panel), old_lcd(&old_panel);
+  static head::framebuffer<W, H, 1U, color::format_RGB565>   raw_fb(raw_lcd);
+  static head::framebuffer<W, H, 1U, color::format_ARGB8888> old_fb(old_lcd);
+  raw_fb.init();
+  old_fb.init();
+  dc raw_dc(raw_fb), old_dc(old_fb);
+  const std::int16_t w = static_cast<std::int16_t>(W), h = static_cast<std::int16_t>(H);
+
+  // a whole picture
+  picture(raw_dc, w, h);
+  picture(old_dc, w, h);
+  CHECK(raw_panel.gram() == old_panel.gram());
+
+  // a small change: only its rect goes to the display
+  const rect_type box = { static_cast<std::int16_t>(w / 10), static_cast<std::int16_t>(h / 4),
+                          static_cast<std::int16_t>(w - w / 10), static_cast<std::int16_t>(h / 2) };
+  const std::size_t bw = static_cast<std::size_t>(box.width()), bh = static_cast<std::size_t>(box.height());
+  raw_panel.reset_counters();
+  old_panel.reset_counters();
+  raw_dc.set_color(color::argb(0x00U, 0xC0U, 0x30U));
+  old_dc.set_color(color::argb(0x00U, 0xC0U, 0x30U));
+  raw_dc.box(box);
+  old_dc.box(box);
+  CHECK(raw_panel.gram() == old_panel.gram());
+  CHECK_EQ(raw_panel.windows(), 1U);
+  CHECK_EQ(raw_panel.jobs(), window_jobs + (bw * bh + 31U) / 32U);
+  CHECK_EQ(old_panel.windows(), bh * ((bw + 63U) / 64U));
+  CHECK_EQ(old_panel.jobs(), bh * ssd_line_jobs(bw, window_jobs));
+
+  // the whole screen: one window against a window per piece of a line
+  raw_panel.reset_counters();
+  old_panel.reset_counters();
+  for (std::size_t n = 0U; n < 2U; ++n) {
+    dc& d = (n == 0U) ? raw_dc : old_dc;
+    d.present_lock();
+    d.set_color(color::argb(0x80U, 0x00U, 0x60U));
+    d.box({ 0, 0, w, h });
+    d.set_color(color::argb(0x00U, 0xFFU, 0xFFU));
+    d.line({ 0, static_cast<std::int16_t>(h - 1) }, { static_cast<std::int16_t>(w - 1), 0 });
+    d.present_lock(false);
+  }
+  CHECK(raw_panel.gram() == old_panel.gram());
+  CHECK_EQ(raw_panel.windows(), 1U);
+  CHECK_EQ(raw_panel.jobs(), window_jobs + (static_cast<std::size_t>(W) * H + 31U) / 32U);
+  CHECK_EQ(old_panel.windows(), static_cast<std::size_t>(H) * ((static_cast<std::size_t>(W) + 63U) / 64U));
+  CHECK_EQ(old_panel.jobs(), static_cast<std::size_t>(H) * ssd_line_jobs(W, window_jobs));
+
+  CHECK_EQ(raw_panel.outside(), 0U);
+  CHECK_EQ(old_panel.outside(), 0U);
+  io_stub::clear();
+}
+
+} // namespace
+
+
+// SSD1351, 128 x 128, the upright 1.5" module
+TEST_CASE(framebuffer_raw_transfer_SSD1351)
+{
+  compare_ssd<head::SSD1351<128U, 128U, drv::orientation_0m>, 128U, 128U>(false, false);
+}
+
+
+// SSD1351 rotated: the address pointer runs down the RAM columns
+TEST_CASE(framebuffer_raw_transfer_SSD1351_rotated)
+{
+  compare_ssd<head::SSD1351<128U, 128U, drv::orientation_90>, 128U, 128U>(false, true);
+}
+
+
+// SSD1331, 96 x 64, the upright 0.96" module, without the graphic accelerator (the model has none)
+TEST_CASE(framebuffer_raw_transfer_SSD1331)
+{
+  compare_ssd<head::SSD1331<96U, 64U, drv::orientation_180, head::SSD1331_SPI, false, false>, 96U, 64U>(true, false);
+}
+
+
+// SSD1331 rotated, 64 x 96
+TEST_CASE(framebuffer_raw_transfer_SSD1331_rotated)
+{
+  compare_ssd<head::SSD1331<64U, 96U, drv::orientation_90, head::SSD1331_SPI, false, false>, 64U, 96U>(true, true);
 }

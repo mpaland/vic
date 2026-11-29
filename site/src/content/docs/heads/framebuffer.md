@@ -54,7 +54,7 @@ Other formats are rejected with a `static_assert`. `plane_size()` returns the by
   extend its dirty rect. `pixel_get()` reads the active plane, so read back always works.
 - `present()` transfers the dirty rect of the displayed plane to the bound head, clears the dirty rect and calls
   `head.present()`. It first offers the rect as it is stored with `head.blit_raw()`: a head which takes the storage
-  format (the `MIPI_DCS` head takes RGB565) streams the whole rect with one address setup and no conversion. Else it
+  format (the `MIPI_DCS`, `SSD1351` and `SSD1331` heads take RGB565) streams the whole rect with one address setup and no conversion. Else it
   goes row by row in chunks of up to 64 pixels with `head.blit()`; a head with a GRAM window streams every chunk with
   one address setup.
 - `cls()` clears the active plane; if it is the displayed plane, the bound head clears itself with its own (fast)

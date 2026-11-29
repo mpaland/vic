@@ -48,7 +48,7 @@
 
 
 // defines the head name and version
-#define VIC_HEAD_SSD1331_VERSION   "SSD1331 head 1.00"
+#define VIC_HEAD_SSD1331_VERSION   "SSD1331 head 1.01"
 
 namespace vic {
 namespace head {
@@ -516,6 +516,46 @@ protected:
     }
     stream_end();
     advance(static_cast<std::size_t>(r.width()) * static_cast<std::size_t>(r.height()));
+  }
+
+
+  /**
+   * Write a block of RGB565 pixels as it is stored (the flush of an RGB565 framebuffer): one address window, the
+   * pixels are streamed without a conversion
+   * \param rect Destination rect, right and bottom are outside the rect
+   * \param data Pixel block, two bytes per pixel, low byte first, row major
+   * \param stride Distance between two rows in bytes
+   * \param format Format of the pixels
+   * \return false for any other format than RGB565
+   */
+  virtual bool blit_raw(const rect_type& rect, const std::uint8_t* data, std::size_t stride, color::format_type format)
+  {
+    if (format != color::format_RGB565) {
+      return false;
+    }
+
+    // clip to the screen
+    rect_type r = rect;
+    std::size_t skip_x = 0U, skip_y = 0U;
+    if (r.left < 0) { skip_x = static_cast<std::size_t>(-r.left); r.left = 0; }
+    if (r.top  < 0) { skip_y = static_cast<std::size_t>(-r.top);  r.top  = 0; }
+    if (!clip(r)) {
+      return true;    // nothing of the block is on the screen
+    }
+
+    // set the window to the block, the address pointer wraps inside the window
+    set_window(r.left, static_cast<std::int16_t>(r.right - 1), r.top, static_cast<std::int16_t>(r.bottom - 1));
+    const std::uint8_t* row = data + skip_y * stride + skip_x * 2U;
+    stream_begin();
+    for (std::int16_t y = r.top; y < r.bottom; ++y, row += stride) {
+      const std::uint8_t* p = row;
+      for (std::int16_t x = r.left; x < r.right; ++x, p += 2) {
+        stream_pixel(static_cast<std::uint16_t>(p[0] | (static_cast<std::uint16_t>(p[1]) << 8U)));
+      }
+    }
+    stream_end();
+    advance(static_cast<std::size_t>(r.width()) * static_cast<std::size_t>(r.height()));
+    return true;
   }
 
 
