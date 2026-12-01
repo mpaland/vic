@@ -15,6 +15,13 @@ the widget.
 
 ![svg widget with Bootstrap Icons](/vic/media/demo_widget_page5.png)
 
+Multicolor icons are rendered in their own colors with `color = color::none`: every path keeps its fill color. The
+weather station page of the widget demo uses [Twemoji](https://github.com/jdecked/twemoji) weather icons (Copyright
+2019 Twitter, Inc and other contributors, graphics licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/)),
+their `circle` elements converted once into paths of two arcs for the micro profile:
+
+![svg widget with multicolor Twemoji weather icons](/vic/media/demo_widget_page6.png)
+
 :::note[Micro profile by default]
 vic configures SVGIN in `lib/svg_cfg.h` with the **micro profile** `SVG_PROFILE_MICRO`: the smallest renderer with 4 to
 5 KB of code for icons out of **filled paths**. Many icon sets are drawn with filled paths only (for example Bootstrap

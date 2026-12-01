@@ -321,6 +321,10 @@ renders icon sets like Bootstrap Icons or Material Icons as they come, see the
 [svgin readme](https://github.com/mpaland/svgin#icon-or-micro-profile). More sophisticated icons with strokes, basic shapes
 and transformations need another profile at a bigger code footprint: `SVG_PROFILE_ICON` (20 to 27 KB) or the complete
 renderer (28 to 38 KB, adds gradients, dashes and `use`). 
+Multicolor icons work with the micro profile as long as every path has its own fill color: the weather icons of the
+demo are [Twemoji](https://github.com/jdecked/twemoji) (Copyright 2019 Twitter, Inc and other contributors, graphics
+licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/)), their circles converted into paths once.
+The other demo icons are [Bootstrap Icons](https://icons.getbootstrap.com) (MIT). 
   
 Input routing is one function: the application calls `widget::base::event({x, y}, widget::event_tap)` from
 its touch, mouse or button driver with the position and the event (`event_down`, `event_up`, `event_tap`,
@@ -334,7 +338,7 @@ focus, no styles and no theme engine, full featured GUIs belong to a library on 
 
 `demo/demo_widget.cpp` shows every widget with its specific features (orientations, border, bitmap formats,
 alignment, color escapes, bands, ticks, fill mode, dual markers, anti aliasing, the input widgets operated by
-a simulated touch, the level meters and the batteries, SVG icons) on five pages, 50 s recording:
+a simulated touch, the level meters and the batteries, SVG icons, a weather station with multicolor icons) on six pages, 60 s recording:
 
 ![](doc/demo_widget.gif)
 
