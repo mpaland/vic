@@ -52,6 +52,10 @@
 //   an upright pair with four hard color zones, all four orientations
 // - battery:  a phone size battery, the low level color, the charging symbol, the level as blocks
 //   and upright batteries
+// The fifth page shows the svg widget with the Bootstrap Icons (MIT), rendered by SVGIN in its micro profile:
+// - icons:    22 icons with their own tint color
+// - scaling:  one icon from 12 to 48 pixel, the vector is rendered sharp at every size
+// - color / document: a big icon which changes its tint every frame and its document every second
 //
 // Link this file together with windows/main.cpp (see demo/CMakeLists.txt)
 //
@@ -79,6 +83,7 @@
 #include "widget/compass.h"
 #include "widget/vumeter.h"
 #include "widget/battery.h"
+#include "widget/svg.h"
 #include "sprite.h"
 
 // fonts
@@ -87,6 +92,9 @@
 
 // the coin sprite sheet is used as raw RGB565 bitmap
 #include "sprite_sheets/coin.h"
+
+// SVG icons for the svg widget
+#include "svg_icons/bootstrap.h"
 
 
 // the head is created in main.cpp
@@ -951,6 +959,89 @@ void page4(std::uint32_t frames)
   }
 }
 
+///////////////////////////////////////////////////////////////////////////////
+// P A G E   5  -  S V G
+//
+
+namespace {
+
+typedef vic::widget::svg<256U> svg_small_type;  // 256 byte render an icon up to 128 pixel wide in bands
+typedef vic::widget::svg<>     svg_type;        // 512 byte
+
+const std::size_t SVG_ICONS = sizeof(svg_icons) / sizeof(svg_icons[0]);
+
+// tint colors of the icon grid
+const vic::color::value_type svg_tints[] = { COL_CYAN, COL_BLUE, COL_GREEN, COL_ORANGE, COL_TEXT, COL_YELLOW, COL_RED };
+
+svg_small_type::config_type svg_small_cfg(std::int16_t x, std::int16_t y, std::uint16_t size, const svg_icon_type& icon, vic::color::value_type color)
+{
+  const svg_small_type::config_type cfg = { { x, y }, size, size, icon.doc, icon.len, color, COL_BG };
+  return cfg;
+}
+
+} // namespace
+
+
+/**
+ * Page 5: svg
+ * \param frames Frames to show the page
+ */
+void page5(std::uint32_t frames)
+{
+  // G R O U P   B O X E S
+  group_type grp_icons(head(), group_cfg(  2,   8, 318, 100, "svg icons"));
+  group_type grp_scale(head(), group_cfg(  2, 106, 206, 196, "scaling"));
+  group_type grp_color(head(), group_cfg(210, 106, 318, 196, "color / document"));
+  grp_icons.init(); grp_scale.init(); grp_color.init();
+
+  // I C O N S  -  every icon is rendered once, the widget is not needed afterwards
+  for (std::size_t i = 0U; i < SVG_ICONS; ++i) {
+    const std::int16_t x = static_cast<std::int16_t>(12 + (i % 11U) * 27U);
+    const std::int16_t y = static_cast<std::int16_t>(20 + (i / 11U) * 32U);
+    svg_small_type icon(head(), svg_small_cfg(x, y, 24U, svg_icons[i], svg_tints[i % (sizeof(svg_tints) / sizeof(svg_tints[0]))]));
+    icon.init();
+  }
+  label_type icons_txt(head(), label_cfg(10, 84, 300U, 12U, font_lcd, label_type::align_center, COL_NAME));
+  icons_txt.init();
+  icons_txt.set_text("Bootstrap Icons - micro profile, filled paths");
+
+  // S C A L I N G  -  the gear from 12 to 48 pixel
+  const std::uint16_t sizes[] = { 12U, 16U, 24U, 32U, 48U };
+  std::int16_t x = 12;
+  for (std::size_t i = 0U; i < sizeof(sizes) / sizeof(sizes[0]); ++i) {
+    svg_small_type icon(head(), svg_small_cfg(x, static_cast<std::int16_t>(166 - sizes[i]), sizes[i], svg_icons[4], COL_TEXT));
+    icon.init();
+    x = static_cast<std::int16_t>(x + sizes[i] + 10);
+  }
+  label_type scale_txt(head(), label_cfg(10, 174, 190U, 12U, font_lcd, label_type::align_center, COL_NAME));
+  scale_txt.init();
+  scale_txt.set_text("12 16 24 32 48 pixel");
+
+  // C O L O R   /   D O C U M E N T  -  tint and document change at runtime
+  const svg_type::config_type big_cfg = { { 240, 118 }, 48U, 48U, svg_icons[0].doc, svg_icons[0].len, COL_CYAN, COL_BG };
+  svg_type big(head(), big_cfg);
+  label_type big_txt(head(), label_cfg(214, 174, 100U, 12U, font_lcd, label_type::align_center, COL_NAME));
+  big.init();
+  big_txt.init();
+  big_txt.set_text(svg_icons[0].name);
+
+  // A N I M A T I O N
+  std::size_t doc = 0U;
+  for (std::uint32_t t = 0U; t < frames; ++t) {
+    if ((t % 25U) == 24U) {
+      // next document every second
+      doc = (doc + 1U) % SVG_ICONS;
+      big.set_document(svg_icons[doc].doc, svg_icons[doc].len);
+      big_txt.set_text(svg_icons[doc].name);
+    }
+    // tint: a slow walk around the color wheel
+    big.set_color(vic::color::argb(static_cast<std::uint8_t>(wave(t, 120U,   0, 64, 255)),
+                                   static_cast<std::uint8_t>(wave(t, 120U, 120, 64, 255)),
+                                   static_cast<std::uint8_t>(wave(t, 120U, 240, 64, 255))));
+    vic::io::delay(FRAME_MS);
+  }
+}
+
 
 void demo()
 {
@@ -967,5 +1058,7 @@ void demo()
     page3(250U);
     _dc.cls(COL_BG);
     page4(250U);
+    _dc.cls(COL_BG);
+    page5(250U);
   }
 }
