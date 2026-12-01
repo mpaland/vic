@@ -31,7 +31,7 @@
 - Multihead driver, combine any number of (different) single displays to one big display screen
 - Platform and CPU independent code, NO dependencies, NO STL, NO new/delete, NO `float` - just clean and pure C++(11)
 - Platform independent low level driver design with I/O abstraction, **the very same low level display driver runs everywhere**
-- Simple widgets like bitmaps (raw and XPM), gauges, checkboxes, progress bars, etc.
+- Simple widgets like bitmaps (raw and XPM), SVG icons, gauges, checkboxes, progress bars, etc.
 - Support of scaling vector fonts
 - Support of different font formats (proportional, monospace), ASCII/UTF-8 support and text/font rendering
 - Framebuffer, viewport and blitter support
@@ -82,7 +82,7 @@ How VIC compares to other popular embedded display libraries:
 | Anti aliased fonts | ✅ | ✅ | ✅ | ✅ | ❌ | - |
 | Scalable vector fonts | ✅ | optional (Tiny TTF, FreeType) | ❌ | ❌ | ❌ | ❌ |
 | UTF-8 | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
-| Widgets | 19 (gauges, sliders, buttons ...) | 30+ with layouts, styles, themes | one button | one button | one button | menus and dialogs |
+| Widgets | 20 (gauges, sliders, buttons ...) | 30+ with layouts, styles, themes | one button | one button | one button | menus and dialogs |
 | Input | touch event routing | touch, keypad, encoder | touch drivers | touch driver (XPT2046) | ❌ | buttons, encoder |
 | PC simulator | Windows, X11 | SDL, X11, Wayland, Windows | SDL, OpenCV, Linux framebuffer | ❌ | ❌ | SDL |
 | Unit tests on every commit | ✅ | ✅ | build checks | ❌ | one host test | build tests |
@@ -314,6 +314,13 @@ costs only their pixels and the background restores itself.
 `widget::vumeter` is a segmented level meter in four orientations, its colors are an array used as hard zones or
 as gradient, `widget::battery` is a battery symbol with a level from 0 to 100 %, a low level color, a charging
 symbol and an optional level in blocks. 
+`widget::svg<>` renders SVG icons out of the flash into a box, tinted with one color or in the colors of the document.
+The renderer is [SVGIN](https://github.com/mpaland/svgin) (`lib/svg.h`, no heap, no float), configured in `lib/svg_cfg.h`
+with the **micro profile by default**: the smallest renderer (4 to 5 KB of code) for icons out of filled paths, which
+renders icon sets like Bootstrap Icons or Material Icons as they come, see the
+[svgin readme](https://github.com/mpaland/svgin#icon-or-micro-profile). More sophisticated icons with strokes, basic shapes
+and transformations need another profile at a bigger code footprint: `SVG_PROFILE_ICON` (20 to 27 KB) or the complete
+renderer (28 to 38 KB, adds gradients, dashes and `use`). 
   
 Input routing is one function: the application calls `widget::base::event({x, y}, widget::event_tap)` from
 its touch, mouse or button driver with the position and the event (`event_down`, `event_up`, `event_tap`,
@@ -327,7 +334,7 @@ focus, no styles and no theme engine, full featured GUIs belong to a library on 
 
 `demo/demo_widget.cpp` shows every widget with its specific features (orientations, border, bitmap formats,
 alignment, color escapes, bands, ticks, fill mode, dual markers, anti aliasing, the input widgets operated by
-a simulated touch, the level meters and the batteries) on four pages, 40 s recording:
+a simulated touch, the level meters and the batteries, SVG icons) on five pages, 50 s recording:
 
 ![](doc/demo_widget.gif)
 
@@ -625,6 +632,7 @@ Every widget takes the head and a `config_type` struct, `init()` draws it.
 | `compass` | `set_heading()`, `anti_aliasing_enable()` |
 | `vumeter` | `set_value()`, `set_range()` |
 | `battery` | `set_level()`, `set_color()`, `set_charging()` |
+| `svg<>` | `set_document()`, `set_color()` (tint), `result()` |
 | `button`, `imagebutton` | pressed look on down / up, `set_caption()`, `set_active()` (imagebutton) |
 | `checkbox` | `set_checked()`, `toggle()`, toggles on tap |
 | `toggle` (switch) | `set_state()`, `toggle_state()`, toggles on tap |

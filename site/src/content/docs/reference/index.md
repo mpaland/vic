@@ -73,7 +73,7 @@ don't present are marked in their description.
 | [`vic::drv`](/vic/reference/drv/) | `drv.h` | Driver base class of every head: screen, viewport, framebuffer planes, display control and the virtual hooks a head overrides. |
 | [`vic::sprite`](/vic/reference/sprite/) | `sprite.h` | Sprite engine: `canvas`, `sheet`, `canvas_sheet` and `canvas_sheet_xy` sprites with z-order, rotation and collision detection. |
 | [`vic::shader`](/vic/reference/shader/) | `shader/base.h`, `shader/brush.h`, `shader/gradient.h`, `shader/rotate.h` | Pixel and vertex shaders of the shader pipe: clipping, zoom, offset, flip, tint, alpha blend, brush, gradients, rotate. |
-| [`vic::widget`](/vic/reference/widgets/) | `widget/*.h` | Widgets: bitmap, progress, label, textbox, gauges, LED, input widgets and more. |
+| [`vic::widget`](/vic/reference/widgets/) | `widget/*.h` | Widgets: bitmap, SVG icons, progress, label, textbox, gauges, LED, input widgets and more. |
 | [`vic::color`, `vic::util`](/vic/reference/color-util/) | `color.h`, `util.h` | Color formats, assembly, blending, conversion and named colors; vertex, pixel and rect types, integer math helpers. |
 | [`vic::font`](/vic/reference/fonts/) | `font.h`, `font/*.h` | Font structures and the available bitmap and vector fonts, font generators. |
 | [Configuration](/vic/reference/config/) | `vic_cfg.h` | Global compile time options. |

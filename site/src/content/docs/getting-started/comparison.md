@@ -32,7 +32,7 @@ How vic compares to other popular embedded display libraries:
 | Anti aliased fonts | ✅ | ✅ | ✅ | ✅ | ❌ | - |
 | Scalable [vector fonts](/vic/reference/fonts/) | ✅ | optional (Tiny TTF, FreeType) | ❌ | ❌ | ❌ | ❌ |
 | UTF-8 | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
-| [Widgets](/vic/reference/widgets/) | 19 (gauges, sliders, buttons ...) | 30+ with layouts, styles, themes | one button | one button | one button | menus and dialogs |
+| [Widgets](/vic/reference/widgets/) | 20 (gauges, sliders, buttons ...) | 30+ with layouts, styles, themes | one button | one button | one button | menus and dialogs |
 | Input | touch event routing | touch, keypad, encoder | touch drivers | touch driver (XPT2046) | ❌ | buttons, encoder |
 | PC simulator | Windows, X11 | SDL, X11, Wayland, Windows | SDL, OpenCV, Linux framebuffer | ❌ | ❌ | SDL |
 | Unit tests on every commit | ✅ | ✅ | build checks | ❌ | one host test | build tests |

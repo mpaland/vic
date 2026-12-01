@@ -2,7 +2,7 @@
 title: vumeter
 description: A segmented level meter in four orientations, colored by hard zones or a gradient.
 sidebar:
-  order: 19
+  order: 20
 ---
 
 `vumeter` is a level meter out of segments, like the LED bargraph of an audio device. The segment colors come from an

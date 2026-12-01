@@ -38,7 +38,7 @@ prog.set_pos(50);                         // delta draw: only the changed part o
 - Every widget (except `bitmap`) has a public `redraw()` which draws it completely. `init()` calls it.
 - A widget draws within a `present_lock()` of its drawing context, so the head is presented once per change.
 - Setters draw as little as possible: `progress`, `arc`, `spinner`, `vumeter`, `battery` and the fill of `bargauge`
-  are delta drawn, `label`, `checkbox`, `led`, `toggle`, `slider`, `spinbox` and `compass` redraw only on a changed
+  are delta drawn, `label`, `checkbox`, `led`, `toggle`, `slider`, `spinbox`, `compass` and `svg` redraw only on a changed
   value.
 - Colors with `color::none` (for example `color_bg` or `color_border`) mean "don't draw this part", the background
   below is left untouched.
@@ -163,6 +163,7 @@ The [input example](/vic/examples/input/) operates a complete settings page with
 | [`slider`](/vic/reference/widgets/slider/) | `widget/slider.h` | Track with a knob |
 | [`spinbox`](/vic/reference/widgets/spinbox/) | `widget/spinbox.h` | Numeric value with minus and plus buttons |
 | [`spinner`](/vic/reference/widgets/spinner/) | `widget/spinner.h` | Rotating ring segment, a busy indicator |
+| [`svg`](/vic/reference/widgets/svg/) | `widget/svg.h` | SVG icons out of the flash, tinted or in their own colors |
 | [`toggle`](/vic/reference/widgets/switch/) | `widget/switch.h` | On / off switch with a sliding knob |
 | [`textbox`](/vic/reference/widgets/textbox/) | `widget/textbox.h` | Multi line text with word wrap and scrolling |
 | [`vumeter`](/vic/reference/widgets/vumeter/) | `widget/vumeter.h` | Segmented level meter with color zones or a gradient |
