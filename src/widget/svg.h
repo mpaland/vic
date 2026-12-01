@@ -44,13 +44,13 @@
 //   A smaller buffer makes the rendering slower, never fail
 //
 // Profile:
-// vic configures SVGIN with lib/svg_cfg.h, which sets the micro profile SVG_PROFILE_MICRO by default:
-// the smallest renderer (4 to 5 KB of code) for icons out of filled paths, which is what most icon sets
+// vic configures SVGIN with the micro profile SVG_PROFILE_MICRO by default:
+// The smallest renderer (4 to 5 KB of code) for icons out of filled paths, which is what most icon sets
 // are made of. Strokes, basic shapes and transformations are left out, icons with them can be prepared
 // once with an optimizer like SVGO. For more sophisticated icons another profile can be set in
-// lib/svg_cfg.h at a bigger code footprint: SVG_PROFILE_ICON (20 to 27 KB, adds strokes, basic shapes and
+// vic_cfg.h at a bigger code footprint: SVG_PROFILE_ICON (20 to 27 KB, adds strokes, basic shapes and
 // transformations) or no profile for the complete renderer (28 to 38 KB, adds gradients, dashes, use,
-// opacity ...). See https://github.com/mpaland/svgin#icon-or-micro-profile
+// opacity ...). See https://github.com/mpaland/svgin#icon-or-micro-profile for further infos
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -58,11 +58,6 @@
 #define _VIC_WIDGET_SVG_H_
 
 #include "widget.h"
-
-// SVGIN takes its configuration out of lib/svg_cfg.h (micro profile by default)
-#ifndef SVG_INCLUDE_CONFIG_H
-#define SVG_INCLUDE_CONFIG_H
-#endif
 #include "../lib/svg.h"
 
 

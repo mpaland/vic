@@ -44,5 +44,15 @@
 // (Latin-1: umlauts, accents, symbols), that is less than half of the font data, e.g. 11 KB instead of 27 KB
 #define VIC_FONT_VECTOR_ASCII_ONLY  0
 
+// Micro profile: the smallest renderer with 4 to 5 KB of code, for the filled paths of
+// an icon. Of the switches below only the ones for arcs, for color keywords and for anti aliasing have an effect
+// If this doesn't render all parts, use the SVG_PROFILE_ICON profile
+// All other options are default
+#define SVG_PROFILE_MICRO
+
+// Profile for small icons: the complete renderer with all switches which are marked with (icon) set.
+// Paths, basic shapes, groups and transformations with fills and strokes of one color are left, more switches can be set in addition
+// This is not used as default here
+//#define SVG_PROFILE_ICON
 
 #endif  // _VIC_CFG_H_
