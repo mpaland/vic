@@ -87,17 +87,33 @@ std::uint32_t alpha(const Head& h, int x, int y)
   return c == color::none ? 0U : color::get_alpha(c);
 }
 
-// sum of the alpha of all pixels (coverage area * 255)
+// intensity of a pixel coverage (0 .. 64) like the rasterizer: 255 * coverage ^ (1 / 2.2)
+std::uint32_t intensity(std::uint32_t c)
+{
+  return static_cast<std::uint32_t>(std::lround(255.0 * std::pow(c / 64.0, 1.0 / 2.2)));
+}
+
+// coverage (0 .. 64) of a pixel alpha, the inverse of intensity()
+std::uint32_t coverage(std::uint32_t a)
+{
+  std::uint32_t c = 0U;
+  while (c < 64U && intensity(c) < a) {
+    ++c;
+  }
+  return c;
+}
+
+// sum of the coverage of all pixels (coverage area * 255)
 template<typename Head>
 std::uint32_t alpha_sum(const Head& h)
 {
   std::uint32_t sum = 0U;
   for (std::int16_t y = 0; y < static_cast<std::int16_t>(h.screen_height()); ++y) {
     for (std::int16_t x = 0; x < static_cast<std::int16_t>(h.screen_width()); ++x) {
-      sum += alpha(h, x, y);
+      sum += coverage(alpha(h, x, y));
     }
   }
-  return sum;
+  return sum * 255U / 64U;
 }
 
 // coverage area matches within 0.5 % (the alpha is truncated per pixel)
@@ -161,10 +177,10 @@ TEST_CASE(fonts_vector_square_subpixel)
   head_type h;
   render(h, f, 33U);
   CHECK_EQ(vic_test::count_pixels_not(h, color::none), 17U * 17U);
-  CHECK_EQ(alpha(h, 4 + 8,  4 + 8),  255U * 36U / 64U);    // corner
-  CHECK_EQ(alpha(h, 4 + 24, 4 + 24), 255U * 36U / 64U);    // corner
-  CHECK_EQ(alpha(h, 4 + 8,  4 + 16), 255U * 48U / 64U);    // left edge
-  CHECK_EQ(alpha(h, 4 + 16, 4 + 24), 255U * 48U / 64U);    // bottom edge
+  CHECK_EQ(alpha(h, 4 + 8,  4 + 8),  intensity(36U));     // corner
+  CHECK_EQ(alpha(h, 4 + 24, 4 + 24), intensity(36U));     // corner
+  CHECK_EQ(alpha(h, 4 + 8,  4 + 16), intensity(48U));     // left edge
+  CHECK_EQ(alpha(h, 4 + 16, 4 + 24), intensity(48U));     // bottom edge
   CHECK_EQ(alpha(h, 4 + 16, 4 + 16), 255U);                // inside
   CHECK(area_near(alpha_sum(h), 16.5 * 16.5));
 }
@@ -178,7 +194,7 @@ TEST_CASE(fonts_vector_triangle)
   head_type h;
   render(h, f, 64U);
   CHECK(area_near(alpha_sum(h), 64.0 * 64.0 / 2.0));
-  CHECK_EQ(alpha(h, 4 + 10, 4 + 10), 255U / 2U);          // diagonal
+  CHECK_EQ(alpha(h, 4 + 10, 4 + 10), intensity(32U));     // diagonal
   CHECK_EQ(alpha(h, 4 + 5,  4 + 20), 255U);                // below the diagonal (y down)
   CHECK_EQ(alpha(h, 4 + 20, 4 + 5),  0U);                  // above
 }
@@ -225,7 +241,7 @@ TEST_CASE(fonts_vector_steep_edge)
   bool same = true;
   for (std::int16_t y = 0; y < 64; ++y) {
     const std::uint32_t a = alpha(h, 4 + 10, 4 + y);
-    same = same && (a >= 255U * 52U / 64U) && (a <= 255U * 54U / 64U);
+    same = same && (a >= intensity(52U)) && (a <= intensity(54U));
     same = same && (alpha(h, 4 + 11, 4 + y) == 255U) && (alpha(h, 4 + 9, 4 + y) == 0U);
     same = same && (alpha(h, 4 + 39, 4 + y) == 255U) && (alpha(h, 4 + 40, 4 + y) == 0U);
   }
