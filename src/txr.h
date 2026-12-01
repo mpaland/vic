@@ -680,6 +680,22 @@ private:
   }
 
 
+  // the coverage of a pixel (0 .. 64) to its intensity (0 .. 255): intensity = 255 * coverage ^ (1 / 2.2).
+  // A pixel half covered by a stroke shows more than half of its colour: the edges of curves and thin strokes
+  // are not dimmer than the hinted stems, small text stays as bright as large text (gamma of the panels)
+  static std::uint8_t vec_intensity(std::int32_t coverage)
+  {
+    static const std::uint8_t curve[65] = {
+      0,  39,  53,  63,  72,  80,  87,  93,  99, 105, 110, 115, 119,
+    124, 128, 132, 136, 140, 143, 147, 150, 154, 157, 160, 163, 166,
+    169, 172, 175, 178, 181, 183, 186, 189, 191, 194, 196, 199, 201,
+    204, 206, 208, 211, 213, 215, 217, 219, 222, 224, 226, 228, 230,
+    232, 234, 236, 238, 240, 242, 244, 246, 248, 249, 251, 253, 255
+    };
+    return curve[coverage];
+  }
+
+
   // n / d rounded to nearest, d > 0
   static inline std::int32_t vec_div(std::int32_t n, std::int32_t d)
   {
@@ -874,7 +890,7 @@ private:
           const std::int32_t c = s < 0 ? (s < -64 ? 64 : -s) : (s > 64 ? 64 : s);
           if (c) {
             pixel_set({ static_cast<std::int16_t>(x_act_ + px0 + x), static_cast<std::int16_t>(y_act_ + py0 + row) },
-                      color::set_alpha(color_, static_cast<std::uint8_t>(color_alpha * static_cast<std::uint32_t>(c) / 64U)));
+                      color::set_alpha(color_, static_cast<std::uint8_t>((color_alpha * vec_intensity(c)) / 255U)));
           }
         }
       }
