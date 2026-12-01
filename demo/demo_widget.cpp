@@ -56,6 +56,9 @@
 // - icons:    22 icons with their own tint color
 // - scaling:  one icon from 12 to 48 pixel, the vector is rendered sharp at every size
 // - color / document: a big icon which changes its tint every frame and its document every second
+// The sixth page is a weather station with multicolor Twemoji icons (CC-BY 4.0), every path has its own color:
+// - weather:  the weather of today with a big icon, the temperature, wind and rain
+// - forecast: the next seven days, the station moves on by one day every two seconds
 //
 // Link this file together with windows/main.cpp (see demo/CMakeLists.txt)
 //
@@ -95,6 +98,7 @@
 
 // SVG icons for the svg widget
 #include "svg_icons/bootstrap.h"
+#include "svg_icons/twemoji.h"
 
 
 // the head is created in main.cpp
@@ -1043,6 +1047,134 @@ void page5(std::uint32_t frames)
 }
 
 
+///////////////////////////////////////////////////////////////////////////////
+// P A G E   6  -  W E A T H E R
+//
+
+namespace {
+
+// weather of a day: icon index in weather_icons, temperatures, wind and rain
+typedef struct tag_weather_day_type {
+  std::uint8_t icon;
+  std::int8_t  high;
+  std::int8_t  low;
+  std::uint8_t wind;    // km/h
+  std::uint8_t rain;    // %
+} weather_day_type;
+
+const weather_day_type weather_days[] = {
+  {  0U, 24, 13,  8U,  0U }, {  1U, 22, 12, 10U,  5U }, {  2U, 19, 11, 14U, 20U }, {  5U, 17, 10, 18U, 60U },
+  {  6U, 14,  9, 22U, 90U }, {  9U, 16, 10, 35U, 80U }, {  8U, 18, 12, 28U, 40U }, {  3U, 20, 11, 12U, 10U },
+  { 14U, 21, 13,  9U, 30U }, { 12U, 11,  6,  4U, 10U }, {  4U,  8,  3, 16U, 30U }, { 10U,  1, -4, 20U, 70U },
+  { 11U, -3, -8, 12U, 20U }, {  7U, 12,  7, 25U, 85U }, { 13U, 15,  9, 60U, 50U }, {  0U, 23, 12,  6U,  0U }
+};
+const std::size_t WEATHER_DAYS = sizeof(weather_days) / sizeof(weather_days[0]);
+
+const char* const day_names[] = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+
+const std::size_t FORECAST = 7U;     // forecast days
+const std::int16_t FORECAST_W = 44;  // width of a forecast column
+
+label_type::config_type day_txt_cfg(std::size_t i)
+{
+  return label_cfg(static_cast<std::int16_t>(6 + static_cast<std::int16_t>(i) * FORECAST_W), 124, static_cast<std::uint16_t>(FORECAST_W), 10U, font_lcd, label_type::align_center, COL_NAME);
+}
+
+label_type::config_type day_temp_cfg(std::size_t i)
+{
+  return label_cfg(static_cast<std::int16_t>(6 + static_cast<std::int16_t>(i) * FORECAST_W), 176, static_cast<std::uint16_t>(FORECAST_W), 10U, font_lcd, label_type::align_center, COL_TEXT);
+}
+
+svg_small_type::config_type day_icon_cfg(std::size_t i)
+{
+  const svg_small_type::config_type cfg = { { static_cast<std::int16_t>(12 + static_cast<std::int16_t>(i) * FORECAST_W), 138 }, 32U, 32U, nullptr, 0U, vic::color::none, COL_BG };
+  return cfg;
+}
+
+// "high/low" without stdio
+void temp_range(char* str, std::int8_t high, std::int8_t low)
+{
+  const std::int8_t v[2] = { high, low };
+  for (std::size_t i = 0U; i < 2U; ++i) {
+    std::int16_t t = v[i];
+    if (t < 0) {
+      *str++ = '-';
+      t = static_cast<std::int16_t>(-t);
+    }
+    if (t >= 10) {
+      *str++ = static_cast<char>('0' + t / 10);
+    }
+    *str++ = static_cast<char>('0' + t % 10);
+    if (i == 0U) {
+      *str++ = '/';
+    }
+  }
+  *str = '\0';
+}
+
+} // namespace
+
+
+/**
+ * Page 6: weather station with multicolor icons
+ * \param frames Frames to show the page
+ */
+void page6(std::uint32_t frames)
+{
+  // G R O U P   B O X E S
+  group_type grp_today(head(), group_cfg(2,   8, 318, 108, "weather - Twemoji, multicolor"));
+  group_type grp_days (head(), group_cfg(2, 114, 318, 196, "forecast"));
+  grp_today.init(); grp_days.init();
+
+  // T O D A Y  -  the icons are rendered in their own colors: color::none
+  const svg_type::config_type today_cfg = { { 14, 20 }, 80U, 80U, nullptr, 0U, vic::color::none, COL_BG };
+  svg_type today(head(), today_cfg);
+  label_type today_txt (head(), label_cfg(108, 22, 200U, 18U, font_16,  label_type::align_left, COL_TEXT));
+  label_type today_temp(head(), label_cfg(136, 46,  80U, 18U, font_16,  label_type::align_left, COL_YELLOW));
+  label_type today_wind(head(), label_cfg(108, 74, 200U, 10U, font_lcd, label_type::align_left, COL_NAME));
+  label_type today_rain(head(), label_cfg(108, 86, 200U, 10U, font_lcd, label_type::align_left, COL_NAME));
+  {
+    const svg_small_type::config_type cfg = { { 108, 42 }, 24U, 24U, weather_thermometer, sizeof(weather_thermometer) - 1U, vic::color::none, COL_BG };
+    svg_small_type thermo(head(), cfg);
+    thermo.init();
+  }
+  today.init(); today_txt.init(); today_temp.init(); today_wind.init(); today_rain.init();
+
+  // F O R E C A S T  -  seven columns of day, icon and temperatures
+  label_type day_txt[FORECAST] = { { head(), day_txt_cfg(0U) }, { head(), day_txt_cfg(1U) }, { head(), day_txt_cfg(2U) }, { head(), day_txt_cfg(3U) },
+                                   { head(), day_txt_cfg(4U) }, { head(), day_txt_cfg(5U) }, { head(), day_txt_cfg(6U) } };
+  svg_small_type day_icon[FORECAST] = { { head(), day_icon_cfg(0U) }, { head(), day_icon_cfg(1U) }, { head(), day_icon_cfg(2U) }, { head(), day_icon_cfg(3U) },
+                                        { head(), day_icon_cfg(4U) }, { head(), day_icon_cfg(5U) }, { head(), day_icon_cfg(6U) } };
+  label_type day_temp[FORECAST] = { { head(), day_temp_cfg(0U) }, { head(), day_temp_cfg(1U) }, { head(), day_temp_cfg(2U) }, { head(), day_temp_cfg(3U) },
+                                    { head(), day_temp_cfg(4U) }, { head(), day_temp_cfg(5U) }, { head(), day_temp_cfg(6U) } };
+  for (std::size_t i = 0U; i < FORECAST; ++i) {
+    day_txt[i].init(); day_icon[i].init(); day_temp[i].init();
+  }
+
+  // A N I M A T I O N  -  one day every two seconds
+  for (std::uint32_t t = 0U; t < frames; ++t) {
+    if ((t % 50U) == 0U) {
+      const std::size_t d = t / 50U;
+      const weather_day_type& w = weather_days[d % WEATHER_DAYS];
+      today.set_document(weather_icons[w.icon].doc, weather_icons[w.icon].len);
+      today_txt.set_text(weather_icons[w.icon].name);
+      today_temp.set_value(w.high, 0U, "°C");
+      today_wind.set_value(w.wind, 0U, " km/h wind");
+      today_rain.set_value(w.rain, 0U, " % rain");
+      for (std::size_t i = 0U; i < FORECAST; ++i) {
+        const weather_day_type& f = weather_days[(d + 1U + i) % WEATHER_DAYS];
+        char str[12];
+        temp_range(str, f.high, f.low);
+        day_txt[i].set_text(day_names[(d + 1U + i) % 7U]);
+        day_icon[i].set_document(weather_icons[f.icon].doc, weather_icons[f.icon].len);
+        day_temp[i].set_text(str);
+      }
+    }
+    vic::io::delay(FRAME_MS);
+  }
+}
+
+
 void demo()
 {
   head().init();
@@ -1060,5 +1192,7 @@ void demo()
     page4(250U);
     _dc.cls(COL_BG);
     page5(250U);
+    _dc.cls(COL_BG);
+    page6(250U);
   }
 }
