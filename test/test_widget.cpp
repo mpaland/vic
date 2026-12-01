@@ -23,6 +23,7 @@
 #include "widget/compass.h"
 #include "widget/vumeter.h"
 #include "widget/battery.h"
+#include "widget/svg.h"
 #include "font/LCD_6x8.h"
 #include <string.h>
 #include "head/memory.h"
@@ -977,6 +978,76 @@ TEST_CASE(widget_led)
   CHECK_EQ(s.pixel({ 5, 8 }), color::white);
   CHECK_EQ(s.pixel({ 1, 5 }), color::none);
   CHECK_EQ(s.pixel({ 9, 5 }), color::none);
+}
+
+
+///////////////////////////////////////////////////////////////////////////////
+// S V G
+//
+
+namespace {
+const char SVG_SQUARE[] = "<svg viewBox=\"0 0 10 10\"><path d=\"M0 0H10V10H0z\"/></svg>";
+const char SVG_BLUE[]   = "<svg viewBox=\"0 0 10 10\"><path fill=\"#0000ff\" d=\"M0 0H10V10H0z\"/></svg>";
+const char SVG_HALF[]   = "<svg viewBox=\"0 0 10 10\"><path d=\"M0 0H5V10H0z\"/></svg>";
+} // namespace
+
+TEST_CASE(widget_svg_render_and_tint)
+{
+  head::memory<20, 20> h;
+  widget::svg<>::config_type cfg = { { 5, 5 }, 10U, 10U, SVG_SQUARE, sizeof(SVG_SQUARE) - 1U, color::red, color::none };
+  widget::svg<> s(h, cfg);
+  s.init();
+  CHECK_EQ(s.result(), ::svg::complete);
+  CHECK_EQ(vic_test::count_pixels(h, color::red), 100U);
+  CHECK_EQ(h.pixel({ 5, 5 }), color::red);
+  CHECK_EQ(h.pixel({ 14, 14 }), color::red);
+  CHECK_EQ(h.pixel({ 4, 5 }), color::none);
+  CHECK_EQ(h.pixel({ 15, 14 }), color::none);
+  CHECK_EQ(h.present_count(), 1U);
+  CHECK(s.find({ 10, 10 }) == &s);
+  CHECK(s.find({ 15, 15 }) == nullptr);
+
+  // same color: nothing is drawn
+  h.reset_counters();
+  s.set_color(color::red);
+  CHECK_EQ(h.pixel_set_count(), 0U);
+  CHECK_EQ(h.present_count(), 0U);
+  s.set_color(color::green);
+  CHECK_EQ(vic_test::count_pixels(h, color::green), 100U);
+
+  // no tint: the colors of the document
+  s.set_color(color::none);
+  s.set_document(SVG_BLUE, sizeof(SVG_BLUE) - 1U);
+  CHECK_EQ(vic_test::count_pixels(h, color::blue), 100U);
+}
+
+
+TEST_CASE(widget_svg_document_and_background)
+{
+  head::memory<20, 20> h;
+  widget::svg<64U>::config_type cfg = { { 0, 0 }, 10U, 10U, SVG_SQUARE, sizeof(SVG_SQUARE) - 1U, color::white, color::black };
+  widget::svg<64U> s(h, cfg);
+  s.init();
+  CHECK_EQ(vic_test::count_pixels(h, color::white), 100U);
+
+  // same document: nothing is drawn
+  h.reset_counters();
+  s.set_document(SVG_SQUARE, sizeof(SVG_SQUARE) - 1U);
+  CHECK_EQ(h.pixel_set_count(), 0U);
+
+  // the background clears the right half
+  s.set_document(SVG_HALF, sizeof(SVG_HALF) - 1U);
+  CHECK_EQ(s.result(), ::svg::complete);
+  CHECK_EQ(vic_test::count_pixels(h, color::white), 50U);
+  CHECK_EQ(vic_test::count_pixels(h, color::black), 50U);
+  CHECK_EQ(h.pixel({ 4, 9 }), color::white);
+  CHECK_EQ(h.pixel({ 5, 0 }), color::black);
+
+  // no document: only the background
+  s.set_document("<html/>", 7U);
+  CHECK_EQ(s.result(), ::svg::no_document);
+  CHECK_EQ(vic_test::count_pixels(h, color::black), 100U);
+  CHECK_EQ(h.oob_count(), 0U);
 }
 
 
