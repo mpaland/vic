@@ -92,7 +92,7 @@ private:
     dc&                      dc_;
     const color::value_type& tint_;
 
-    color::value_type paint(::svg::color_type c) const
+    inline color::value_type paint(::svg::color_type c) const
     {
       if (tint_ == color::none) {
         return c;
