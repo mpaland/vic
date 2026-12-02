@@ -14,6 +14,8 @@ set "TTF=%ROOT%\src\font\ttf\Montserrat-Regular.ttf"
 %GEN% "%TTF%" --size 12 --bpp 2 || exit /b 1
 %GEN% "%TTF%" --size 16 --bpp 4 || exit /b 1
 %GEN% "%TTF%" --size 24 --bpp 4 || exit /b 1
+rem monospaced (fixed) variant, the cell width is the advance of '0'
+%GEN% "%TTF%" --size 14 --bpp 4 --fixed || exit /b 1
 
 rem Michroma: ASCII + Latin-1
 set "TTF=%ROOT%\src\font\ttf\Michroma-Regular.ttf"

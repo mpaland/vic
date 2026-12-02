@@ -12,6 +12,7 @@
 #include "font/Montserrat_12_aa2.h"
 #include "font/Montserrat_16_aa4.h"
 #include "font/Montserrat_24_aa4.h"
+#include "font/Montserrat_fixed_14_aa4.h"
 #include "font/Michroma_10_aa2.h"
 #include "font/Michroma_12_aa2.h"
 #include "font/Michroma_16_aa4.h"
@@ -40,6 +41,7 @@ font::Montserrat_10_aa2  montserrat_10;
 font::Montserrat_12_aa2  montserrat_12;
 font::Montserrat_16_aa4  montserrat_16;
 font::Montserrat_24_aa4  montserrat_24;
+font::Montserrat_fixed_14_aa4 montserrat_fixed_14;
 font::Michroma_10_aa2 michroma_10;
 font::Michroma_12_aa2 michroma_12;
 font::Michroma_16_aa4 michroma_16;
@@ -54,6 +56,7 @@ const font_entry fonts[] = {
   { &montserrat_12, "Montserrat_12_aa2", 12U, 2U, true, 180U },
   { &montserrat_16, "Montserrat_16_aa4", 16U, 4U, true, 180U },
   { &montserrat_24, "Montserrat_24_aa4", 24U, 4U, true, 180U },
+  { &montserrat_fixed_14, "Montserrat_fixed_14_aa4", 14U, 4U, true, 180U },
   { &michroma_10, "Michroma_10_aa2", 10U, 2U, true, 180U },
   { &michroma_12, "Michroma_12_aa2", 12U, 2U, true, 180U },
   { &michroma_16, "Michroma_16_aa4", 16U, 4U, true, 180U },
@@ -195,6 +198,36 @@ TEST_CASE(fonts_render)
   CHECK(height_10 >= 4 && height_10 <= 10);
   CHECK(height_24 >= 10 && height_24 <= 24);
   CHECK(height_24 > height_10);
+}
+
+
+TEST_CASE(fonts_fixed)
+{
+  // the monospaced font: every glyph has the same advance and its ink inside the cell
+  const font::font_type& fixed = montserrat_fixed_14;
+  const font::info_type& info  = fixed.info();
+  const font::charinfo_ext_type* zero = find_glyph(info, '0');
+  REQUIRE(zero != nullptr);
+  const std::uint8_t cell = zero->xdist;
+  CHECK(cell > 0U);
+  for (const font::prop_ext_type* b = info.family.prop_ext; !!b; b = b->next) {
+    for (std::uint32_t c = b->first; c <= b->last; ++c) {
+      const font::charinfo_ext_type& g = b->char_info_ext[c - b->first];
+      CHECK(g.xdist == cell);
+      CHECK(g.xpos >= 0);
+      CHECK(static_cast<std::int32_t>(g.xpos) + g.xsize <= cell);
+    }
+  }
+
+  // narrow and wide text of the same length have the same extent
+  head_type h;
+  dc d(h);
+  tc t(d);
+  t.set_font(montserrat_fixed_14);
+  rect_type r1, r2;
+  t.get_extend(r1, (const std::uint8_t*)"iiii");
+  t.get_extend(r2, (const std::uint8_t*)"WWWW");
+  CHECK_EQ(r1.right, r2.right);
 }
 
 

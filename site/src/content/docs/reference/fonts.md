@@ -47,6 +47,7 @@ tc.out({ 0, 30 }, (const std::uint8_t*)"23.5");
 | `Montserrat_12_aa2` | `font/Montserrat_12_aa2.h` | Proportional, UNICODE | 12 | 2 | ASCII + Latin-1 |
 | `Montserrat_16_aa4` | `font/Montserrat_16_aa4.h` | Proportional, UNICODE | 16 | 4 | ASCII + Latin-1 |
 | `Montserrat_24_aa4` | `font/Montserrat_24_aa4.h` | Proportional, UNICODE | 24 | 4 | ASCII + Latin-1 |
+| `Montserrat_fixed_14_aa4` | `font/Montserrat_fixed_14_aa4.h` | Monospaced, 9 pixel cell, UNICODE | 14 | 4 | ASCII + Latin-1 |
 | `Michroma_10_aa2` | `font/Michroma_10_aa2.h` | Proportional, UNICODE | 10 | 2 | ASCII + Latin-1 |
 | `Michroma_12_aa2` | `font/Michroma_12_aa2.h` | Proportional, UNICODE | 12 | 2 | ASCII + Latin-1 |
 | `Michroma_16_aa4` | `font/Michroma_16_aa4.h` | Proportional, UNICODE | 16 | 4 | ASCII + Latin-1 |

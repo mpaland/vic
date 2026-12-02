@@ -183,6 +183,7 @@ Fonts are header files in `src/font/`, a font is a class with one `info()` metho
 - `LCD_6x8`, `LCD_6x10`, `LCD_8x8`: monospaced 1 bit pixel fonts for small displays
 - `Montserrat_10_aa2`, `Montserrat_12_aa2`, `Montserrat_16_aa4`, `Montserrat_24_aa4`: proportional, anti aliased,
   ASCII + Latin-1, generated from the Montserrat TTF (OFL)
+- `Montserrat_fixed_14_aa4`: monospaced Montserrat (9 pixel cell, wide glyphs condensed), anti aliased, ASCII + Latin-1
 - `Michroma_10_aa2`, `Michroma_12_aa2`, `Michroma_16_aa4`, `Michroma_24_aa4`: same for the Michroma TTF (OFL)
 - `Orbitron_10_aa2`, `Orbitron_12_aa2`, `Orbitron_16_aa4`, `Orbitron_24_aa4`: same for the Orbitron TTF (OFL), ASCII
   and most of Latin-1
