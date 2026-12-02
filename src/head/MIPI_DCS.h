@@ -24,13 +24,13 @@
 // THE SOFTWARE.
 //
 // \brief Generic MIPI DCS head for the SPI / parallel TFT controllers which share
-// the MIPI Display Command Set: ILI9341, ILI9488, ST7735, ST7789, ST7796, GC9A01
-// and JD9853. The controllers differ only in their vendor init sequence, the panel
+// the MIPI Display Command Set: ILI9341, ILI9342C / E, ILI9488, ST7735, ST7789, ST7796,
+// GC9A01 and JD9853. The controllers differ only in their vendor init sequence, the panel
 // size, the GRAM offset of the panel and the pixel format on SPI (the ILI9488
 // takes 18 bit pixels only). The head writes directly into the GRAM through the
 // column / row address window (2Ah / 2Bh / 2Ch) with native auto increment, the
 // orientation is done with the MADCTL register (36h).
-// The init tables follow the reference drivers (TFT_eSPI, Adafruit), see
+// The init tables follow the reference drivers (TFT_eSPI, Adafruit, M5GFX), see
 // doc/MIPI_DCS.md.
 //
 // io layer convention: io::write() option 0 = command, 1 = data (the D/C line),
@@ -47,7 +47,7 @@
 
 
 // defines the head name and version
-#define VIC_HEAD_MIPI_DCS_VERSION   "MIPI DCS head 1.01"
+#define VIC_HEAD_MIPI_DCS_VERSION   "MIPI DCS head 1.02"
 
 namespace vic {
 namespace head {
@@ -61,7 +61,9 @@ typedef enum tag_MIPI_DCS_controller_type {
   MIPI_DCS_ST7789,      // 240 x 320 (240 x 240, 135 x 240 with offsets)
   MIPI_DCS_ST7796,      // 320 x 480
   MIPI_DCS_GC9A01,      // 240 x 240 round
-  MIPI_DCS_JD9853       // 240 x 320 (172 x 320 with offset), init from the OTP
+  MIPI_DCS_JD9853,      // 240 x 320 (172 x 320 with offset), init from the OTP
+  MIPI_DCS_ILI9342C,    // 320 x 240 (landscape GRAM: orientation_0 is 320 wide)
+  MIPI_DCS_ILI9342E     // 320 x 240, the successor of the ILI9342C with another vendor command set
 } MIPI_DCS_controller_type;
 
 
@@ -211,6 +213,39 @@ namespace MIPI_DCS_init {
     0x29, 0x80, 20                                  // display on
   };
 
+  // the 2" IPS panel of the M5Stack CoreS3 (values of the M5GFX panel driver)
+  static const std::uint8_t ILI9342C[] = {
+    0xC8, 3, 0xFF, 0x93, 0x42,                      // enable the extended command set
+    0xC0, 2, 0x12, 0x12,                            // power control 1
+    0xC1, 1, 0x03,                                  // power control 2
+    0xC5, 1, 0xF2,                                  // VCOM control 1
+    0xB0, 1, 0xE0,                                  // RGB interface signal control
+    0xF6, 3, 0x01, 0x00, 0x00,                      // interface control
+    0xE0, 15, 0x00, 0x0C, 0x11, 0x04, 0x11, 0x08, 0x37, 0x89, 0x4C, 0x06, 0x0C, 0x0A, 0x2E, 0x34, 0x0F,
+    0xE1, 15, 0x00, 0x0B, 0x11, 0x05, 0x13, 0x09, 0x33, 0x67, 0x48, 0x07, 0x0E, 0x0B, 0x2E, 0x33, 0x0F,
+    0xB6, 4, 0x08, 0x82, 0x1D, 0x04,                // display function control
+    0x38, 0,                                        // idle mode off
+    0x11, 0x80, 120,                                // sleep out
+    0x29, 0x80, 20                                  // display on
+  };
+
+  // the same panel with the ILI9342E: the vendor registers and both gamma tables moved (DDh, E4h / E5h)
+  static const std::uint8_t ILI9342E[] = {
+    0xDD, 1, 0x01,                                  // enable the extended command set
+    0xD5, 1, 0x00,
+    0xB1, 1, 0x22,
+    0xC8, 1, 0x38,                                  // power control 3 (VCOM)
+    0xCB, 1, 0x1C,
+    0xC9, 1, 0x1A,
+    0xCA, 1, 0x1A,
+    0xB7, 4, 0x5A, 0x41, 0x11, 0x19,
+    0xE4, 15, 0x04, 0x08, 0x11, 0x06, 0x12, 0x07, 0x3A, 0x76, 0x47, 0x07, 0x0F, 0x0A, 0x11, 0x19, 0x05,
+    0xE5, 15, 0x02, 0x03, 0x07, 0x06, 0x12, 0x07, 0x36, 0x5F, 0x48, 0x06, 0x10, 0x0C, 0x16, 0x14, 0x09,
+    0x38, 0,                                        // idle mode off
+    0x11, 0x80, 120,                                // sleep out
+    0x29, 0x80, 20                                  // display on
+  };
+
 } // namespace MIPI_DCS_init
 
 
@@ -225,7 +260,7 @@ namespace MIPI_DCS_init {
  * \param Screen_Size_Y Logical screen height in pixel
  * \param Orientation Hardware orientation of the display
  * \param RGB_to_BGR MADCTL BGR bit, most modules need it with RGB565 data (default: all but ST7789)
- * \param Invert Display inversion (21h), the ST7789 and GC9A01 modules need it
+ * \param Invert Display inversion (21h), the ST7789, GC9A01 and ILI9342 (IPS) modules need it
  * \param Color_18bit 18 bit pixels (3 bytes, 3Ah = 66h) instead of RGB565 (3Ah = 55h), mandatory for the ILI9488 on SPI
  * \param Offset_X Column offset of the panel in the GRAM, in the orientation the window commands see (after MADCTL),
  *                 e.g. ST7789 240 x 240: 0 / 0 for orientation_0 and orientation_90, 0 / 80 for orientation_0m and
@@ -238,7 +273,8 @@ template<MIPI_DCS_controller_type Controller,
          std::uint16_t Screen_Size_X, std::uint16_t Screen_Size_Y,                 // X, Y size, must match the orientation
          drv::orientation_type Orientation = drv::orientation_0,                   // hardware orientation of the display
          bool RGB_to_BGR  = (Controller != MIPI_DCS_ST7789),                       // MADCTL BGR bit
-         bool Invert      = (Controller == MIPI_DCS_ST7789) || (Controller == MIPI_DCS_GC9A01),   // display inversion on
+         bool Invert      = (Controller == MIPI_DCS_ST7789) || (Controller == MIPI_DCS_GC9A01) ||
+                            (Controller == MIPI_DCS_ILI9342C) || (Controller == MIPI_DCS_ILI9342E),   // display inversion on
          bool Color_18bit = (Controller == MIPI_DCS_ILI9488),                      // 18 bit pixels
          std::uint16_t Offset_X = 0U, std::uint16_t Offset_Y = 0U                  // panel offset in the GRAM
 >
@@ -665,6 +701,8 @@ private:
       case MIPI_DCS_ST7789  : length = sizeof(MIPI_DCS_init::ST7789);  return MIPI_DCS_init::ST7789;
       case MIPI_DCS_ST7796  : length = sizeof(MIPI_DCS_init::ST7796);  return MIPI_DCS_init::ST7796;
       case MIPI_DCS_JD9853  : length = sizeof(MIPI_DCS_init::JD9853);  return MIPI_DCS_init::JD9853;
+      case MIPI_DCS_ILI9342C : length = sizeof(MIPI_DCS_init::ILI9342C); return MIPI_DCS_init::ILI9342C;
+      case MIPI_DCS_ILI9342E : length = sizeof(MIPI_DCS_init::ILI9342E); return MIPI_DCS_init::ILI9342E;
       case MIPI_DCS_GC9A01  :
       default               : length = sizeof(MIPI_DCS_init::GC9A01);  return MIPI_DCS_init::GC9A01;
     }

@@ -259,7 +259,7 @@ Available heads are:
 | `ILI9325` | ILI9325 TFT controller |
 | `IT8951` | IT8951 16 gray level e-paper controller (6" .. 13.3" panels, color filter panels with 4096 colors), no framebuffer |
 | `JD79667` | JD79667 black / white / yellow / red e-paper |
-| `MIPI_DCS` | MIPI DCS TFT controllers (ILI9341, ILI9488, ST7735, ST7789, ST7796, GC9A01, JD9853 ...) |
+| `MIPI_DCS` | MIPI DCS TFT controllers (ILI9341, ILI9342C / E, ILI9488, ST7735, ST7789, ST7796, GC9A01, JD9853 ...) |
 | `PCD8544` | Nokia 5110 / 3310 LCD |
 | `SSD1306` | SSD1306 / SSD1309 / SH1106 monochrome OLEDs |
 | `SSD1322` | SSD1322 4 bit grayscale OLEDs |

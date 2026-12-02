@@ -1,11 +1,12 @@
-# MIPI DCS TFT controllers programming summary (ILI9341, ILI9488, ST7735, ST7789, ST7796, GC9A01, JD9853)
+# MIPI DCS TFT controllers programming summary (ILI9341, ILI9342C / E, ILI9488, ST7735, ST7789, ST7796, GC9A01, JD9853)
 
 Sources in this folder: `ILI9341.pdf` (ILI Technology, 240RGBx320, 262K color), `ILI9488.pdf` (ILI Technology,
 320RGBx480, 16.7M color, Preliminary V090), `ST7735.pdf` (Sitronix ST7735R), `ST7789.pdf` (Sitronix ST7789VW V1.0),
 `ST7796.pdf` (Sitronix ST7796S V1.0), `GC9A01.pdf` (Galaxycore GC9A01A), `JD9853.pdf` (Jadard JD9853). The
 detailed per controller references with the full command tables are `ILI9341.md`, `ILI9488.md`, `ST7735.md`,
-`ST7789.md`, `ST7796.md`, `GC9A01.md` and `JD9853.md`; this file holds what they have in common. The seven
-controllers implement the
+`ST7789.md`, `ST7796.md`, `GC9A01.md` and `JD9853.md`; this file holds what they have in common. The ILI9342C and
+the ILI9342E have no file of their own: their row in the overview and their init tables in section 5 are what the
+head needs. All these controllers implement the
 MIPI DCS (Display Command Set) user commands, so one head drives them all; they differ in their vendor
 ("command 2") registers, the panel size, the GRAM offset of the panel and the pixel formats of the serial
 interface. The last section describes the vic head `src/head/MIPI_DCS.h`.
@@ -21,6 +22,7 @@ interface. The last section describes the vic head `src/head/MIPI_DCS.h`.
 | ST7796 | 320 x 480 x 18 bit | 3.5" / 4" 320 x 480 | 8/9/16/18 bit 8080, 3/4 wire SPI, RGB, DSI | vendor registers behind CSCON (F0h) |
 | GC9A01 | 240 x 240 x 18 bit | 1.28" round 240 x 240 | 8/9/16/18 bit 8080, 3/4 wire SPI, 2 data line SPI, RGB | inter register enable (FEh / EFh) before the vendor registers, inversion on |
 | JD9853 | 240 x 320 x 18 bit | 1.47" 172 x 320 (column offset 34), 2" 240 x 320 | 8/9 bit 8080, 3/4 wire SPI, 2 lane SPI, QSPI, 6 bit RGB | vendor registers in the OTP, init is SLPOUT + DISPON |
+| ILI9342C, ILI9342E | 320 x 240 x 18 bit | 2" IPS 320 x 240 (M5Stack Core, CoreS3) | 8/9/16/18 bit 8080, 3/4 wire SPI, RGB | landscape GRAM: `orientation_0` is 320 wide; inversion on, BGR; the E is the successor with another vendor command set (`ILI9342E.pdf`) |
 
 All accept 1.65 .. 3.3 V I/O (IOVCC / VDDI), the 4 wire SPI is `CS`, `SCL`, `SDA`, `D/C`
 (D/C = 0 command, 1 parameter / pixel data), typical clock 20 .. 80 MHz for writes, much slower for reads.
@@ -43,7 +45,7 @@ Pixel formats (3Ah COLMOD, DBI[2:0] = MCU interface, DPI[2:0] = RGB interface):
 
 | 3Ah | Format | Bytes on SPI | Supported by |
 |---|---|---|---|
-| 55h (DBI = 101) | 16 bit RGB565 | 2 | ILI9341, ST7735, ST7789, ST7796, GC9A01, JD9853; not on the ILI9488 serial interface |
+| 55h (DBI = 101) | 16 bit RGB565 | 2 | ILI9341, ILI9342C / E, ST7735, ST7789, ST7796, GC9A01, JD9853; not on the ILI9488 serial interface |
 | 66h (DBI = 110) | 18 bit RGB666 | 3 (6 bits left aligned per byte) | all |
 | 77h (DBI = 111) | 24 bit RGB888 | 3 | ILI9488, ST7796 (parallel / DPI / DSI only, not on SPI) |
 
@@ -71,7 +73,7 @@ column / row offset that depends on the mirror bits, e.g. ST7789 240 x 240: offs
 | 01 | SWRESET | software reset, wait 5 ms (120 ms before SLPOUT) |
 | 10 / 11 | SLPIN / SLPOUT | sleep in / out, 120 ms before the next sleep command, 5 ms before other commands |
 | 13 | NORON | normal display mode (leave partial mode) |
-| 20 / 21 | INVOFF / INVON | display inversion, the ST7789 and GC9A01 modules show correct colors with INVON |
+| 20 / 21 | INVOFF / INVON | display inversion, the ST7789, GC9A01 and ILI9342 (IPS) modules show correct colors with INVON |
 | 28 / 29 | DISPOFF / DISPON | display off (blank) / on |
 | 35 | TEON | tearing effect line on (GC9A01 init) |
 | 36 | MADCTL | see section 3 |
@@ -88,17 +90,22 @@ VMCTR, interface mode B0h, frame rate B1h, inversion B4h, DFUNCTR B6h, E9h, adju
 (SWRESET, SLPOUT, NORON, DISPON, the module defaults are fine), `ST7796` (SWRESET, SLPOUT, CSCON C3h / 96h to
 unlock, inversion B4h, DFUNCTR B6h, E8h timing, PWCTR2/3, VCOM C5h, gamma, CSCON 3Ch / 69h to lock, DISPON),
 `GC9A01` (inter register enable FEh / EFh and the long vendor register list, TEON, SLPOUT, DISPON), `JD9853`
-(SWRESET 120 ms, SLPOUT, NORON, DISPON, the vendor registers come from the OTP). MADCTL, COLMOD and the inversion are
-set by the head after the table.
+(SWRESET 120 ms, SLPOUT, NORON, DISPON, the vendor registers come from the OTP). The two ILI9342 tables carry the
+values of the M5GFX panel driver (`Panel_ILI9342.hpp`) for the 2" IPS panel of the M5Stack CoreS3: `ILI9342C`
+(SETEXTC C8h FFh 93h 42h, PWCTR1/2, VMCTR1, B0h, F6h, gamma E0h / E1h, DFUNCTR, IDMOFF, SLPOUT 120 ms, DISPON) and
+`ILI9342E` (extended command set DDh 01h, D5h, B1h, VCOM C8h, CBh, C9h, CAh, B7h, gamma E4h / E5h, IDMOFF, SLPOUT
+120 ms, DISPON). The two controllers do not take each other's table: a panel driven with the wrong one shows the
+picture with a wrong gamma. MADCTL, COLMOD and the inversion are set by the head after the table.
 
 ## 6 The vic head `src/head/MIPI_DCS.h`
 
 ```cpp
-vic::head::MIPI_DCS<Controller,                       // MIPI_DCS_ILI9341 .. MIPI_DCS_GC9A01
+vic::head::MIPI_DCS<Controller,                       // MIPI_DCS_ILI9341 .. MIPI_DCS_ILI9342E
                     Screen_Size_X, Screen_Size_Y,     // logical size, swapped for orientation_90 / 270
                     Orientation  = drv::orientation_0,
                     RGB_to_BGR   = (Controller != MIPI_DCS_ST7789),                 // MADCTL BGR
-                    Invert       = (Controller == ST7789) || (Controller == GC9A01), // INVON
+                    Invert       = (Controller == ST7789) || (Controller == GC9A01) ||
+                                   (Controller == ILI9342C) || (Controller == ILI9342E), // INVON
                     Color_18bit  = (Controller == MIPI_DCS_ILI9488),                // 3Ah = 66h
                     Offset_X = 0, Offset_Y = 0>                                     // panel offset in the GRAM
 MIPI_DCS(io::handle_type device);
