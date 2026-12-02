@@ -1,5 +1,31 @@
 # Changelog
 
+## [2.5.0](https://github.com/mpaland/vic/compare/v2.4.0...v2.5.0) (2026-12-02)
+
+
+### Features
+
+* **demo:** Added a page with Bootstrap Icons rendered by the svg widget to the widget demo ([94604c3](https://github.com/mpaland/vic/commit/94604c35ab83e22ff2b839814253136d6f2a5b6d))
+* **demo:** Added a weather station page with multicolor Twemoji icons to the widget demo ([48cdc63](https://github.com/mpaland/vic/commit/48cdc632f4e141e6c8532857ed49aa5341a9f06f))
+* **mipi_dcs:** Added support for the ILI9342C/E controller ([ffa34f0](https://github.com/mpaland/vic/commit/ffa34f0997e3056f1149c5e9b4f33fe9af9f6c07))
+* **widget:** Added the svg widget with the SVGIN renderer in its micro profile, with test ([5907132](https://github.com/mpaland/vic/commit/59071325536957a4b8753609c6916ac68ffc94a1))
+
+
+### Bug Fixes
+
+* **txr:** Use adaptive pixel intensity to enhance thin lines ([dfd930b](https://github.com/mpaland/vic/commit/dfd930b955489b0b86442258641043ebc16ec08f))
+
+
+### Refactoring
+
+* **widget:** Marked the paint function of the svg widget output inline ([a2d3351](https://github.com/mpaland/vic/commit/a2d3351b29e1ab0196b3fe67c5734b0f21510a0b))
+
+
+### Documentation
+
+* **widget:** Added the multicolor icons of the svg widget to the readme and the website ([bc24379](https://github.com/mpaland/vic/commit/bc2437962d0b29c122e752e09c76b8b5faa4039e))
+* **widget:** Added the svg widget to the readme and the website ([267965f](https://github.com/mpaland/vic/commit/267965f8d8ba8f69cf0887bb4f0b53ec8e60a990))
+
 ## [2.4.0](https://github.com/mpaland/vic/compare/v2.3.0...v2.4.0) (2026-11-29)
 
 
