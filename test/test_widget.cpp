@@ -25,6 +25,7 @@
 #include "widget/battery.h"
 #include "widget/svg.h"
 #include "widget/textinput.h"
+#include "widget/keyboard.h"
 #include "font/LCD_6x8.h"
 #include "font/Montserrat_12_aa2.h"
 #include "font/Orbitron_24_aa4.h"
@@ -2096,3 +2097,161 @@ TEST_CASE(widget_textinput_delta_equals_redraw)
   CHECK(h.pixel_set_count() <= (6U + 1U + 2U * 3U) * 24U + 2U * 6U * 8U + 8U);   // strip of char, cursor and margins, two chars, cursor
 }
 
+
+namespace {
+
+typedef widget::keyboard kb_type;
+
+kb_type::config_type keyboard_config(const kb_type::layout_type* const* layouts, std::uint8_t count, rect_type rect)
+{
+  const kb_type::config_type cfg = { rect, 0U, 0U, &test_font, layouts, count,
+                                     color::white, color::gray, color::darkgray, color::red, color::black, color::none };
+  return cfg;
+}
+
+void tap(vertex_type v, widget::event_type ev = widget::event_tap)
+{
+  widget::base::event(v, widget::event_down);
+  widget::base::event(v, widget::event_up);
+  widget::base::event(v, ev);
+}
+
+} // namespace
+
+
+TEST_CASE(widget_keyboard_numeric)
+{
+  // 3 x 4 keys of 10 x 10 pixel
+  head::memory<96, 30> t;
+  widget::textinput ti(t, textinput_config(&test_font, 0U, 0U));   // on its own head, below the keyboard in the chain
+  head::memory<30, 40> h;
+  const kb_type::layout_type* layouts[] = { &kb_type::layout_numeric() };
+  kb_type kb(h, keyboard_config(layouts, 1U, { 0, 0, 30, 40 }));
+  kb.init();
+  CHECK_EQ(kb.get_key(), kb_type::KEY_NONE);
+  CHECK(vic_test::count_pixels(h, color::gray) > 0U);        // digit keys
+  CHECK(vic_test::count_pixels(h, color::darkgray) > 0U);    // backspace and enter
+  event_count_type cnt = { 0, 0, 0, 0 };
+  kb.set_event_handler(count_event, &cnt);
+
+  // without target only get_key() reports the keys
+  tap({ 5, 5 });
+  CHECK_EQ(kb.get_key(), '1');
+  CHECK_EQ(cnt.tap, 1);
+  CHECK_EQ(cnt.down, 1);
+  CHECK_EQ(cnt.up, 1);
+
+  // typing into the textinput
+  kb.set_target(&ti);
+  tap({ 5, 5 });
+  tap({ 29, 29 });
+  tap({ 10, 30 });
+  CHECK(strcmp(ti.get_text(), "190") == 0);
+  CHECK_EQ(kb.get_key(), '0');
+  tap({ 5, 35 });
+  CHECK_EQ(kb.get_key(), kb_type::KEY_BACKSPACE);
+  CHECK(strcmp(ti.get_text(), "19") == 0);
+  tap({ 25, 35 });
+  CHECK_EQ(kb.get_key(), kb_type::KEY_ENTER);
+  CHECK(strcmp(ti.get_text(), "19") == 0);
+  tap({ 5, 35 }, widget::event_long_tap);                    // long tap on backspace clears
+  CHECK_EQ(ti.get_length(), 0U);
+
+  // down presses only the key below, up releases it
+  h.reset_counters();
+  widget::base::event({ 15, 15 }, widget::event_down);
+  CHECK(vic_test::count_pixels(h, color::red) > 50U);       // the key without the pixels of '5'
+  CHECK(vic_test::count_pixels(h, color::red) < 100U);
+  CHECK(h.pixel_set_count() <= 100U + 48U);
+  widget::base::event({ 15, 15 }, widget::event_up);
+  CHECK_EQ(vic_test::count_pixels(h, color::red), 0U);
+}
+
+
+TEST_CASE(widget_keyboard_wide_keys_and_switch)
+{
+  // qwerty: 10 units of 10 pixel, 4 rows of 10 pixel
+  head::memory<100, 40> h;
+  const kb_type::layout_type* layouts[] = { &kb_type::layout_qwerty(), &kb_type::layout_symbols() };
+  kb_type kb(h, keyboard_config(layouts, 2U, { 0, 0, 100, 40 }));
+  kb.init();
+  tap({ 5, 5 });
+  CHECK_EQ(kb.get_key(), 'q');
+  tap({ 6, 15 });                                            // the shorter rows are centered
+  CHECK_EQ(kb.get_key(), 'a');
+  tap({ 2, 15 });                                            // beside the row: no key
+  CHECK_EQ(kb.get_key(), 'a');
+  tap({ 20, 35 });                                           // space from unit 2 to 7
+  CHECK_EQ(kb.get_key(), ' ');
+  tap({ 69, 35 });
+  CHECK_EQ(kb.get_key(), ' ');
+  tap({ 70, 35 });
+  CHECK_EQ(kb.get_key(), '.');
+  tap({ 80, 35 });                                           // enter, two units
+  CHECK_EQ(kb.get_key(), kb_type::KEY_ENTER);
+  tap({ 99, 35 });
+  CHECK_EQ(kb.get_key(), kb_type::KEY_ENTER);
+
+  // the switch key cycles through the layouts
+  CHECK_EQ(kb.get_layout(), 0U);
+  tap({ 19, 35 });
+  CHECK_EQ(kb.get_key(), kb_type::KEY_SWITCH);
+  CHECK_EQ(kb.get_layout(), 1U);
+  tap({ 5, 5 });
+  CHECK_EQ(kb.get_key(), '1');
+  tap({ 0, 35 });
+  CHECK_EQ(kb.get_layout(), 0U);
+}
+
+
+TEST_CASE(widget_keyboard_shift)
+{
+  // qwertz: 11 units of 10 pixel
+  head::memory<96, 30> t;
+  widget::textinput ti(t, textinput_config(&test_font, 0U, 0U));
+  head::memory<110, 40> h;
+  const kb_type::layout_type* layouts[] = { &kb_type::layout_qwertz() };
+  kb_type kb(h, keyboard_config(layouts, 1U, { 0, 0, 110, 40 }));
+  kb.init();
+  kb.set_target(&ti);
+  const vertex_type key_shift = { 10, 25 }, key_q = { 5, 5 }, key_ue = { 105, 5 }, key_ss = { 89, 25 };
+
+  tap(key_ue);
+  CHECK_EQ(kb.get_key(), 0xFCU);                              // ü
+  tap(key_shift);                                            // one-shot shift
+  CHECK(kb.get_shift());
+  tap(key_ue);
+  CHECK_EQ(kb.get_key(), 0xDCU);                              // Ü
+  CHECK(!kb.get_shift());
+  tap(key_q);
+  tap(key_shift, widget::event_long_tap);                    // caps lock
+  tap(key_q);
+  tap(key_ss);                                               // ß has no upper case here
+  tap(key_q);
+  CHECK(kb.get_shift());
+  tap(key_shift);                                            // release
+  CHECK(!kb.get_shift());
+  tap(key_q);
+  CHECK(strcmp(ti.get_text(), "\xC3\xBC\xC3\x9C" "qQ\xC3\x9FQq") == 0);
+}
+
+
+TEST_CASE(widget_keyboard_shift_delta_equals_redraw)
+{
+  // shift draws only the letter keys and the shift key, with the same result as a redraw
+  head::memory<110, 40> a, b;
+  const kb_type::layout_type* layouts[] = { &kb_type::layout_qwertz() };
+  kb_type ka(a, keyboard_config(layouts, 1U, { 0, 0, 110, 40 }));
+  kb_type kb(b, keyboard_config(layouts, 1U, { 0, 0, 110, 40 }));
+  ka.init();
+  kb.init();
+  const std::size_t full = a.pixel_set_count();
+  for (int s = 0; s < 3; ++s) {
+    a.reset_counters();
+    ka.set_shift(s != 1, s == 0);                            // caps lock, off, shift
+    CHECK(a.pixel_set_count() < full);
+    kb.set_shift(s != 1, s == 0);
+    kb.redraw();
+    CHECK_SAME_BUFFER(a, b);
+  }
+}
