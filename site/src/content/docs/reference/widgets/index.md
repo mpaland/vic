@@ -37,9 +37,9 @@ prog.set_pos(50);                         // delta draw: only the changed part o
 
 - Every widget (except `bitmap`) has a public `redraw()` which draws it completely. `init()` calls it.
 - A widget draws within a `present_lock()` of its drawing context, so the head is presented once per change.
-- Setters draw as little as possible: `progress`, `arc`, `spinner`, `vumeter`, `battery` and the fill of `bargauge`
-  are delta drawn, `label`, `checkbox`, `led`, `toggle`, `slider`, `spinbox`, `compass` and `svg` redraw only on a changed
-  value.
+- Setters draw as little as possible: `progress`, `arc`, `spinner`, `vumeter`, `battery`, the fill of `bargauge` and
+  the typing of `textinput` are delta drawn, `keyboard` draws only the pressed key or the keys changed by shift,
+  `label`, `checkbox`, `led`, `toggle`, `slider`, `spinbox`, `compass` and `svg` redraw only on a changed value.
 - Colors with `color::none` (for example `color_bg` or `color_border`) mean "don't draw this part", the background
   below is left untouched.
 - Widgets with `anti_aliasing_enable()` need a head which can read its pixels back (or a background color set in the
@@ -139,6 +139,7 @@ Widgets react to these events by themselves:
 | `checkbox`, `toggle` | `event_tap` toggles the state |
 | `slider` | `event_down` and `event_tap` set the value to the event position |
 | `spinbox` | `event_tap` on the minus / plus cell changes the value by `step`, `event_long_tap` by `10 * step` |
+| `keyboard` | `event_down` / `event_up` press and release the key, `event_tap` enters it into the target `textinput`, `event_long_tap` on backspace clears it |
 | all others | no own reaction, the event handler is still called (a LED can act as a button) |
 
 The [input example](/vic/examples/input/) operates a complete settings page with a simulated touch.
@@ -157,6 +158,7 @@ The [input example](/vic/examples/input/) operates a complete settings page with
 | [`gauge`](/vic/reference/widgets/gauge/) | `widget/gauge.h` | Round gauge with bands, ticks and a sprite needle |
 | [`groupbox`](/vic/reference/widgets/groupbox/) | `widget/groupbox.h` | Frame with a title cut into the top border |
 | [`imagebutton`](/vic/reference/widgets/imagebutton/) | `widget/imagebutton.h` | XPM icon with a caption, a soft key |
+| [`keyboard`](/vic/reference/widgets/keyboard/) | `widget/keyboard.h` | On-screen keyboard with backspace, enter, shift and switchable layouts |
 | [`label`](/vic/reference/widgets/label/) | `widget/label.h` | Text or numeric readout in a fixed cell |
 | [`led`](/vic/reference/widgets/led/) | `widget/led.h` | Round or square indicator |
 | [`progress`](/vic/reference/widgets/progress/) | `widget/progress.h` | Progress bar in four orientations |
@@ -166,4 +168,5 @@ The [input example](/vic/examples/input/) operates a complete settings page with
 | [`svg`](/vic/reference/widgets/svg/) | `widget/svg.h` | SVG icons out of the flash, tinted or in their own colors |
 | [`toggle`](/vic/reference/widgets/switch/) | `widget/switch.h` | On / off switch with a sliding knob |
 | [`textbox`](/vic/reference/widgets/textbox/) | `widget/textbox.h` | Multi line text with word wrap and scrolling |
+| [`textinput`](/vic/reference/widgets/textinput/) | `widget/textinput.h` | Single line edit field with cursor and mask |
 | [`vumeter`](/vic/reference/widgets/vumeter/) | `widget/vumeter.h` | Segmented level meter with color zones or a gradient |

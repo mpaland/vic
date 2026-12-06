@@ -1,0 +1,179 @@
+---
+title: keyboard
+description: An on-screen keyboard with backspace, enter, shift and switchable layouts (numeric, decimal, hex, QWERTY, QWERTZ, symbols).
+sidebar:
+  order: 10.5
+---
+
+`keyboard` is an on-screen keyboard for touch displays. It is one widget for all keys: it resolves the key under the
+event position, shows it pressed and sends the entered chars to a [textinput](/vic/reference/widgets/textinput/). It
+has backspace, enter, a shift key with caps lock and a switch key which cycles through the layouts of the config.
+Numeric, decimal, hex, QWERTY, QWERTZ and symbol layouts are predefined, own layouts are a few strings.
+
+![Keyboard demo](/vic/media/demo_keyboard.png)
+
+## Header
+
+```cpp
+#include "widget/keyboard.h"
+```
+
+## Example
+
+```cpp
+#include "widget/keyboard.h"
+#include "font/Montserrat_12_aa2.h"
+
+static vic::font::Montserrat_12_aa2 font;
+typedef vic::widget::keyboard kb_type;
+
+// German keyboard, the switch key toggles to the digits and symbols
+static const kb_type::layout_type* layouts[] = { &kb_type::layout_qwertz(), &kb_type::layout_symbols() };
+kb_type::config_type cfg = { { 112, 96, 314, 194 }, 3U, 3U, &font, layouts, 2U,
+                             vic::color::white, vic::color::gray04, vic::color::gray02, vic::color::gray08,
+                             vic::color::black, vic::color::none };
+kb_type kb(_head, cfg);
+kb.init();
+kb.set_target(&name);                  // a widget::textinput
+kb.set_event_handler(on_key, nullptr);
+
+void on_key(vic::widget::base& w, vic::vertex_type v, vic::widget::event_type ev, void* arg)
+{
+  if ((ev == vic::widget::event_tap) && (static_cast<kb_type&>(w).get_key() == kb_type::KEY_ENTER)) {
+    // the text is complete
+  }
+}
+```
+
+## Configuration
+
+| Member | Type | Meaning |
+|---|---|---|
+| `rect` | `rect_type` | Keyboard rect (right/bottom exclusive) |
+| `radius` | `std::uint8_t` | Corner radius of the keys, 0 for sharp corners |
+| `gap` | `std::uint8_t` | Gap between the keys |
+| `font` | `const font::font_type*` | Key font, must stay valid |
+| `layouts` | `const layout_type* const*` | Layouts, the switch key cycles through them, must stay valid |
+| `layout_count` | `std::uint8_t` | Number of layouts |
+| `color_text` | `color::value_type` | Caption and symbol color |
+| `color_key` | `color::value_type` | Char key color |
+| `color_key_special` | `color::value_type` | Color of backspace, enter, shift and switch |
+| `color_key_pressed` | `color::value_type` | Key color while pressed |
+| `color_bg` | `color::value_type` | Background between the keys, `color::none` to leave it untouched |
+| `color_border` | `color::value_type` | Key border color, `color::none` for no border |
+
+The symbols of backspace, enter and shift are drawn with primitives, so the font needs no arrow glyphs. For the
+German layout the font needs the Latin-1 chars (all fonts of VIC have them).
+
+## Layouts
+
+```cpp
+typedef struct tag_layout_type {
+  const char*         name;         // caption of the switch key which leads to this layout, e.g. "abc" or "123"
+  const char* const*  rows;         // one UTF-8 string per row, one key per char
+  std::uint8_t        row_count;    // number of rows
+} layout_type;
+```
+
+- A row is a UTF-8 string with one key per char.
+- The special keys are control chars: `'\b'` backspace, `'\r'` enter, `'\x0E'` shift and `'\x0F'` layout switch.
+- Adjacent equal special keys or spaces form one wider key: `"\x0F\x0F     .\r\r"` is a switch key of two units, a
+  space key of five units, a `.` key and an enter key of two units.
+- All keys of a layout have the same unit width. The widest row fills the rect, shorter rows are centered, which
+  gives the half key offset of the middle row of a QWERTY keyboard.
+- The rows share the height of the rect.
+
+| Function | Name | Rows |
+|---|---|---|
+| `layout_numeric()` | `123` | `123` `456` `789` and backspace, `0`, enter |
+| `layout_decimal()` | `123` | digits, `-`, `.`, backspace and a wide enter |
+| `layout_hex()` | `hex` | `0` to `9`, `A` to `F`, backspace and enter |
+| `layout_qwerty()` | `abc` | English letters, shift, backspace, switch, space, `.`, enter |
+| `layout_qwertz()` | `abc` | German letters with `ü` `ö` `ä` `ß`, shift, backspace, switch, space, `.`, enter |
+| `layout_symbols()` | `123` | digits and punctuation, backspace, switch, space, `.`, enter |
+
+An own layout is an array of strings and a `layout_type`, e.g. a phone dial pad:
+
+```cpp
+static const char* const dial_rows[] = { "123", "456", "789", "*0#", "\b\b\r" };
+static const kb_type::layout_type dial = { "dial", dial_rows, 5U };
+```
+
+## Member functions
+
+### Constructor
+
+```cpp
+keyboard(drv& head, const config_type& config);
+```
+
+| Parameter | Description |
+|---|---|
+| `head` | Reference to the head driver |
+| `config` | Configuration params |
+
+### init
+
+```cpp
+virtual void init() final;
+```
+
+Draw the widget.
+
+### set_target
+
+```cpp
+void set_target(textinput* target);
+```
+
+Set the textinput which receives the keys, `nullptr` for none. Switch it to give another field the focus.
+
+### get_key
+
+```cpp
+std::uint16_t get_key() const;
+```
+
+Returns the last entered key: the char (in upper case if shifted), `KEY_BACKSPACE`, `KEY_ENTER`, `KEY_SHIFT`,
+`KEY_SWITCH`, or `KEY_NONE` if no key was entered yet. Read it in the event handler.
+
+### set_layout / get_layout
+
+```cpp
+void set_layout(std::uint8_t index);
+std::uint8_t get_layout() const;
+```
+
+Select a layout of `config.layouts` and redraw, shift is released.
+
+### set_shift / get_shift
+
+```cpp
+void set_shift(bool shift, bool lock = false);
+bool get_shift() const;
+```
+
+Set the shift state: `shift` for a one-shot shift, with `lock` for caps lock. Only the keys whose caption changes
+and the shift key are drawn.
+
+### redraw
+
+```cpp
+void redraw();
+```
+
+Redraw the keyboard: background and all keys.
+
+## Events
+
+The hit area is `rect`, every position in the cell of a key (including the gaps) belongs to that key.
+
+| Event | Reaction |
+|---|---|
+| `event_down` | The key is drawn pressed |
+| `event_up` | The pressed key is released |
+| `event_tap` | A char key sends its char to the target (in upper case while shift is on, a one-shot shift is released), backspace deletes the last char, enter only sets `get_key()`, shift toggles shift, switch selects the next layout |
+| `event_long_tap` | Like a tap, but backspace clears the target text and shift toggles caps lock |
+
+Upper case covers `a` to `z` and the Latin-1 letters `à` to `þ` (`ß` stays). The event handler is called after the
+key was entered. See [input routing](/vic/reference/widgets/#input-routing).

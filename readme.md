@@ -334,7 +334,9 @@ overlap) and then calls the handler set with `set_event_handler()`. The input wi
 `widget::button` and `widget::imagebutton` (icon and caption, soft keys with an active state) show a pressed
 look between down and up, `widget::checkbox` and `widget::toggle` (a switch) toggle on a tap, `widget::slider`
 takes its value from the tap position and `widget::spinbox` steps its value with its minus and plus cells
-(a long tap is ten steps). `demo/demo_input.cpp` is a settings page operated by a simulated touch. There is no
+(a long tap is ten steps). Text entry: `widget::textinput` is a single line edit field (with a mask for PINs) and
+`widget::keyboard` an on-screen keyboard with backspace, enter, shift and numeric, decimal, hex, QWERTY, QWERTZ and
+symbol layouts which types into it. `demo/demo_input.cpp` is a settings page operated by a simulated touch. There is no
 focus, no styles and no theme engine, full featured GUIs belong to a library on top of VIC.
 
 `demo/demo_widget.cpp` shows every widget with its specific features (orientations, border, bitmap formats,
@@ -351,6 +353,11 @@ a simulated touch, the level meters and the batteries, SVG icons, a weather stat
 a soft key bar, operated by a simulated touch through `widget::base::event()`:
 
 ![](doc/demo_input.gif)
+
+`demo/demo_keyboard.cpp` enters a PIN with the numeric keypad and a name with the German keyboard and its symbols
+layout, operated by a simulated touch:
+
+![](doc/demo_keyboard.png)
 
 
 ## Anti aliasing
@@ -643,6 +650,8 @@ Every widget takes the head and a `config_type` struct, `init()` draws it.
 | `toggle` (switch) | `set_state()`, `toggle_state()`, toggles on tap |
 | `slider` | `set_value()`, `set_range()`, value follows the tap / down position |
 | `spinbox` | `set_value()`, `set_range()`, `set_step()`, tap / long tap on the minus and plus cells |
+| `textinput` | `key()`, `backspace()`, `set_text()`, `get_text()`, `clear()`, `set_cursor()` |
+| `keyboard` | `set_target()`, `get_key()`, `set_layout()`, `set_shift()`, `layout_numeric()` / `_decimal()` / `_hex()` / `_qwerty()` / `_qwertz()` / `_symbols()` |
 
 Input routing:
 ```cpp
@@ -669,7 +678,8 @@ VIC itself is header only and needs no build. The repository contains a CMake pr
 rotation and anti aliasing), the anti aliasing comparison (`demo_aa.cpp`), a font demo (`demo_font.cpp`, cycles
 through all fonts with a pangram, digits and Latin-1 samples), the widget demo (`demo_widget.cpp`, every widget
 with its features), the gauge demo (`demo_gauges.cpp`, an aircraft engine page), the input demo
-(`demo_input.cpp`, a settings page operated by a simulated touch) and the fill demo (`demo_fill.cpp`, the flood fill
+(`demo_input.cpp`, a settings page operated by a simulated touch), the keyboard demo (`demo_keyboard.cpp`, text
+entry with the on-screen keyboards) and the fill demo (`demo_fill.cpp`, the flood fill
 in slow motion on a RGB565 framebuffer).
 
 `demo/heads/` holds one small portable program per head (`vic_head_<name>`): it instantiates the head for a common
