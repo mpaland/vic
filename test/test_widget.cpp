@@ -24,7 +24,10 @@
 #include "widget/vumeter.h"
 #include "widget/battery.h"
 #include "widget/svg.h"
+#include "widget/textinput.h"
 #include "font/LCD_6x8.h"
+#include "font/Montserrat_12_aa2.h"
+#include "font/Orbitron_24_aa4.h"
 #include <string.h>
 #include "head/memory.h"
 
@@ -1972,3 +1975,124 @@ TEST_CASE(widget_battery_delta_equals_redraw)
     }
   }
 }
+
+
+namespace {
+
+font::Montserrat_12_aa2 ti_font_12;
+font::Orbitron_24_aa4   ti_font_24;
+
+widget::textinput::config_type textinput_config(const font::font_type* f, std::uint8_t max_len, std::uint16_t mask)
+{
+  const widget::textinput::config_type cfg = { { 2, 2, 94, 28 }, f, max_len, mask, color::white, color::black, color::red, color::gray };
+  return cfg;
+}
+
+} // namespace
+
+
+TEST_CASE(widget_textinput_edit)
+{
+  head::memory<96, 30> h;
+  widget::textinput ti(h, textinput_config(&test_font, 8U, 0U));
+  ti.init();
+  CHECK_EQ(ti.get_length(), 0U);
+  CHECK_EQ(vic_test::count_pixels(h, color::red), 8U);       // cursor, font height
+  CHECK(ti.key('A'));
+  CHECK(ti.key('b'));
+  CHECK(strcmp(ti.get_text(), "Ab") == 0);
+  CHECK(vic_test::count_pixels(h, color::white) > 0U);
+  CHECK(!ti.key('\r'));                                       // control codes are left to the application
+  CHECK(!ti.key(0x7FU));
+  CHECK(ti.key(0xE4U));                                       // 'ä', two bytes
+  CHECK_EQ(ti.get_length(), 4U);
+  CHECK(ti.key('\b'));                                        // deletes the whole char
+  CHECK(strcmp(ti.get_text(), "Ab") == 0);
+
+  // max_len in bytes, a two byte char doesn't fit into the last byte
+  for (int i = 0; i < 10; ++i) {
+    ti.key('x');
+  }
+  CHECK_EQ(ti.get_length(), 8U);
+  CHECK(!ti.key('y'));
+  ti.set_text("1234567");
+  CHECK(!ti.key(0xE4U));
+  CHECK(ti.key('8'));
+  ti.set_text("1234567\xC3\xA4");                             // cut at the char boundary
+  CHECK(strcmp(ti.get_text(), "1234567") == 0);
+
+  // clear and backspace on the empty text
+  ti.clear();
+  CHECK_EQ(ti.get_length(), 0U);
+  CHECK(!ti.backspace());
+  CHECK_EQ(vic_test::count_pixels(h, color::white), 0U);
+
+  // cursor visibility
+  h.reset_counters();
+  ti.set_cursor(false);
+  CHECK(!ti.get_cursor());
+  CHECK_EQ(vic_test::count_pixels(h, color::red), 0U);
+  CHECK(h.pixel_set_count() <= 24U);                          // one column of the text area
+  ti.set_cursor(true);
+  CHECK_EQ(vic_test::count_pixels(h, color::red), 8U);
+}
+
+
+TEST_CASE(widget_textinput_mask)
+{
+  // a masked text looks like the same number of mask chars
+  head::memory<96, 30> a, b;
+  widget::textinput ta(a, textinput_config(&test_font, 0U, '*'));
+  widget::textinput tb(b, textinput_config(&test_font, 0U, 0U));
+  ta.init();
+  tb.init();
+  ta.key('1'); ta.key(0xE4U); ta.key('3');
+  tb.set_text("***");
+  CHECK_SAME_BUFFER(a, b);
+  CHECK(strcmp(ta.get_text(), "1\xC3\xA4" "3") == 0);
+  ta.key('\b');
+  tb.key('\b');
+  CHECK_SAME_BUFFER(a, b);
+}
+
+
+TEST_CASE(widget_textinput_delta_equals_redraw)
+{
+  // typing and deleting must produce the same pixels as a full redraw, also with anti aliased
+  // fonts whose chars reach into their neighbors and when the text scrolls
+  const font::font_type* fonts[] = { &test_font, &ti_font_12, &ti_font_24 };
+  const char* typed = "Wjf.yj_AVfij/T|y WMWMW";
+  for (std::size_t f = 0U; f < sizeof(fonts) / sizeof(fonts[0]); ++f) {
+    head::memory<96, 30> a, b;
+    widget::textinput ta(a, textinput_config(fonts[f], 0U, 0U));
+    widget::textinput tb(b, textinput_config(fonts[f], 0U, 0U));
+    ta.init();
+    tb.init();
+    bool scrolled = false;
+    // type, then delete everything again
+    for (std::size_t n = 0U; typed[n] != 0; ++n) {
+      a.reset_counters();
+      ta.key(static_cast<std::uint16_t>(typed[n]));
+      scrolled = scrolled || (a.pixel_set_count() >= 86U * 24U);   // the whole text area
+      tb.set_text(ta.get_text());
+      CHECK_SAME_BUFFER(a, b);
+    }
+    CHECK(scrolled);
+    while (ta.backspace()) {
+      tb.set_text(ta.get_text());
+      CHECK_SAME_BUFFER(a, b);
+    }
+    CHECK_EQ(ta.get_length(), 0U);
+  }
+
+  // a key repaints only a strip around the new char, not the whole field
+  head::memory<96, 30> h;
+  widget::textinput ti(h, textinput_config(&test_font, 0U, 0U));
+  ti.init();
+  ti.key('a');
+  h.reset_counters();
+  ti.key('b');
+  CHECK(h.pixel_set_count() > 0U);
+  CHECK(h.pixel_set_count() <= (6U + 1U + 2U * 3U) * 24U + 2U * 6U * 8U + 8U);   // strip of char, cursor and margins, two chars, cursor
+}
+
