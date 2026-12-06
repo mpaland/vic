@@ -344,6 +344,31 @@ inline std::uint16_t utf8_decode(const std::uint8_t*& string)
 
 
 /**
+ * Encode one code point (BMP range) as UTF-8 sequence of 1 to 3 bytes, the counterpart of utf8_decode()
+ * The sequence is not zero terminated.
+ * \param code Code point in 16 bit UNICODE format
+ * \param string Output buffer, at least 3 bytes
+ * \return Number of written bytes
+ */
+inline std::size_t utf8_encode(std::uint16_t code, std::uint8_t* string)
+{
+  if (code < 0x80U) {
+    string[0] = static_cast<std::uint8_t>(code);
+    return 1U;
+  }
+  if (code < 0x800U) {
+    string[0] = static_cast<std::uint8_t>(0xC0U | (code >> 6U));
+    string[1] = static_cast<std::uint8_t>(0x80U | (code & 0x3FU));
+    return 2U;
+  }
+  string[0] = static_cast<std::uint8_t>(0xE0U | (code >> 12U));
+  string[1] = static_cast<std::uint8_t>(0x80U | ((code >> 6U) & 0x3FU));
+  string[2] = static_cast<std::uint8_t>(0x80U | (code & 0x3FU));
+  return 3U;
+}
+
+
+/**
  * Integer square root
  * \param value Input value
  * \return floor(sqrt(value))

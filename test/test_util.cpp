@@ -301,6 +301,31 @@ TEST_CASE(util_isqrt)
 }
 
 
+TEST_CASE(util_utf8_encode)
+{
+  std::uint8_t buf[4];
+  CHECK_EQ(util::utf8_encode(0x41U, buf), 1U);
+  CHECK_EQ(buf[0], 0x41U);
+  CHECK_EQ(util::utf8_encode(0xE4U, buf), 2U);      // ä
+  CHECK_EQ(buf[0], 0xC3U);
+  CHECK_EQ(buf[1], 0xA4U);
+  CHECK_EQ(util::utf8_encode(0x20ACU, buf), 3U);    // €
+  CHECK_EQ(buf[0], 0xE2U);
+  CHECK_EQ(buf[1], 0x82U);
+  CHECK_EQ(buf[2], 0xACU);
+  // round trip through utf8_decode
+  std::uint32_t errors = 0U;
+  for (std::uint32_t c = 1U; c <= 0xFFFFU; ++c) {
+    buf[util::utf8_encode(static_cast<std::uint16_t>(c), buf)] = 0U;
+    const std::uint8_t* p = buf;
+    if ((util::utf8_decode(p) != c) || (*p != 0U)) {
+      ++errors;
+    }
+  }
+  CHECK_EQ(errors, 0U);
+}
+
+
 TEST_CASE(util_div_round_closest)
 {
   CHECK_EQ(util::div_round_closest(8, 3), 3);
