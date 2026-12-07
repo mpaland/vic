@@ -59,6 +59,10 @@
 // The sixth page is a weather station with multicolor Twemoji icons (CC-BY 4.0), every path has its own color:
 // - weather:  the weather of today with a big icon, the temperature, wind and rain
 // - forecast: the next seven days, the station moves on by one day every two seconds
+// The seventh page shows the qrcode widget, one code per group box:
+// - URL:      a link, black on white, ECC level L
+// - WiFi:     a WiFi login (scanned, a phone offers to join the network), dark blue, ECC level M
+// - live:     a clock with tenths on yellow, ECC level Q, every new text draws only the changed modules
 //
 // Link this file together with windows/main.cpp (see demo/CMakeLists.txt)
 //
@@ -87,6 +91,7 @@
 #include "widget/vumeter.h"
 #include "widget/battery.h"
 #include "widget/svg.h"
+#include "widget/qrcode.h"
 #include "sprite.h"
 
 // fonts
@@ -1175,6 +1180,125 @@ void page6(std::uint32_t frames)
 }
 
 
+///////////////////////////////////////////////////////////////////////////////
+// P A G E   7  -  Q R   C O D E
+//
+
+namespace {
+
+typedef vic::widget::qrcode<> qr_type;    // up to version 10
+
+// a code in a 99 x 99 box with a quiet zone of two modules
+qr_type::config_type qr_cfg(std::int16_t x, std::int16_t y, qr_type::ecc_type ecc, vic::color::value_type fg, vic::color::value_type bg)
+{
+  const qr_type::config_type cfg = { { x, y, static_cast<std::int16_t>(x + 99), static_cast<std::int16_t>(y + 99) }, ecc, 2U, fg, bg };
+  return cfg;
+}
+
+// "version 2, 25x25"
+void qr_info(char* str, const qr_type& qr)
+{
+  const char* prefix = "version ";
+  while (*prefix) {
+    *str++ = *prefix++;
+  }
+  const unsigned n[3] = { qr.get_version(), qr.get_size(), qr.get_size() };
+  for (std::size_t i = 0U; i < 3U; ++i) {
+    if (n[i] >= 10U) {
+      *str++ = static_cast<char>('0' + n[i] / 10U);
+    }
+    *str++ = static_cast<char>('0' + n[i] % 10U);
+    if (i < 2U) {
+      *str++ = i ? 'x' : ',';
+      if (!i) {
+        *str++ = ' ';
+      }
+    }
+  }
+  *str = '\0';
+}
+
+} // namespace
+
+
+/**
+ * Page 7: qrcode
+ * \param frames Frames to show the page
+ */
+void page7(std::uint32_t frames)
+{
+  // G R O U P   B O X E S
+  group_type grp_url (head(), group_cfg(  2, 8, 106, 196, "URL"));
+  group_type grp_wifi(head(), group_cfg(108, 8, 212, 196, "WiFi login"));
+  group_type grp_live(head(), group_cfg(214, 8, 318, 196, "live"));
+
+  // C O D E S  -  a link, a WiFi login and a clock with tenths, the clock draws only the changed modules
+  qr_type qr_url (head(), qr_cfg(  5, 20, qr_type::ecc_low,      vic::color::black, vic::color::white));
+  qr_type qr_wifi(head(), qr_cfg(111, 20, qr_type::ecc_medium,   vic::color::argb(0x10U, 0x30U, 0x80U), vic::color::white));
+  qr_type qr_live(head(), qr_cfg(217, 20, qr_type::ecc_quartile, vic::color::black, COL_YELLOW));
+  label_type url_txt1 (head(), label_cfg(  6, 126, 96U, 12U, font_lcd, label_type::align_center, COL_NAME));
+  label_type url_txt2 (head(), label_cfg(  6, 140, 96U, 12U, font_lcd, label_type::align_center, COL_TEXT));
+  label_type url_txt3 (head(), label_cfg(  6, 160, 96U, 12U, font_lcd, label_type::align_center, COL_CYAN));
+  label_type url_txt4 (head(), label_cfg(  6, 174, 96U, 12U, font_lcd, label_type::align_center, COL_CYAN));
+  label_type wifi_txt1(head(), label_cfg(112, 126, 96U, 12U, font_lcd, label_type::align_center, COL_NAME));
+  label_type wifi_txt2(head(), label_cfg(112, 140, 96U, 12U, font_lcd, label_type::align_center, COL_TEXT));
+  label_type wifi_txt3(head(), label_cfg(112, 160, 96U, 12U, font_lcd, label_type::align_center, COL_CYAN));
+  label_type wifi_txt4(head(), label_cfg(112, 174, 96U, 12U, font_lcd, label_type::align_center, COL_CYAN));
+  label_type live_txt1(head(), label_cfg(218, 126, 96U, 12U, font_lcd, label_type::align_center, COL_NAME));
+  label_type live_txt2(head(), label_cfg(218, 140, 96U, 12U, font_lcd, label_type::align_center, COL_TEXT));
+  label_type live_time(head(), label_cfg(218, 160, 96U, 12U, font_lcd, label_type::align_center, COL_YELLOW));
+  label_type live_mod (head(), label_cfg(218, 174, 96U, 12U, font_lcd, label_type::align_center, COL_TEXT));
+
+  // I N I T
+  grp_url.init(); grp_wifi.init(); grp_live.init();
+  qr_url.init(); qr_wifi.init(); qr_live.init();
+  url_txt1.init(); url_txt2.init(); url_txt3.init(); url_txt4.init();
+  wifi_txt1.init(); wifi_txt2.init(); wifi_txt3.init(); wifi_txt4.init();
+  live_txt1.init(); live_txt2.init(); live_time.init(); live_mod.init();
+  char str[20];
+  qr_url.set_text("https://github.com/mpaland/vic");
+  qr_info(str, qr_url);
+  url_txt1.set_text("byte, ECC L");
+  url_txt2.set_text(str);
+  url_txt3.set_text("github.com/");
+  url_txt4.set_text("mpaland/vic");
+  qr_wifi.set_text("WIFI:S:vic-demo;T:WPA;P:embedded;;");
+  qr_info(str, qr_wifi);
+  wifi_txt1.set_text("byte, ECC M");
+  wifi_txt2.set_text(str);
+  wifi_txt3.set_text("SSID vic-demo");
+  wifi_txt4.set_text("WPA embedded");
+  live_txt1.set_text("alnum, ECC Q");
+
+  // A N I M A T I O N  -  the clock 12:00:00.0 runs with the frames, 25 frames per second
+  bool modules[21][21] = { };
+  for (std::uint32_t t = 0U; t < frames; ++t) {
+    const std::uint32_t tenths = t * FRAME_MS / 100U;
+    const std::uint32_t s = tenths / 10U;
+    const char clock[] = { '1', '2', ':', static_cast<char>('0' + s / 600U % 6U), static_cast<char>('0' + s / 60U % 10U), ':',
+                           static_cast<char>('0' + s / 10U % 6U), static_cast<char>('0' + s % 10U), '.', static_cast<char>('0' + tenths % 10U), '\0' };
+    qr_live.set_text(clock);
+    // count the modules which the delta drawing changed
+    std::uint32_t changed = 0U;
+    for (std::uint8_t y = 0U; y < 21U; ++y) {
+      for (std::uint8_t x = 0U; x < 21U; ++x) {
+        changed += modules[y][x] != qr_live.get_module(x, y) ? 1U : 0U;
+        modules[y][x] = qr_live.get_module(x, y);
+      }
+    }
+    if (t == 0U) {
+      qr_info(str, qr_live);
+      live_txt2.set_text(str);
+    }
+    else if (changed) {
+      live_mod.set_value(static_cast<std::int32_t>(changed), 0U, " changed");
+    }
+    live_time.set_text(clock);
+    vic::io::delay(FRAME_MS);
+  }
+}
+
+
 void demo()
 {
   head().init();
@@ -1194,5 +1318,7 @@ void demo()
     page5(250U);
     _dc.cls(COL_BG);
     page6(250U);
+    _dc.cls(COL_BG);
+    page7(250U);
   }
 }
