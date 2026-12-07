@@ -31,7 +31,7 @@
 - Multihead driver, combine any number of (different) single displays to one big display screen
 - Platform and CPU independent code, NO dependencies, NO STL, NO new/delete, NO `float` - just clean and pure C++(11)
 - Platform independent low level driver design with I/O abstraction, **the very same low level display driver runs everywhere**
-- Simple widgets like bitmaps (raw and XPM), SVG icons, gauges, checkboxes, progress bars, etc.
+- Simple widgets like bitmaps (raw and XPM), SVG icons, QR codes, gauges, checkboxes, progress bars, etc.
 - Support of scaling vector fonts
 - Support of different font formats (proportional, monospace), ASCII/UTF-8 support and text/font rendering
 - Framebuffer, viewport and blitter support
@@ -326,6 +326,9 @@ Multicolor icons work with the micro profile as long as every path has its own f
 demo are [Twemoji](https://github.com/jdecked/twemoji) (Copyright 2019 Twitter, Inc and other contributors, graphics
 licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/)), their circles converted into paths once.
 The other demo icons are [Bootstrap Icons](https://icons.getbootstrap.com) (MIT). 
+`widget::qrcode<>` shows a text as QR code (model 2, versions 1 to 40, all four ECC levels, numeric, alphanumeric and
+byte mode) with its own encoder (no heap, no float), fitted into its rect with whole pixel modules, a new text of the
+same version draws only the changed modules. 
   
 Input routing is one function: the application calls `widget::base::event({x, y}, widget::event_tap)` from
 its touch, mouse or button driver with the position and the event (`event_down`, `event_up`, `event_tap`,
@@ -341,7 +344,8 @@ focus, no styles and no theme engine, full featured GUIs belong to a library on 
 
 `demo/demo_widget.cpp` shows every widget with its specific features (orientations, border, bitmap formats,
 alignment, color escapes, bands, ticks, fill mode, dual markers, anti aliasing, the input widgets operated by
-a simulated touch, the level meters and the batteries, SVG icons, a weather station with multicolor icons) on six pages, 60 s recording:
+a simulated touch, the level meters and the batteries, SVG icons, a weather station with multicolor icons, QR codes) on seven pages,
+the 60 s recording shows the first six:
 
 ![](doc/demo_widget.gif)
 
@@ -645,6 +649,7 @@ Every widget takes the head and a `config_type` struct, `init()` draws it.
 | `vumeter` | `set_value()`, `set_range()` |
 | `battery` | `set_level()`, `set_color()`, `set_charging()` |
 | `svg<>` | `set_document()`, `set_color()` (tint), `result()` |
+| `qrcode<>` | `set_text()`, `get_version()`, `get_size()`, `get_module()` |
 | `button`, `imagebutton` | pressed look on down / up, `set_caption()`, `set_active()` (imagebutton) |
 | `checkbox` | `set_checked()`, `toggle()`, toggles on tap |
 | `toggle` (switch) | `set_state()`, `toggle_state()`, toggles on tap |

@@ -37,8 +37,8 @@ prog.set_pos(50);                         // delta draw: only the changed part o
 
 - Every widget (except `bitmap`) has a public `redraw()` which draws it completely. `init()` calls it.
 - A widget draws within a `present_lock()` of its drawing context, so the head is presented once per change.
-- Setters draw as little as possible: `progress`, `arc`, `spinner`, `vumeter`, `battery`, the fill of `bargauge` and
-  the typing of `textinput` are delta drawn, `keyboard` draws only the pressed key or the keys changed by shift,
+- Setters draw as little as possible: `progress`, `arc`, `spinner`, `vumeter`, `battery`, the fill of `bargauge`,
+  the typing of `textinput` and a new text of the same version in `qrcode` are delta drawn, `keyboard` draws only the pressed key or the keys changed by shift,
   `label`, `checkbox`, `led`, `toggle`, `slider`, `spinbox`, `compass` and `svg` redraw only on a changed value.
 - Colors with `color::none` (for example `color_bg` or `color_border`) mean "don't draw this part", the background
   below is left untouched.
@@ -162,6 +162,7 @@ The [input example](/vic/examples/input/) operates a complete settings page with
 | [`label`](/vic/reference/widgets/label/) | `widget/label.h` | Text or numeric readout in a fixed cell |
 | [`led`](/vic/reference/widgets/led/) | `widget/led.h` | Round or square indicator |
 | [`progress`](/vic/reference/widgets/progress/) | `widget/progress.h` | Progress bar in four orientations |
+| [`qrcode`](/vic/reference/widgets/qrcode/) | `widget/qrcode.h` | QR code of a text, versions 1 to 40, all ECC levels, own encoder |
 | [`slider`](/vic/reference/widgets/slider/) | `widget/slider.h` | Track with a knob |
 | [`spinbox`](/vic/reference/widgets/spinbox/) | `widget/spinbox.h` | Numeric value with minus and plus buttons |
 | [`spinner`](/vic/reference/widgets/spinner/) | `widget/spinner.h` | Rotating ring segment, a busy indicator |
