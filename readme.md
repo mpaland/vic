@@ -344,8 +344,7 @@ focus, no styles and no theme engine, full featured GUIs belong to a library on 
 
 `demo/demo_widget.cpp` shows every widget with its specific features (orientations, border, bitmap formats,
 alignment, color escapes, bands, ticks, fill mode, dual markers, anti aliasing, the input widgets operated by
-a simulated touch, the level meters and the batteries, SVG icons, a weather station with multicolor icons, QR codes) on seven pages,
-the 60 s recording shows the first six:
+a simulated touch, the level meters and the batteries, SVG icons, a weather station with multicolor icons, QR codes, the on-screen keyboard) on eight pages, 80 s recording:
 
 ![](doc/demo_widget.gif)
 
