@@ -26,6 +26,7 @@
 #include "widget/svg.h"
 #include "widget/textinput.h"
 #include "widget/keyboard.h"
+#include "widget/qrcode.h"
 #include "font/LCD_6x8.h"
 #include "font/Montserrat_12_aa2.h"
 #include "font/Orbitron_24_aa4.h"
@@ -2252,6 +2253,379 @@ TEST_CASE(widget_keyboard_shift_delta_equals_redraw)
     CHECK(a.pixel_set_count() < full);
     kb.set_shift(s != 1, s == 0);
     kb.redraw();
+    CHECK_SAME_BUFFER(a, b);
+  }
+}
+
+
+
+///////////////////////////////////////////////////////////////////////////////
+// Q R   C O D E
+//
+
+namespace {
+
+// reference matrices: equal to the ones of segno 1.6.6 with the same mask (segno pads with ISO/IEC 18004 7.4.10),
+// decoded by zxing-cpp
+// "01234567", version 1, ECC M, numeric mode, mask 0
+const char* const QR_NUMERIC_1M[] = {
+  "#######...###.#######",
+  "#.....#.###...#.....#",
+  "#.###.#..##...#.###.#",
+  "#.###.#..#.##.#.###.#",
+  "#.###.#.##.##.#.###.#",
+  "#.....#....#..#.....#",
+  "#######.#.#.#.#######",
+  ".....................",
+  "#.#.#.#...#.#...#..#.",
+  "##.#....#.##.#.#...#.",
+  "...##.###.##.###.###.",
+  "##..##.#.#.###.##..#.",
+  "..#..###.###.###....#",
+  "........#.#...#....#.",
+  "#######.....#...#...#",
+  "#.....#...#...#..#.##",
+  "#.###.#.###.#.#.###.#",
+  "#.###.#..#.#.#.#.###.",
+  "#.###.#.##.#.###..#.#",
+  "#.....#....###.###...",
+  "#######.#..#.###..#.#"
+};
+
+// "HELLO WORLD", version 1, ECC Q, alphanumeric mode, mask 0
+const char* const QR_ALNUM_1Q[] = {
+  "#######.##....#######",
+  "#.....#.#..#..#.....#",
+  "#.###.#.#..##.#.###.#",
+  "#.###.#.#.....#.###.#",
+  "#.###.#.#.#...#.###.#",
+  "#.....#...#...#.....#",
+  "#######.#.#.#.#######",
+  "........#............",
+  ".##.#.##....#.#.#####",
+  ".#......####....#...#",
+  "..##.###.##...#.##...",
+  ".##.##.#..##.#.#.###.",
+  "#...#.#.#.###.###.#.#",
+  "........##.#..#...#.#",
+  "#######.#.#....#.##..",
+  "#.....#..#.##.##.#...",
+  "#.###.#.#.#...#######",
+  "#.###.#..#.#.#.#...#.",
+  "#.###.#.#..#.###.#..#",
+  "#.....#.#.####...#.##",
+  "#######....#.###....#"
+};
+
+// "https://github.com/mpaland/vic", version 2, ECC L, byte mode, mask 6
+const char* const QR_BYTE_2L[] = {
+  "#######.###...#...#######",
+  "#.....#..#...#..#.#.....#",
+  "#.###.#..#..###...#.###.#",
+  "#.###.#...#######.#.###.#",
+  "#.###.#......##.#.#.###.#",
+  "#.....#..#.####...#.....#",
+  "#######.#.#.#.#.#.#######",
+  "........##.#.#.#.........",
+  "##.##.#..#....###.#.....#",
+  ".#..##....##.###...#####.",
+  "####..####.#...#.#.#.#..#",
+  ".###....#.....##..##.####",
+  ".#.#.######.#...#.##....#",
+  "##.#......####.#.#..#..#.",
+  "##...##...#.##.####.#####",
+  "#.####.#.#....###.##.##.#",
+  "#...#.#..#.###.######.##.",
+  "........#.#.....#...#.##.",
+  "#######...#####.#.#.#...#",
+  "#.....#..#.#.#.##...#....",
+  "#.###.#.#.###.#######..#.",
+  "#.###.#.#..#.######....##",
+  "#.###.#...##.....#..#####",
+  "#.....#.#####..#.#.##.###",
+  "#######.#..##...###..#..#"
+};
+
+// "a", version 1, ECC H, byte mode, mask 6
+const char* const QR_BYTE_1H[] = {
+  "#######..#..#.#######",
+  "#.....#...##..#.....#",
+  "#.###.#.#..##.#.###.#",
+  "#.###.#.##....#.###.#",
+  "#.###.#..###..#.###.#",
+  "#.....#...###.#.....#",
+  "#######.#.#.#.#######",
+  ".........####........",
+  "...##.##.#.#.....##..",
+  "##..##..#.###.####..#",
+  ".###.##.#.#....#.#..#",
+  ".#..##.#.....####..#.",
+  "#..######..#.########",
+  "........####.##...##.",
+  "#######.###......##..",
+  "#.....#.....#.....###",
+  "#.###.#.#.##..#.#.#.#",
+  "#.###.#.##....###....",
+  "#.###.#..##....###.##",
+  "#.....#..###.#.#.#.##",
+  "#######..#..#..##.#.."
+};
+
+typedef widget::qrcode<>   qr_type;
+typedef widget::qrcode<40> qr40_type;
+
+qr_type::config_type qr_config(rect_type rect, qr_type::ecc_type ecc, std::uint8_t quiet_zone)
+{
+  const qr_type::config_type cfg = { rect, ecc, quiet_zone, color::black, color::white };
+  return cfg;
+}
+
+// true if the modules of the code are the reference rows
+template<typename QR>
+bool qr_same_modules(const QR& qr, const char* const* rows)
+{
+  for (std::uint8_t y = 0U; y < qr.get_size(); ++y) {
+    for (std::uint8_t x = 0U; x < qr.get_size(); ++x) {
+      if (qr.get_module(x, y) != (rows[y][x] == '#')) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+template<typename QR>
+std::size_t qr_dark_modules(const QR& qr)
+{
+  std::size_t n = 0U;
+  for (std::uint8_t y = 0U; y < qr.get_size(); ++y) {
+    for (std::uint8_t x = 0U; x < qr.get_size(); ++x) {
+      n += qr.get_module(x, y) ? 1U : 0U;
+    }
+  }
+  return n;
+}
+
+// a text of len chars, the given chars repeated
+char qr_text[7100];
+const char* qr_repeat(const char* chars, std::size_t len)
+{
+  const std::size_t n = strlen(chars);
+  for (std::size_t i = 0U; i < len; ++i) {
+    qr_text[i] = chars[i % n];
+  }
+  qr_text[len] = '\0';
+  return qr_text;
+}
+
+} // namespace
+
+
+TEST_CASE(widget_qrcode_reference)
+{
+  // the three modes and the four ECC levels
+  head::memory<1, 1> h;
+  const struct { const char* text; qr_type::ecc_type ecc; std::uint8_t version; const char* const* rows; } refs[] = {
+    { "01234567",                       qr_type::ecc_medium,   1U, QR_NUMERIC_1M },
+    { "HELLO WORLD",                    qr_type::ecc_quartile, 1U, QR_ALNUM_1Q },
+    { "https://github.com/mpaland/vic", qr_type::ecc_low,      2U, QR_BYTE_2L },
+    { "a",                              qr_type::ecc_high,     1U, QR_BYTE_1H }
+  };
+  for (std::size_t i = 0U; i < sizeof(refs) / sizeof(refs[0]); ++i) {
+    qr_type qr(h, qr_config({ 0, 0, 1, 1 }, refs[i].ecc, 4U));
+    CHECK_EQ(qr.get_version(), 0U);
+    CHECK(qr.set_text(refs[i].text));
+    CHECK_EQ(qr.get_version(), refs[i].version);
+    CHECK_EQ(qr.get_size(), static_cast<std::uint8_t>(17U + 4U * refs[i].version));
+    CHECK(qr_same_modules(qr, refs[i].rows));
+    CHECK(!qr.get_module(qr.get_size(), 0U));
+  }
+}
+
+
+TEST_CASE(widget_qrcode_version_info)
+{
+  // version 7 and 8 carry the 18 bit version information of ISO/IEC 18004 table D.1 left of the
+  // top right finder and above the bottom left finder
+  head::memory<1, 1> h;
+  qr_type qr(h, qr_config({ 0, 0, 1, 1 }, qr_type::ecc_low, 4U));
+  const std::uint32_t info[] = { 0x07C94U, 0x085BCU };
+  std::size_t len = 1U;
+  for (std::uint8_t v = 7U; v <= 8U; ++v) {
+    while (qr.get_version() < v) {
+      CHECK(qr.set_text(qr_repeat("0123456789", len++)));
+    }
+    REQUIRE(qr.get_version() == v);
+    const std::uint8_t size = qr.get_size();
+    std::uint32_t right = 0U, bottom = 0U;
+    for (std::uint8_t i = 0U; i < 18U; ++i) {
+      const std::uint8_t a = static_cast<std::uint8_t>(size - 11U + i % 3U), b = static_cast<std::uint8_t>(i / 3U);
+      right  |= (qr.get_module(a, b) ? 1U : 0U) << i;
+      bottom |= (qr.get_module(b, a) ? 1U : 0U) << i;
+    }
+    CHECK_EQ(right, info[v - 7U]);
+    CHECK_EQ(bottom, info[v - 7U]);
+  }
+}
+
+
+TEST_CASE(widget_qrcode_capacity)
+{
+  // capacities of ISO/IEC 18004 table 7, the smallest mode which holds all chars is used
+  head::memory<1, 1> h;
+  {
+    qr_type qr(h, qr_config({ 0, 0, 1, 1 }, qr_type::ecc_low, 4U));
+    CHECK(qr.set_text(qr_repeat("0123456789", 41U)));       // numeric
+    CHECK_EQ(qr.get_version(), 1U);
+    CHECK(qr.set_text(qr_repeat("0123456789", 42U)));
+    CHECK_EQ(qr.get_version(), 2U);
+    CHECK(qr.set_text(qr_repeat("AZ09 $%*+-./:", 25U)));    // alphanumeric
+    CHECK_EQ(qr.get_version(), 1U);
+    CHECK(qr.set_text(qr_repeat("AZ09 $%*+-./:", 26U)));
+    CHECK_EQ(qr.get_version(), 2U);
+    CHECK(qr.set_text(qr_repeat("az", 17U)));               // byte
+    CHECK_EQ(qr.get_version(), 1U);
+    CHECK(qr.set_text(qr_repeat("az", 18U)));
+    CHECK_EQ(qr.get_version(), 2U);
+    CHECK(qr.set_text(qr_repeat("AZ", 18U)));               // the same length alphanumeric
+    CHECK_EQ(qr.get_version(), 1U);
+    CHECK(qr.set_text(""));                                 // an empty code
+    CHECK_EQ(qr.get_version(), 1U);
+  }
+  {
+    widget::qrcode<1> qr(h, { { 0, 0, 1, 1 }, widget::qrcode<1>::ecc_high, 4U, color::black, color::white });
+    CHECK(qr.set_text(qr_repeat("0123456789", 17U)));
+    CHECK(!qr.set_text(qr_repeat("0123456789", 18U)));
+    CHECK(qr.set_text(qr_repeat("AZ09 $%*+-./:", 10U)));
+    CHECK(!qr.set_text(qr_repeat("AZ09 $%*+-./:", 11U)));
+    CHECK(qr.set_text(qr_repeat("az", 7U)));
+    CHECK(!qr.set_text(qr_repeat("az", 8U)));
+    CHECK_EQ(qr.get_version(), 1U);
+  }
+  {
+    qr_type qr(h, qr_config({ 0, 0, 1, 1 }, qr_type::ecc_medium, 4U));
+    CHECK(qr.set_text(qr_repeat("az", 213U)));
+    CHECK_EQ(qr.get_version(), 10U);
+    CHECK(!qr.set_text(qr_repeat("az", 214U)));             // version 11 is bigger than Max_Version
+    CHECK_EQ(qr.get_version(), 10U);
+  }
+  {
+    qr40_type qr(h, { { 0, 0, 1, 1 }, qr40_type::ecc_medium, 4U, color::black, color::white });
+    CHECK(qr.set_text(qr_repeat("az", 214U)));
+    CHECK_EQ(qr.get_version(), 11U);
+  }
+  {
+    qr40_type qr(h, { { 0, 0, 1, 1 }, qr40_type::ecc_low, 4U, color::black, color::white });
+    CHECK(qr.set_text(qr_repeat("0123456789", 7089U)));
+    CHECK_EQ(qr.get_version(), 40U);
+    CHECK(!qr.set_text(qr_repeat("0123456789", 7090U)));
+    CHECK(qr.set_text(qr_repeat("az", 2953U)));
+    CHECK(!qr.set_text(qr_repeat("az", 2954U)));
+  }
+  {
+    qr40_type qr(h, { { 0, 0, 1, 1 }, qr40_type::ecc_high, 4U, color::black, color::white });
+    CHECK(qr.set_text(qr_repeat("AZ09 $%*+-./:", 1852U)));
+    CHECK_EQ(qr.get_version(), 40U);
+    CHECK(!qr.set_text(qr_repeat("AZ09 $%*+-./:", 1853U)));
+  }
+}
+
+
+TEST_CASE(widget_qrcode_fit)
+{
+  // the biggest module size which fits the code and its quiet zone, centered in the rect
+  head::memory<48, 32> h;
+  qr_type qr(h, qr_config({ 2, 1, 46, 31 }, qr_type::ecc_medium, 2U));
+  qr.init();
+  CHECK_EQ(vic_test::count_pixels(h, color::white), 44U * 30U);   // no text: the background only
+  CHECK(qr.set_text("01234567"));
+  // 21 + 2 * 2 modules in 30 pixel: one pixel per module, the code at 13 / 5
+  CHECK_PIXELS(h,
+    { { 13, 5 }, color::black }, { { 12, 5 }, color::white }, { { 13, 4 }, color::white },
+    { { 33, 5 }, color::black }, { { 34, 5 }, color::white }, { { 13, 25 }, color::black },
+    { { 13, 26 }, color::white }, { { 2, 1 }, color::white }, { { 45, 30 }, color::white },
+    { { 1, 1 }, color::none }, { { 46, 30 }, color::none }, { { 2, 0 }, color::none });
+  CHECK_EQ(vic_test::count_pixels(h, color::black), qr_dark_modules(qr));
+  CHECK(qr.find({ 2, 1 }) == &qr);
+  CHECK(qr.find({ 45, 30 }) == &qr);
+  CHECK(qr.find({ 46, 30 }) == nullptr);
+
+  // 21 + 2 * 4 modules in 64 pixel: two pixel per module, the code at 11 / 11
+  head::memory<64, 64> s;
+  qr_type qs(s, qr_config({ 0, 0, 64, 64 }, qr_type::ecc_medium, 4U));
+  qs.init();
+  CHECK(qs.set_text("01234567"));
+  CHECK_PIXELS(s,
+    { { 11, 11 }, color::black }, { { 12, 12 }, color::black }, { { 10, 11 }, color::white },
+    { { 52, 11 }, color::black }, { { 53, 11 }, color::white }, { { 11, 53 }, color::white });
+  CHECK_EQ(vic_test::count_pixels(s, color::black), qr_dark_modules(qs) * 4U);
+  bool same = true;
+  for (std::uint8_t y = 0U; y < qs.get_size(); ++y) {
+    for (std::uint8_t x = 0U; x < qs.get_size(); ++x) {
+      same = same && (s.pixel({ static_cast<std::int16_t>(12 + 2 * x), static_cast<std::int16_t>(12 + 2 * y) }) == (qs.get_module(x, y) ? color::black : color::white));
+    }
+  }
+  CHECK(same);
+}
+
+
+TEST_CASE(widget_qrcode_delta)
+{
+  // a new text of the same version draws only the changed modules
+  head::memory<64, 64> h;
+  qr_type qr(h, qr_config({ 0, 0, 64, 64 }, qr_type::ecc_medium, 4U));
+  qr.init();
+  CHECK(qr.set_text("HELLO WORLD"));
+  bool old[21][21];
+  for (std::uint8_t y = 0U; y < 21U; ++y) {
+    for (std::uint8_t x = 0U; x < 21U; ++x) {
+      old[y][x] = qr.get_module(x, y);
+    }
+  }
+  h.reset_counters();
+  CHECK(qr.set_text("HELLO VIC"));
+  CHECK_EQ(qr.get_version(), 1U);
+  std::size_t changed = 0U;
+  for (std::uint8_t y = 0U; y < 21U; ++y) {
+    for (std::uint8_t x = 0U; x < 21U; ++x) {
+      changed += old[y][x] != qr.get_module(x, y) ? 1U : 0U;
+    }
+  }
+  CHECK(changed > 0U);
+  CHECK_EQ(h.pixel_set_count(), changed * 4U);              // two pixel per module
+  CHECK_EQ(h.present_count(), 1U);
+  // the same text: nothing to draw
+  h.reset_counters();
+  CHECK(qr.set_text("HELLO VIC"));
+  CHECK_EQ(h.pixel_set_count(), 0U);
+  CHECK_EQ(h.present_count(), 0U);
+  // a rejected text leaves the code
+  CHECK(!qr.set_text(qr_repeat("az", 214U)));
+  CHECK_EQ(qr.get_version(), 1U);
+  CHECK_EQ(h.pixel_set_count(), 0U);
+  CHECK_EQ(h.present_count(), 0U);
+  // a new version redraws the widget: 29 + 2 * 4 modules in 64 pixel, one pixel per module
+  CHECK(qr.set_text("https://github.com/mpaland/vic"));
+  CHECK_EQ(qr.get_version(), 3U);
+  CHECK_EQ(h.pixel_set_count(), 64U * 64U + qr_dark_modules(qr));
+  CHECK_EQ(h.present_count(), 1U);
+}
+
+
+TEST_CASE(widget_qrcode_delta_equals_redraw)
+{
+  // the delta drawing must produce the same pixels as a full redraw, also over version changes
+  const char* texts[] = { "1", "HELLO", "hello", "HELLO VIC", "https://vic", "1234567890", "", "WIFI:S:vic;T:WPA;P:x;;",
+                          "WIFI:S:vic;T:WPA;P:y;;", "0", "https://github.com/mpaland/vic" };
+  head::memory<64, 64> a, b;
+  qr_type qa(a, qr_config({ 0, 0, 64, 64 }, qr_type::ecc_quartile, 2U));
+  qr_type qb(b, qr_config({ 0, 0, 64, 64 }, qr_type::ecc_quartile, 2U));
+  qa.init();
+  qb.init();
+  for (std::size_t n = 0U; n < sizeof(texts) / sizeof(texts[0]); ++n) {
+    CHECK(qa.set_text(texts[n]));
+    CHECK(qb.set_text(texts[n]));
+    qb.redraw();
     CHECK_SAME_BUFFER(a, b);
   }
 }
