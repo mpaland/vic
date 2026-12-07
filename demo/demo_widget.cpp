@@ -63,6 +63,11 @@
 // - URL:      a link, black on white, ECC level L
 // - WiFi:     a WiFi login (scanned, a phone offers to join the network), dark blue, ECC level M
 // - live:     a clock with tenths on yellow, ECC level Q, every new text draws only the changed modules
+// The eighth page shows the text entry:
+// - keyboard: the QWERTY layout (and the symbols behind the switch key), the simulated touch cursor types
+//             a text with shift, a typo and backspace
+// - textinput: the field the keyboard types into, with a blinking cursor
+// - qrcode:   a small code which follows the text of the field
 //
 // Link this file together with windows/main.cpp (see demo/CMakeLists.txt)
 //
@@ -92,10 +97,13 @@
 #include "widget/battery.h"
 #include "widget/svg.h"
 #include "widget/qrcode.h"
+#include "widget/textinput.h"
+#include "widget/keyboard.h"
 #include "sprite.h"
 
 // fonts
 #include "font/LCD_6x10.h"
+#include "font/Montserrat_12_aa2.h"
 #include "font/Montserrat_16_aa4.h"
 
 // the coin sprite sheet is used as raw RGB565 bitmap
@@ -1299,6 +1307,123 @@ void page7(std::uint32_t frames)
 }
 
 
+///////////////////////////////////////////////////////////////////////////////
+// P A G E   8  -  K E Y B O A R D
+//
+
+namespace {
+
+typedef vic::widget::keyboard  kb_type;
+typedef vic::widget::textinput ti_type;
+
+vic::font::Montserrat_12_aa2 font_12;     // key captions
+
+// center of a key: unit u of a row of row_units units, row 'row' of 'rows', the widest row has 'units' units
+vic::vertex_type kb_key(const vic::rect_type& r, std::int32_t units, std::int32_t row_units, std::int32_t u, std::int32_t row, std::int32_t rows)
+{
+  return { static_cast<std::int16_t>(r.left + ((units - row_units) * r.width() + (2 * u + 1) * r.width()) / (2 * units)),
+           static_cast<std::int16_t>(r.top + (2 * row + 1) * r.height() / (2 * rows)) };
+}
+
+} // namespace
+
+
+/**
+ * Page 8: keyboard and textinput, a QR code follows the text
+ * \param frames Frames to show the page
+ */
+void page8(std::uint32_t frames)
+{
+  // G R O U P   B O X E S
+  group_type grp_ti(head(), group_cfg(  2,   6, 226, 100, "textinput"));
+  group_type grp_qr(head(), group_cfg(230,   6, 318, 100, "qrcode"));
+  group_type grp_kb(head(), group_cfg(  2, 104, 318, 198, "keyboard - QWERTY"));
+
+  // T E X T   F I E L D  -  typed on the keyboard, the QR code shows its text
+  const ti_type::config_type ti_cfg = { { 10, 22, 218, 46 }, &font_16, 24U, 0U, COL_TEXT, vic::color::argb(0x10U, 0x10U, 0x18U), COL_CYAN, COL_FRAME };
+  ti_type field(head(), ti_cfg);
+  label_type ti_txt1(head(), label_cfg(10, 58, 208U, 12U, font_lcd, label_type::align_left, COL_NAME));
+  label_type ti_txt2(head(), label_cfg(10, 74, 208U, 12U, font_lcd, label_type::align_left, COL_CYAN));
+  const qr_type::config_type qr_text_cfg = { { 236, 18, 312, 94 }, qr_type::ecc_medium, 2U, vic::color::black, vic::color::white };
+  qr_type qr_text(head(), qr_text_cfg);
+
+  // K E Y B O A R D  -  QWERTY and the symbols, the switch key cycles through them
+  const vic::rect_type kb_rect = { 8, 118, 312, 194 };
+  const kb_type::layout_type* layouts[] = { &kb_type::layout_qwerty(), &kb_type::layout_symbols() };
+  const kb_type::config_type kb_cfg = { kb_rect, 3U, 3U, &font_12, layouts, 2U, COL_TEXT, vic::color::gray04, vic::color::gray02,
+                                        vic::color::argb(0x20U, 0x50U, 0xA0U), COL_BG, vic::color::none };
+  kb_type kb(head(), kb_cfg);
+  kb.set_target(&field);
+
+  // the cursor: a crosshair canvas sprite
+  vic::sprite::canvas<64, 1> cursor(head(), 10);
+  cursor.set_color(COL_TEXT);
+  cursor.line({ -6, 0 }, { 6, 0 });
+  cursor.line({ 0, -6 }, { 0, 6 });
+  cursor.set_color(COL_RED);
+  cursor.circle({ 0, 0 }, 3U);
+
+  // I N I T
+  grp_ti.init(); grp_qr.init(); grp_kb.init();
+  field.init(); ti_txt1.init(); ti_txt2.init(); qr_text.init(); kb.init();
+  ti_txt1.set_text("typed on the on-screen keyboard,");
+  ti_txt2.set_text("the QR code follows the text");
+  qr_text.set_text(field.get_text());
+
+  // T O U C H   S C R I P T  -  QWERTY: 10 units, rows of 10, 9, 9 and 10 units
+  struct step_type { vic::vertex_type pos; vic::widget::event_type ev; };
+  const vic::widget::event_type tap = vic::widget::event_tap;
+  const step_type script[] = {
+    { kb_key(kb_rect, 10,  9, 0, 2, 4), tap },    // shift
+    { kb_key(kb_rect, 10,  9, 5, 1, 4), tap },    // H
+    { kb_key(kb_rect, 10, 10, 7, 0, 4), tap },    // i
+    { kb_key(kb_rect, 10, 10, 4, 3, 4), tap },    // space
+    { kb_key(kb_rect, 10,  9, 4, 2, 4), tap },    // v
+    { kb_key(kb_rect, 10, 10, 7, 0, 4), tap },    // i
+    { kb_key(kb_rect, 10,  9, 3, 2, 4), tap },    // c
+    { kb_key(kb_rect, 10,  9, 2, 2, 4), tap },    // x, a typo
+    { kb_key(kb_rect, 10,  9, 8, 2, 4), tap },    // backspace
+    { kb_key(kb_rect, 10, 10, 7, 3, 4), tap }     // .
+  };
+  const std::uint32_t steps = sizeof(script) / sizeof(script[0]);
+
+  // one step per 24 frames: 12 frames move, down at frame 14, up and tap at frame 18
+  vic::vertex_type cursor_pos = { 160, 70 };
+  vic::vertex_type from       = cursor_pos;
+  for (std::uint32_t t = 0U; t < frames; ++t) {
+    const std::uint32_t step  = t / 24U;
+    const std::uint32_t phase = t % 24U;
+    if (step < steps) {
+      const vic::vertex_type to = script[step].pos;
+      if (phase == 0U) {
+        from = cursor_pos;
+      }
+      if (phase < 12U) {
+        cursor_pos = { static_cast<std::int16_t>(from.x + (to.x - from.x) * static_cast<std::int32_t>(phase) / 12),
+                       static_cast<std::int16_t>(from.y + (to.y - from.y) * static_cast<std::int32_t>(phase) / 12) };
+      }
+      else {
+        cursor_pos = to;
+      }
+      if ((phase == 14U) || (phase == 18U)) {
+        cursor.render(cursor_pos, 0xFFFFU);    // hide the cursor while the key below redraws
+        if (phase == 14U) {
+          vic::widget::base::event(cursor_pos, vic::widget::event_down);
+        }
+        else {
+          vic::widget::base::event(cursor_pos, vic::widget::event_up);
+          vic::widget::base::event(cursor_pos, script[step].ev);
+          qr_text.set_text(field.get_text());    // only the changed modules are drawn
+        }
+      }
+      cursor.render(cursor_pos, 0U);
+    }
+    field.set_cursor((t / 12U) % 2U == 0U);    // blinking text cursor
+    vic::io::delay(FRAME_MS);
+  }
+}
+
+
 void demo()
 {
   head().init();
@@ -1320,5 +1445,7 @@ void demo()
     page6(250U);
     _dc.cls(COL_BG);
     page7(250U);
+    _dc.cls(COL_BG);
+    page8(250U);
   }
 }
