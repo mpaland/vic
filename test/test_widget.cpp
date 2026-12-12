@@ -24,7 +24,7 @@
 #include "widget/vumeter.h"
 #include "widget/battery.h"
 #include "widget/svg.h"
-#include "widget/textinput.h"
+#include "widget/editfield.h"
 #include "widget/keyboard.h"
 #include "widget/qrcode.h"
 #include "font/LCD_6x8.h"
@@ -1985,81 +1985,81 @@ namespace {
 font::Montserrat_12_aa2 ti_font_12;
 font::Orbitron_24_aa4   ti_font_24;
 
-widget::textinput::config_type textinput_config(const font::font_type* f, std::uint8_t max_len, std::uint16_t mask)
+widget::editfield::config_type editfield_config(const font::font_type* f, std::uint8_t max_len, std::uint16_t mask)
 {
-  const widget::textinput::config_type cfg = { { 2, 2, 94, 28 }, f, max_len, mask, color::white, color::black, color::red, color::gray };
+  const widget::editfield::config_type cfg = { { 2, 2, 94, 28 }, f, max_len, mask, color::white, color::black, color::red, color::gray };
   return cfg;
 }
 
 } // namespace
 
 
-TEST_CASE(widget_textinput_edit)
+TEST_CASE(widget_editfield_edit)
 {
   head::memory<96, 30> h;
-  widget::textinput ti(h, textinput_config(&test_font, 8U, 0U));
+  widget::editfield ti(h, editfield_config(&test_font, 8U, 0U));
   ti.init();
   CHECK_EQ(ti.get_length(), 0U);
   CHECK_EQ(vic_test::count_pixels(h, color::red), 8U);       // cursor, font height
-  CHECK(ti.key('A'));
-  CHECK(ti.key('b'));
+  CHECK(ti.insert('A'));
+  CHECK(ti.insert('b'));
   CHECK(strcmp(ti.get_text(), "Ab") == 0);
   CHECK(vic_test::count_pixels(h, color::white) > 0U);
-  CHECK(!ti.key('\r'));                                       // control codes are left to the application
-  CHECK(!ti.key(0x7FU));
-  CHECK(ti.key(0xE4U));                                       // 'ä', two bytes
+  CHECK(!ti.insert('\r'));                                       // control codes are left to the application
+  CHECK(!ti.insert(0x7FU));
+  CHECK(ti.insert(0xE4U));                                       // 'ä', two bytes
   CHECK_EQ(ti.get_length(), 4U);
-  CHECK(ti.key('\b'));                                        // deletes the whole char
+  CHECK(ti.erase());                                        // deletes the whole char
   CHECK(strcmp(ti.get_text(), "Ab") == 0);
 
   // max_len in bytes, a two byte char doesn't fit into the last byte
   for (int i = 0; i < 10; ++i) {
-    ti.key('x');
+    ti.insert('x');
   }
   CHECK_EQ(ti.get_length(), 8U);
-  CHECK(!ti.key('y'));
+  CHECK(!ti.insert('y'));
   ti.set_text("1234567");
-  CHECK(!ti.key(0xE4U));
-  CHECK(ti.key('8'));
+  CHECK(!ti.insert(0xE4U));
+  CHECK(ti.insert('8'));
   ti.set_text("1234567\xC3\xA4");                             // cut at the char boundary
   CHECK(strcmp(ti.get_text(), "1234567") == 0);
 
   // clear and backspace on the empty text
   ti.clear();
   CHECK_EQ(ti.get_length(), 0U);
-  CHECK(!ti.backspace());
+  CHECK(!ti.erase());
   CHECK_EQ(vic_test::count_pixels(h, color::white), 0U);
 
   // cursor visibility
   h.reset_counters();
-  ti.set_cursor(false);
-  CHECK(!ti.get_cursor());
+  ti.show_cursor(false);
+  CHECK(!ti.is_cursor_shown());
   CHECK_EQ(vic_test::count_pixels(h, color::red), 0U);
   CHECK(h.pixel_set_count() <= 24U);                          // one column of the text area
-  ti.set_cursor(true);
+  ti.show_cursor(true);
   CHECK_EQ(vic_test::count_pixels(h, color::red), 8U);
 }
 
 
-TEST_CASE(widget_textinput_mask)
+TEST_CASE(widget_editfield_mask)
 {
   // a masked text looks like the same number of mask chars
   head::memory<96, 30> a, b;
-  widget::textinput ta(a, textinput_config(&test_font, 0U, '*'));
-  widget::textinput tb(b, textinput_config(&test_font, 0U, 0U));
+  widget::editfield ta(a, editfield_config(&test_font, 0U, '*'));
+  widget::editfield tb(b, editfield_config(&test_font, 0U, 0U));
   ta.init();
   tb.init();
-  ta.key('1'); ta.key(0xE4U); ta.key('3');
+  ta.insert('1'); ta.insert(0xE4U); ta.insert('3');
   tb.set_text("***");
   CHECK_SAME_BUFFER(a, b);
   CHECK(strcmp(ta.get_text(), "1\xC3\xA4" "3") == 0);
-  ta.key('\b');
-  tb.key('\b');
+  ta.erase();
+  tb.erase();
   CHECK_SAME_BUFFER(a, b);
 }
 
 
-TEST_CASE(widget_textinput_delta_equals_redraw)
+TEST_CASE(widget_editfield_delta_equals_redraw)
 {
   // typing and deleting must produce the same pixels as a full redraw, also with anti aliased
   // fonts whose chars reach into their neighbors and when the text scrolls
@@ -2067,21 +2067,21 @@ TEST_CASE(widget_textinput_delta_equals_redraw)
   const char* typed = "Wjf.yj_AVfij/T|y WMWMW";
   for (std::size_t f = 0U; f < sizeof(fonts) / sizeof(fonts[0]); ++f) {
     head::memory<96, 30> a, b;
-    widget::textinput ta(a, textinput_config(fonts[f], 0U, 0U));
-    widget::textinput tb(b, textinput_config(fonts[f], 0U, 0U));
+    widget::editfield ta(a, editfield_config(fonts[f], 0U, 0U));
+    widget::editfield tb(b, editfield_config(fonts[f], 0U, 0U));
     ta.init();
     tb.init();
     bool scrolled = false;
     // type, then delete everything again
     for (std::size_t n = 0U; typed[n] != 0; ++n) {
       a.reset_counters();
-      ta.key(static_cast<std::uint16_t>(typed[n]));
+      ta.insert(static_cast<std::uint16_t>(typed[n]));
       scrolled = scrolled || (a.pixel_set_count() >= 86U * 24U);   // the whole text area
       tb.set_text(ta.get_text());
       CHECK_SAME_BUFFER(a, b);
     }
     CHECK(scrolled);
-    while (ta.backspace()) {
+    while (ta.erase()) {
       tb.set_text(ta.get_text());
       CHECK_SAME_BUFFER(a, b);
     }
@@ -2090,15 +2090,99 @@ TEST_CASE(widget_textinput_delta_equals_redraw)
 
   // a key repaints only a strip around the new char, not the whole field
   head::memory<96, 30> h;
-  widget::textinput ti(h, textinput_config(&test_font, 0U, 0U));
+  widget::editfield ti(h, editfield_config(&test_font, 0U, 0U));
   ti.init();
-  ti.key('a');
+  ti.insert('a');
   h.reset_counters();
-  ti.key('b');
+  ti.insert('b');
   CHECK(h.pixel_set_count() > 0U);
   CHECK(h.pixel_set_count() <= (6U + 1U + 2U * 3U) * 24U + 2U * 6U * 8U + 8U);   // strip of char, cursor and margins, two chars, cursor
 }
 
+
+TEST_CASE(widget_editfield_cursor)
+{
+  head::memory<96, 30> h;
+  widget::editfield ti(h, editfield_config(&test_font, 0U, 0U));
+  ti.init();
+  ti.set_text("a\xC3\xA4" "c");                         // "a\xC3\xA4" "c", 3 chars, 4 bytes
+  CHECK_EQ(ti.get_cursor(), 3U);
+  ti.set_cursor(1U);
+  CHECK_EQ(ti.get_cursor(), 1U);
+  CHECK(ti.insert('X'));                                 // insert in the middle
+  CHECK(strcmp(ti.get_text(), "aX\xC3\xA4" "c") == 0);
+  CHECK_EQ(ti.get_cursor(), 2U);
+  ti.set_cursor(3U);
+  CHECK(ti.erase());                                     // deletes the whole two byte char before the cursor
+  CHECK(strcmp(ti.get_text(), "aXc") == 0);
+  CHECK_EQ(ti.get_cursor(), 2U);
+  ti.set_cursor(0U);
+  CHECK(!ti.erase());                                    // nothing before the cursor
+  ti.set_cursor(99U);                                    // after the end is the end
+  CHECK_EQ(ti.get_cursor(), 3U);
+
+  // the cursor is drawn at its position, one bar of the font height
+  std::int16_t col[4];
+  for (std::size_t pos = 0U; pos < 4U; ++pos) {
+    ti.set_cursor(pos);
+    CHECK_EQ(vic_test::count_pixels(h, color::red), 8U);
+    col[pos] = -1;
+    for (std::int16_t x = 0; x < 96; ++x) {
+      if (h.pixel({ x, 14 }) == color::red) { col[pos] = x; }
+    }
+  }
+  CHECK((col[0] >= 0) && (col[0] < col[1]) && (col[1] < col[2]) && (col[2] < col[3]));
+  // a tap selects the closest char boundary
+  for (std::size_t pos = 0U; pos < 4U; ++pos) {
+    CHECK_EQ(ti.cursor_at({ static_cast<std::int16_t>(col[pos] + 1), 10 }), pos);
+  }
+  CHECK_EQ(ti.cursor_at({ 90, 10 }), 3U);
+
+  // moving the cursor repaints only the two cursor columns (background and glyph pixels in them)
+  h.reset_counters();
+  ti.set_cursor(1U);
+  CHECK(h.pixel_set_count() > 0U);
+  CHECK(h.pixel_set_count() <= 2U * (24U + 8U));
+}
+
+
+TEST_CASE(widget_editfield_cursor_delta_equals_redraw)
+{
+  // editing in the middle, cursor moves and scrolling equal a full redraw, the cursor stays visible
+  // b gets the same calls as a and a redraw after each
+  const font::font_type* fonts[] = { &test_font, &ti_font_12, &ti_font_24 };
+  for (std::size_t f = 0U; f < sizeof(fonts) / sizeof(fonts[0]); ++f) {
+    head::memory<96, 30> a, b;
+    widget::editfield ta(a, editfield_config(fonts[f], 0U, 0U));
+    widget::editfield tb(b, editfield_config(fonts[f], 0U, 0U));
+    ta.init();
+    tb.init();
+    ta.set_text("Wjf.yj_AVfij/T|y WMWMW");
+    tb.set_text("Wjf.yj_AVfij/T|y WMWMW");
+    // walk to the start, insert there, walk back to the end, delete and insert in the middle
+    std::size_t steps = 0U;
+    for (int phase = 0; phase < 4; ++phase) {
+      for (int i = 0; i < 30; ++i) {
+        switch (phase) {
+          case 0 : ta.set_cursor(ta.get_cursor() - (ta.get_cursor() > 0U ? 1U : 0U)); tb.set_cursor(tb.get_cursor() - (tb.get_cursor() > 0U ? 1U : 0U)); break;
+          case 1 : if (i < 3) { ta.insert('M'); tb.insert('M'); } break;
+          case 2 : ta.set_cursor(ta.get_cursor() + 1U); tb.set_cursor(tb.get_cursor() + 1U); break;
+          default: if (i < 8) { ta.set_cursor(14U - static_cast<std::size_t>(i)); tb.set_cursor(14U - static_cast<std::size_t>(i)); ta.erase(); tb.erase(); }
+                   else if (i < 10) { ta.insert(0xE4U); tb.insert(0xE4U); }
+                   break;
+        }
+        tb.redraw();
+        CHECK_SAME_BUFFER(a, b);
+        CHECK(vic_test::count_pixels(a, color::red) > 0U);   // the cursor is visible
+        ++steps;
+      }
+      if (phase == 0) {
+        CHECK_EQ(ta.cursor_at({ 4, 14 }), 0U);               // scrolled back to the start
+      }
+    }
+    CHECK_EQ(steps, 120U);
+  }
+}
 
 namespace {
 
@@ -2125,7 +2209,7 @@ TEST_CASE(widget_keyboard_numeric)
 {
   // 3 x 4 keys of 10 x 10 pixel
   head::memory<96, 30> t;
-  widget::textinput ti(t, textinput_config(&test_font, 0U, 0U));   // on its own head, below the keyboard in the chain
+  widget::editfield ti(t, editfield_config(&test_font, 0U, 0U));   // on its own head, below the keyboard in the chain
   head::memory<30, 40> h;
   const kb_type::layout_type* layouts[] = { &kb_type::layout_numeric() };
   kb_type kb(h, keyboard_config(layouts, 1U, { 0, 0, 30, 40 }));
@@ -2143,7 +2227,7 @@ TEST_CASE(widget_keyboard_numeric)
   CHECK_EQ(cnt.down, 1);
   CHECK_EQ(cnt.up, 1);
 
-  // typing into the textinput
+  // typing into the editfield
   kb.set_target(&ti);
   tap({ 5, 5 });
   tap({ 29, 29 });
@@ -2210,7 +2294,7 @@ TEST_CASE(widget_keyboard_shift)
 {
   // qwertz: 11 units of 10 pixel
   head::memory<96, 30> t;
-  widget::textinput ti(t, textinput_config(&test_font, 0U, 0U));
+  widget::editfield ti(t, editfield_config(&test_font, 0U, 0U));
   head::memory<110, 40> h;
   const kb_type::layout_type* layouts[] = { &kb_type::layout_qwertz() };
   kb_type kb(h, keyboard_config(layouts, 1U, { 0, 0, 110, 40 }));
@@ -2761,7 +2845,7 @@ TEST_CASE(widget_keyboard_focus)
 {
   // numeric pad, 3 x 4 keys of 10 x 10 pixel, between a text field and a button
   head::memory<96, 30> t;
-  widget::textinput ti(t, textinput_config(&test_font, 0U, 0U));
+  widget::editfield ti(t, editfield_config(&test_font, 0U, 0U));
   head::memory<30, 40> h;
   const kb_type::layout_type* layouts[] = { &kb_type::layout_numeric() };
   kb_type kb(h, keyboard_config(layouts, 1U, { 0, 0, 30, 40 }));
@@ -2771,7 +2855,7 @@ TEST_CASE(widget_keyboard_focus)
   ti.init(); kb.init(); bt.init();
   kb.set_target(&ti);
 
-  // the textinput is not focusable, the keyboard takes the focus at its first key, drawn like pressed
+  // the editfield is not focusable, the keyboard takes the focus at its first key, drawn like pressed
   CHECK(widget::base::focus(widget::event_next) == &kb);
   CHECK(count_in(h, { 0, 0, 10, 10 }, color::red) > 50U);
   CHECK_EQ(count_in(h, { 10, 0, 30, 40 }, color::red), 0U);

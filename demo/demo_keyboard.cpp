@@ -40,7 +40,7 @@
 #include "sprite.h"
 #include "widget/label.h"
 #include "widget/groupbox.h"
-#include "widget/textinput.h"
+#include "widget/editfield.h"
 #include "widget/keyboard.h"
 
 // fonts
@@ -77,7 +77,7 @@ vic::font::Montserrat_12_aa2 font_12;
 vic::font::Montserrat_16_aa4 font_16;
 
 typedef vic::widget::keyboard  kb_type;
-typedef vic::widget::textinput ti_type;
+typedef vic::widget::editfield ti_type;
 typedef vic::widget::label     label_type;
 
 // a keyboard with its field and its status line, reported on enter
@@ -239,8 +239,8 @@ void demo()
     cursor.render(cursor_pos, 0U);
 
     // blinking text cursors
-    pin.set_cursor((t / 12U) % 2U == 0U);
-    name.set_cursor((t / 12U) % 2U == 0U);
+    pin.show_cursor((t / 12U) % 2U == 0U);
+    name.show_cursor((t / 12U) % 2U == 0U);
 
     vic::io::delay(FRAME_MS);
   }

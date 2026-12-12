@@ -23,37 +23,39 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 //
-// \brief Text input widget, a single line edit field with a cursor at the end of the text
+// \brief Edit field widget, a single line display of a text and a cursor
 //
 // Usage:
-// vic::widget::textinput::config_type _cfg = { { 10, 10, 130, 30 }, &_font, 16U, 0U,
+// vic::widget::editfield::config_type _cfg = { { 10, 10, 130, 30 }, &_font, 16U, 0U,
 //                                              vic::color::white, vic::color::black, vic::color::cyan, vic::color::gray10 };
-// vic::widget::textinput ti(_head, _cfg);
-// ti.init();
-// ti.key('4'); ti.key('2'); ti.key('\b');   // "4"
-// kb.set_target(&ti);                         // or let an on-screen keyboard type into it
+// vic::widget::editfield ed(_head, _cfg);
+// ed.init();
+// ed.insert('4'); ed.insert('2'); ed.erase();    // "4"
+// ed.set_cursor(0U); ed.insert('1');             // "14", the cursor is after the '1'
 //
 // Behavior:
-// - the text is edited at its end: key() appends a printable char, '\b' deletes the last char,
-//   other control codes (e.g. '\r' for enter) are not handled and left to the application
-// - the text is copied into the widget, max_len limits it in bytes (UTF-8), at most VIC_WIDGET_TEXTINPUT_LEN
+// - the field shows a text and a cursor, it has no keys and no focus: an editor (see editor.h) or the
+//   application edits it, e.g. with the keys of an on-screen keyboard or of buttons
+// - insert() inserts a printable char at the cursor, erase() deletes the char before the cursor
+// - the cursor position counts chars (not bytes), the text is UTF-8
+// - the text is copied into the widget, max_len limits it in bytes (UTF-8), at most VIC_WIDGET_EDITFIELD_LEN
 // - mask != 0 shows every char as the mask char, e.g. '*' for a PIN or a password
-// - a text wider than the field is scrolled left, so its end and the cursor stay visible
-// - the cursor is a bar after the text, set_cursor() shows / hides it (focus, blinking)
-// - key() and set_cursor() repaint only a clipped strip around the change (chars of anti aliased
-//   fonts reach into their neighbors, the strip covers that), color_bg must not be color::none
+// - a text wider than the field is scrolled, so the cursor stays visible
+// - the cursor is a bar, show_cursor() shows / hides it (active field, blinking)
+// - insert(), erase(), set_cursor() and show_cursor() repaint only a clipped strip around the change (chars of
+//   anti aliased fonts reach into their neighbors, the strip covers that), color_bg must not be color::none
 //
 ///////////////////////////////////////////////////////////////////////////////
 
-#ifndef _VIC_WIDGET_TEXTINPUT_H_
-#define _VIC_WIDGET_TEXTINPUT_H_
+#ifndef _VIC_WIDGET_EDITFIELD_H_
+#define _VIC_WIDGET_EDITFIELD_H_
 
 #include "widget.h"
 
 
 // maximum text length in bytes (without the terminating zero)
-#ifndef VIC_WIDGET_TEXTINPUT_LEN
-#define VIC_WIDGET_TEXTINPUT_LEN  63U
+#ifndef VIC_WIDGET_EDITFIELD_LEN
+#define VIC_WIDGET_EDITFIELD_LEN  63U
 #endif
 
 
@@ -61,14 +63,14 @@ namespace vic {
 namespace widget {
 
 
-class textinput : public base
+class editfield : public base
 {
 public:
   // configuration
   typedef struct tag_config_type {
     rect_type               rect;           // widget rect
     const font::font_type*  font;           // font, must stay valid
-    std::uint8_t            max_len;        // maximum text length in bytes, 0 or > VIC_WIDGET_TEXTINPUT_LEN for VIC_WIDGET_TEXTINPUT_LEN
+    std::uint8_t            max_len;        // maximum text length in bytes, 0 or > VIC_WIDGET_EDITFIELD_LEN for VIC_WIDGET_EDITFIELD_LEN
     std::uint16_t           mask;           // mask char shown instead of each char, 0 to show the text
     color::value_type       color_text;     // text color
     color::value_type       color_bg;       // background color
@@ -83,8 +85,9 @@ private:
   dc            dc_;          // drawing context
   tc            tc_;          // text context
   config_type   config_;      // configuration
-  char          text_[VIC_WIDGET_TEXTINPUT_LEN + 1U];
+  char          text_[VIC_WIDGET_EDITFIELD_LEN + 1U];
   std::size_t   len_;         // text length in bytes
+  std::size_t   cur_;         // cursor position in bytes
   std::int16_t  offset_;      // scroll offset in pixel, the text is shifted left by it
   bool          cursor_;      // cursor visible
 
@@ -95,18 +98,19 @@ public:
    * \param head Reference to the head driver
    * \param config Configuration params
    */
-  textinput(drv& head, const config_type& config)
+  editfield(drv& head, const config_type& config)
     : base(head)
     , dc_(head)
     , tc_(dc_)
     , config_(config)
     , len_(0U)
+    , cur_(0U)
     , offset_(0)
     , cursor_(true)
   {
     text_[0] = 0;
-    if ((config_.max_len == 0U) || (config_.max_len > VIC_WIDGET_TEXTINPUT_LEN)) {
-      config_.max_len = static_cast<std::uint8_t>(VIC_WIDGET_TEXTINPUT_LEN);
+    if ((config_.max_len == 0U) || (config_.max_len > VIC_WIDGET_EDITFIELD_LEN)) {
+      config_.max_len = static_cast<std::uint8_t>(VIC_WIDGET_EDITFIELD_LEN);
     }
   }
 
@@ -121,7 +125,7 @@ public:
 
 
   /**
-   * Set a new text and redraw
+   * Set a new text and redraw, the cursor is placed at the end
    * \param utf8 Zero terminated UTF-8 text, copied and cut to max_len at a char boundary, nullptr clears the text
    */
   void set_text(const char* utf8)
@@ -138,6 +142,8 @@ public:
       }
     }
     text_[len_] = 0;
+    cur_        = len_;
+    offset_     = 0;
     scroll();
     redraw();
   }
@@ -170,23 +176,21 @@ public:
   {
     if (len_ > 0U) {
       len_     = 0U;
+      cur_     = 0U;
       text_[0] = 0;
-      scroll();
+      offset_  = 0;
       repaint(area());
     }
   }
 
 
   /**
-   * Process a key: a printable char is appended, '\b' deletes the last char
+   * Insert a printable char at the cursor, the cursor moves behind it
    * \param code Char in 16 bit UNICODE format
-   * \return True if the text changed, false if the key is not handled (control code, text full or empty)
+   * \return True if the text changed, false for a control code or if the text is full
    */
-  bool key(std::uint16_t code)
+  bool insert(std::uint16_t code)
   {
-    if (code == '\b') {
-      return backspace();
-    }
     if ((code < 0x20U) || (code == 0x7FU)) {
       return false;
     }
@@ -195,42 +199,114 @@ public:
     if (len_ + n > config_.max_len) {
       return false;
     }
-    const std::int16_t x0 = x_of(len_);
-    for (std::size_t i = 0U; i < n; ++i) {
-      text_[len_++] = static_cast<char>(ch[i]);
+    const std::int16_t x0 = x_of(cur_);
+    const std::int16_t x1 = x_of(len_);
+    for (std::size_t i = len_ + 1U; i-- > cur_; ) {
+      text_[i + n] = text_[i];     // incl. the terminating zero
     }
-    text_[len_] = 0;
-    changed(x0, x_of(len_) + CURSOR_W);
+    for (std::size_t i = 0U; i < n; ++i) {
+      text_[cur_++] = static_cast<char>(ch[i]);
+    }
+    len_ += n;
+    changed(x0, x_of(len_) > x1 ? x_of(len_) : x1);
     return true;
   }
 
 
   /**
-   * Delete the last char
-   * \return True if a char was deleted, false if the text is empty
+   * Delete the char before the cursor (backspace)
+   * \return True if a char was deleted, false if the cursor is at the start
    */
-  bool backspace()
+  bool erase()
   {
-    if (len_ == 0U) {
+    if (cur_ == 0U) {
       return false;
     }
-    const std::int16_t x1 = static_cast<std::int16_t>(x_of(len_) + CURSOR_W);
-    len_ = prev(len_);
-    text_[len_] = 0;
-    changed(x_of(len_), x1);
+    const std::int16_t x1 = x_of(len_);
+    const std::size_t  p  = prev(cur_);
+    const std::size_t  n  = cur_ - p;
+    for (std::size_t i = p; i + n <= len_; ++i) {
+      text_[i] = text_[i + n];     // incl. the terminating zero
+    }
+    len_ -= n;
+    cur_  = p;
+    changed(x_of(cur_), x1);
     return true;
   }
 
 
   /**
-   * Show or hide the cursor, e.g. to show the focus or to let it blink
+   * Set the cursor position
+   * \param pos Position in chars, 0 is before the first char, a position after the end is the end
+   */
+  void set_cursor(std::size_t pos)
+  {
+    std::size_t p = 0U;
+    for (; (pos > 0U) && (p < len_); --pos) {
+      p = next(p);
+    }
+    if (p != cur_) {
+      const std::int16_t x0 = x_of(cur_);
+      cur_ = p;
+      if (scroll()) {
+        repaint(area());
+      }
+      else {
+        const std::int16_t x1 = x_of(cur_);
+        repaint({ x0, 0, static_cast<std::int16_t>(x0 + CURSOR_W), 0 });
+        repaint({ x1, 0, static_cast<std::int16_t>(x1 + CURSOR_W), 0 });
+      }
+    }
+  }
+
+
+  /**
+   * Returns the cursor position
+   * \return Position in chars, 0 is before the first char
+   */
+  std::size_t get_cursor() const
+  {
+    std::size_t pos = 0U;
+    for (std::size_t p = 0U; p < cur_; p = next(p)) {
+      ++pos;
+    }
+    return pos;
+  }
+
+
+  /**
+   * Returns the cursor position closest to a point, e.g. to place the cursor with a tap
+   * \param vertex Point, only x is used
+   * \return Position in chars
+   */
+  std::size_t cursor_at(vertex_type vertex)
+  {
+    std::size_t best = 0U;
+    std::int32_t dist = 0x7FFFFFFF;
+    std::size_t pos = 0U;
+    for (std::size_t p = 0U; ; p = next(p), ++pos) {
+      const std::int32_t d = static_cast<std::int32_t>(x_of(p)) - vertex.x;
+      if ((d < 0 ? -d : d) < dist) {
+        dist = d < 0 ? -d : d;
+        best = pos;
+      }
+      if (p >= len_) {
+        break;
+      }
+    }
+    return best;
+  }
+
+
+  /**
+   * Show or hide the cursor, e.g. for the active field or to let it blink
    * \param visible True to show the cursor
    */
-  void set_cursor(bool visible)
+  void show_cursor(bool visible)
   {
     if (visible != cursor_) {
       cursor_ = visible;
-      const std::int16_t x = x_of(len_);
+      const std::int16_t x = x_of(cur_);
       repaint({ x, 0, static_cast<std::int16_t>(x + CURSOR_W), 0 });
     }
   }
@@ -240,7 +316,7 @@ public:
    * Returns the cursor visibility
    * \return True if the cursor is shown
    */
-  inline bool get_cursor() const
+  inline bool is_cursor_shown() const
   {
     return cursor_;
   }
@@ -333,7 +409,7 @@ private:
     if (!config_.font) {
       return area().left;
     }
-    std::uint8_t buf[3U * VIC_WIDGET_TEXTINPUT_LEN + 1U];
+    std::uint8_t buf[3U * VIC_WIDGET_EDITFIELD_LEN + 1U];
     shown(0U, pos, buf);
     tc_.set_font(*config_.font);
     rect_type ext;
@@ -342,13 +418,20 @@ private:
   }
 
 
-  // scroll the text, so its end and the cursor fit into the area, returns true if the offset changed
+  // scroll the text, so the cursor is inside the area and no space is left after the end of a long text,
+  // returns true if the offset changed
   bool scroll()
   {
     const std::int16_t old = offset_;
+    const std::int16_t w   = area().width();
     offset_ = 0;
-    const std::int16_t over = static_cast<std::int16_t>(x_of(len_) + CURSOR_W - area().right);
-    offset_ = over > 0 ? over : 0;
+    const std::int16_t c = static_cast<std::int16_t>(x_of(cur_) - area().left);                // cursor, unscrolled
+    const std::int16_t e = static_cast<std::int16_t>(x_of(len_) + CURSOR_W - area().left);     // end, unscrolled
+    std::int16_t o = old;
+    if (o > e - w) { o = static_cast<std::int16_t>(e - w); }                // no space after the end
+    if (o > c)     { o = c; }                                               // the cursor is left of the area
+    if (o < c + CURSOR_W - w) { o = static_cast<std::int16_t>(c + CURSOR_W - w); }   // right of the area
+    offset_ = o > 0 ? o : 0;
     return offset_ != old;
   }
 
@@ -362,7 +445,7 @@ private:
     }
     // chars of anti aliased fonts reach up to a quarter of the font height into their neighbors
     const std::int32_t m = config_.font->info().ysize / 4 + 1;
-    repaint({ static_cast<std::int16_t>(x0 - m), 0, static_cast<std::int16_t>(x1 + m), 0 });
+    repaint({ static_cast<std::int16_t>(x0 - m), 0, static_cast<std::int16_t>(x1 + CURSOR_W + m), 0 });
   }
 
 
@@ -387,7 +470,8 @@ private:
     const std::int16_t h = static_cast<std::int16_t>(config_.font->info().ysize);
     const std::int16_t y = static_cast<std::int16_t>(a.top + (a.height() - h) / 2);
     tc_.set_color(config_.color_text);
-    std::int16_t x = x_of(0U);
+    std::int16_t x  = x_of(0U);
+    std::int16_t xc = x;
     for (std::size_t p = 0U, n; p < len_; p = n) {
       n = next(p);
       const std::int16_t xn = x_of(n);
@@ -396,11 +480,14 @@ private:
         shown(p, n, buf);
         tc_.out({ x, y }, buf);
       }
+      if (n == cur_) {
+        xc = xn;
+      }
       x = xn;
     }
     if (cursor_) {
       dc_.set_color(config_.color_cursor);
-      dc_.box({ x, y, static_cast<std::int16_t>(x + CURSOR_W), static_cast<std::int16_t>(y + h) });
+      dc_.box({ xc, y, static_cast<std::int16_t>(xc + CURSOR_W), static_cast<std::int16_t>(y + h) });
     }
     dc_.shader_remove(&clip);
     dc_.present_lock(false);
@@ -411,4 +498,4 @@ private:
 } // namespace widget
 } // namespace vic
 
-#endif  // _VIC_WIDGET_TEXTINPUT_H_
+#endif  // _VIC_WIDGET_EDITFIELD_H_

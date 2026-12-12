@@ -66,7 +66,7 @@
 // The eighth page shows the text entry:
 // - keyboard: the QWERTY layout (and the symbols behind the switch key), the simulated touch cursor types
 //             a text with shift, a typo and backspace
-// - textinput: the field the keyboard types into, with a blinking cursor
+// - editfield: the field the keyboard types into, with a blinking cursor
 // - qrcode:   a small code which follows the text of the field
 //
 // Link this file together with windows/main.cpp (see demo/CMakeLists.txt)
@@ -97,7 +97,7 @@
 #include "widget/battery.h"
 #include "widget/svg.h"
 #include "widget/qrcode.h"
-#include "widget/textinput.h"
+#include "widget/editfield.h"
 #include "widget/keyboard.h"
 #include "sprite.h"
 
@@ -1314,7 +1314,7 @@ void page7(std::uint32_t frames)
 namespace {
 
 typedef vic::widget::keyboard  kb_type;
-typedef vic::widget::textinput ti_type;
+typedef vic::widget::editfield ti_type;
 
 vic::font::Montserrat_12_aa2 font_12;     // key captions
 
@@ -1329,13 +1329,13 @@ vic::vertex_type kb_key(const vic::rect_type& r, std::int32_t units, std::int32_
 
 
 /**
- * Page 8: keyboard and textinput, a QR code follows the text
+ * Page 8: keyboard and editfield, a QR code follows the text
  * \param frames Frames to show the page
  */
 void page8(std::uint32_t frames)
 {
   // G R O U P   B O X E S
-  group_type grp_ti(head(), group_cfg(  2,   6, 226, 100, "textinput"));
+  group_type grp_ti(head(), group_cfg(  2,   6, 226, 100, "editfield"));
   group_type grp_qr(head(), group_cfg(230,   6, 318, 100, "qrcode"));
   group_type grp_kb(head(), group_cfg(  2, 104, 318, 198, "keyboard - QWERTY"));
 
@@ -1418,7 +1418,7 @@ void page8(std::uint32_t frames)
       }
       cursor.render(cursor_pos, 0U);
     }
-    field.set_cursor((t / 12U) % 2U == 0U);    // blinking text cursor
+    field.show_cursor((t / 12U) % 2U == 0U);    // blinking text cursor
     vic::io::delay(FRAME_MS);
   }
 }

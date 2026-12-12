@@ -39,7 +39,7 @@
 #include "dc.h"
 #include "head/framebuffer.h"
 #include "widget/label.h"
-#include "widget/textinput.h"
+#include "widget/editfield.h"
 #include "widget/keyboard.h"
 #include "widget/checkbox.h"
 #include "widget/slider.h"
@@ -155,8 +155,8 @@ void demo()
   const vic::rect_type btn_enter = { 210, 60, 270, 80 };
 
   // W I D G E T S  on the display, the focus order is the creation order
-  const vic::widget::textinput::config_type pin_cfg = { { 0, 0, 64, 12 }, &font_6x8, 6U, '*', ON, OFF, ON, ON };
-  vic::widget::textinput pin(oled, pin_cfg);                                                   // not focusable
+  const vic::widget::editfield::config_type pin_cfg = { { 0, 0, 64, 12 }, &font_6x8, 6U, '*', ON, OFF, ON, ON };
+  vic::widget::editfield pin(oled, pin_cfg);                                                   // not focusable
   const kb_type::layout_type* layouts[] = { &kb_type::layout_numeric() };
   const kb_type::config_type pad_cfg = { { 0, 14, 64, 64 }, 0U, 1U, &font_6x8, layouts, 1U, ON, OFF, OFF, OFF, ON, OFF, ON };
   kb_type pad_kb(oled, pad_cfg);

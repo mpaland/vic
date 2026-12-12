@@ -32,7 +32,7 @@
 //                                             vic::color::gray08, vic::color::black, vic::color::none };
 // vic::widget::keyboard kb(_head, _cfg);
 // kb.init();
-// kb.set_target(&ti);                         // the keys go to the textinput ti
+// kb.set_target(&ti);                         // the keys go to the editfield ti
 // kb.set_event_handler(on_key, nullptr);      // on_key() checks kb.get_key() == keyboard::KEY_ENTER
 //
 // Layouts:
@@ -45,7 +45,7 @@
 //
 // Behavior:
 // - event_down shows the key pressed, event_up releases it, event_tap / event_long_tap enter it
-// - a char key sends its char (in upper case while shift is on) to the target textinput, backspace
+// - a char key sends its char (in upper case while shift is on) to the target editfield, backspace
 //   deletes the last char there, a long tap on backspace clears the target text
 // - shift is a one-shot shift, a long tap on shift locks it (caps lock), a tap releases it
 // - the layout switch key shows the name of the next layout of config.layouts and switches to it
@@ -62,7 +62,7 @@
 #define _VIC_WIDGET_KEYBOARD_H_
 
 #include "widget.h"
-#include "textinput.h"
+#include "editfield.h"
 
 
 namespace vic {
@@ -111,7 +111,7 @@ private:
   dc            dc_;          // drawing context
   tc            tc_;          // text context
   config_type   config_;      // configuration
-  textinput*    target_;      // target of the keys, nullptr for none
+  editfield*    target_;      // target of the keys, nullptr for none
   std::uint8_t  layout_;      // active layout
   std::uint8_t  shift_;       // 0: off, 1: one-shot shift, 2: caps lock
   std::uint8_t  pressed_row_; // row of the pressed key, NONE for none
@@ -156,7 +156,7 @@ public:
    * Set the target of the keys
    * \param target Textinput which receives the keys, nullptr for none
    */
-  inline void set_target(textinput* target)
+  inline void set_target(editfield* target)
   {
     target_ = target;
   }
@@ -466,7 +466,7 @@ private:
           target_->clear();
         }
         else if (!!target_) {
-          target_->key(code);
+          target_->erase();
         }
         break;
       default :
@@ -477,7 +477,7 @@ private:
           }
         }
         if (!!target_) {
-          target_->key(code);
+          target_->insert(code);
         }
         break;
     }
