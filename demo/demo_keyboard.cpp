@@ -41,6 +41,7 @@
 #include "widget/label.h"
 #include "widget/groupbox.h"
 #include "widget/editfield.h"
+#include "widget/editor.h"
 #include "widget/keyboard.h"
 
 // fonts
@@ -80,9 +81,8 @@ typedef vic::widget::keyboard  kb_type;
 typedef vic::widget::editfield ti_type;
 typedef vic::widget::label     label_type;
 
-// a keyboard with its field and its status line, reported on enter
+// an editor with its field and its status line, reported on accept and cancel
 struct entry_type {
-  kb_type*    kb;
   ti_type*    field;
   label_type* status;
   const char* what;
@@ -91,11 +91,14 @@ struct entry_type {
 
 char status_text[48];
 
-void on_key(vic::widget::base& w, vic::vertex_type v, vic::widget::event_type ev, void* arg)
+void on_edit(vic::widget::base& w, vic::vertex_type v, vic::widget::event_type ev, void* arg)
 {
   (void)w; (void)v;
   entry_type* e = static_cast<entry_type*>(arg);
-  if ((ev == vic::widget::event_tap) && (e->kb->get_key() == kb_type::KEY_ENTER)) {
+  if (ev == vic::widget::event_long_tap) {
+    e->status->set_text("cancelled");
+  }
+  if (ev == vic::widget::event_tap) {
     std::size_t n = 0U;
     for (const char* p = e->what;             *p && (n < 20U); ++p) { status_text[n++] = *p; }
     for (const char* p = e->field->get_text(); e->show && *p && (n < 46U); ++p) { status_text[n++] = *p; }
@@ -151,12 +154,14 @@ void demo()
   const kb_type::config_type kb_cfg  = { kb_rect,  3U, 3U, &font_12, kb_layouts,  2U, COL_TEXT, COL_TEXT, COL_KEY, COL_SPECIAL, COL_PRESSED, COL_BG, vic::color::none };
   kb_type pad(head(), pad_cfg);
   kb_type kb(head(), kb_cfg);
-  pad.set_target(&pin);
-  kb.set_target(&name);
-  entry_type pin_entry  = { &pad, &pin,  &pin_st,  "PIN accepted", false };
-  entry_type name_entry = { &kb,  &name, &name_st, "Hello ", true };
-  pad.set_event_handler(on_key, &pin_entry);
-  kb.set_event_handler(on_key, &name_entry);
+  const vic::widget::editor::config_type pin_ed_cfg  = { &pad, &pin };
+  const vic::widget::editor::config_type name_ed_cfg = { &kb,  &name };
+  vic::widget::editor pin_ed(head(), pin_ed_cfg);
+  vic::widget::editor name_ed(head(), name_ed_cfg);
+  entry_type pin_entry  = { &pin,  &pin_st,  "PIN accepted", false };
+  entry_type name_entry = { &name, &name_st, "Hello ", true };
+  pin_ed.set_event_handler(on_edit, &pin_entry);
+  name_ed.set_event_handler(on_edit, &name_entry);
 
   // the touch cursor: a crosshair canvas sprite
   vic::sprite::canvas<64, 1> cursor(head(), 10);
@@ -174,6 +179,7 @@ void demo()
 
   // T O U C H   S C R I P T
   // numeric pad: 3 units, 4 rows / QWERTZ: 11 units, rows of 11, 11, 10, 11 units / symbols: 10 units
+  // bottom row of QWERTZ: switch 0-1, cancel 2, cursor left 3, space 4-6, cursor right 7, '.' 8, enter 9-10
   const vic::widget::event_type tap = vic::widget::event_tap, hold = vic::widget::event_long_tap;
   const step_type script[] = {
     { key(pad_rect, 3, 3, 0, 1, 4), tap },          // 4
@@ -187,8 +193,10 @@ void demo()
     { key(kb_rect, 11, 11, 4, 1, 4), tap },         // G
     { key(kb_rect, 11, 11, 3, 0, 4), tap },         // r
     { key(kb_rect, 11, 11, 10, 0, 4), tap },        // ü
-    { key(kb_rect, 11, 10, 8, 2, 4), tap },         // ß
     { key(kb_rect, 11, 11, 2, 0, 4), tap },         // e
+    { key(kb_rect, 11, 11, 3, 3, 4), tap },         // cursor left
+    { key(kb_rect, 11, 10, 8, 2, 4), tap },         // ß, inserted before the e
+    { key(kb_rect, 11, 11, 7, 3, 4), tap },         // cursor right, to the end
     { key(kb_rect, 11, 11, 0, 3, 4), tap },         // switch to the symbols
     { key(kb_rect, 10, 10, 0, 2, 4), tap },         // !
     { key(kb_rect, 10, 10, 0, 3, 4), tap },         // switch back
@@ -197,7 +205,7 @@ void demo()
     { key(kb_rect, 11, 11, 1, 0, 4), tap },         // W
     { key(kb_rect, 11, 11, 1, 1, 4), tap },         // S
     { key(kb_rect, 11, 10, 0, 2, 4), tap },         // shift off
-    { key(kb_rect, 11, 10, 9, 2, 4), tap },         // backspace
+    { key(kb_rect, 11, 11, 2, 3, 4), tap },         // cancel: back to the accepted text
     { key(kb_rect, 11, 10, 9, 2, 4), hold },        // clear
     { key(pad_rect, 3, 3, 0, 3, 4), hold },         // clear the PIN
   };

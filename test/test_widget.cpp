@@ -26,6 +26,7 @@
 #include "widget/svg.h"
 #include "widget/editfield.h"
 #include "widget/keyboard.h"
+#include "widget/editor.h"
 #include "widget/qrcode.h"
 #include "font/LCD_6x8.h"
 #include "font/Montserrat_12_aa2.h"
@@ -2227,8 +2228,11 @@ TEST_CASE(widget_keyboard_numeric)
   CHECK_EQ(cnt.down, 1);
   CHECK_EQ(cnt.up, 1);
 
-  // typing into the editfield
-  kb.set_target(&ti);
+  // typing into the editfield through an editor, the editor is the handler of the keyboard
+  const widget::editor::config_type ed_cfg = { &kb, &ti };
+  widget::editor ed(t, ed_cfg);
+  event_count_type ecnt = { 0, 0, 0, 0 };
+  ed.set_event_handler(count_event, &ecnt);
   tap({ 5, 5 });
   tap({ 29, 29 });
   tap({ 10, 30 });
@@ -2240,6 +2244,7 @@ TEST_CASE(widget_keyboard_numeric)
   tap({ 25, 35 });
   CHECK_EQ(kb.get_key(), kb_type::KEY_ENTER);
   CHECK(strcmp(ti.get_text(), "19") == 0);
+  CHECK_EQ(ecnt.tap, 1);                                     // accepted
   tap({ 5, 35 }, widget::event_long_tap);                    // long tap on backspace clears
   CHECK_EQ(ti.get_length(), 0U);
 
@@ -2267,10 +2272,16 @@ TEST_CASE(widget_keyboard_wide_keys_and_switch)
   CHECK_EQ(kb.get_key(), 'a');
   tap({ 2, 15 });                                            // beside the row: no key
   CHECK_EQ(kb.get_key(), 'a');
-  tap({ 20, 35 });                                           // space from unit 2 to 7
+  tap({ 20, 35 });                                           // cancel, cursor left, space 2 units, cursor right
+  CHECK_EQ(kb.get_key(), kb_type::KEY_CANCEL);
+  tap({ 39, 35 });
+  CHECK_EQ(kb.get_key(), kb_type::KEY_LEFT);
+  tap({ 40, 35 });
   CHECK_EQ(kb.get_key(), ' ');
-  tap({ 69, 35 });
+  tap({ 59, 35 });
   CHECK_EQ(kb.get_key(), ' ');
+  tap({ 60, 35 });
+  CHECK_EQ(kb.get_key(), kb_type::KEY_RIGHT);
   tap({ 70, 35 });
   CHECK_EQ(kb.get_key(), '.');
   tap({ 80, 35 });                                           // enter, two units
@@ -2299,7 +2310,8 @@ TEST_CASE(widget_keyboard_shift)
   const kb_type::layout_type* layouts[] = { &kb_type::layout_qwertz() };
   kb_type kb(h, keyboard_config(layouts, 1U, { 0, 0, 110, 40 }));
   kb.init();
-  kb.set_target(&ti);
+  const widget::editor::config_type ed_cfg = { &kb, &ti };
+  widget::editor ed(t, ed_cfg);
   const vertex_type key_shift = { 10, 25 }, key_q = { 5, 5 }, key_ue = { 105, 5 }, key_ss = { 89, 25 };
 
   tap(key_ue);
@@ -2853,7 +2865,8 @@ TEST_CASE(widget_keyboard_focus)
   head::memory<20, 10> hb;
   widget::button bt(hb, bt_cfg);
   ti.init(); kb.init(); bt.init();
-  kb.set_target(&ti);
+  const widget::editor::config_type ed_cfg = { &kb, &ti };
+  widget::editor ed(t, ed_cfg);
 
   // the editfield is not focusable, the keyboard takes the focus at its first key, drawn like pressed
   CHECK(widget::base::focus(widget::event_next) == &kb);
@@ -2874,20 +2887,143 @@ TEST_CASE(widget_keyboard_focus)
   widget::base::focus(widget::event_tap);
   CHECK(strcmp(ti.get_text(), "1") == 0);
   CHECK_EQ(kb.get_key(), kb_type::KEY_BACKSPACE);
-  widget::base::focus(widget::event_next);
-  widget::base::focus(widget::event_next);
-  widget::base::focus(widget::event_tap);
-  CHECK_EQ(kb.get_key(), kb_type::KEY_ENTER);
-  CHECK(kb.has_focus());
+  CHECK(widget::base::focus(widget::event_next) == &kb);        // '0'
+  CHECK(widget::base::focus(widget::event_next) == &kb);        // enter
 
-  // past the last key the focus moves on, PREV comes back at the last key
-  CHECK(widget::base::focus(widget::event_next) == &bt);
+  // enter ends the entry: the focus moves on, PREV comes back at the last key
+  CHECK(widget::base::focus(widget::event_tap) == &bt);
+  CHECK_EQ(kb.get_key(), kb_type::KEY_ENTER);
   CHECK_EQ(vic_test::count_pixels(h, color::red), 0U);
   CHECK(widget::base::focus(widget::event_prev) == &kb);
   CHECK(count_in(h, { 20, 30, 30, 40 }, color::red) > 50U);
   widget::base::focus(widget::event_prev);                      // '0'
   widget::base::focus(widget::event_tap);
   CHECK(strcmp(ti.get_text(), "10") == 0);
+}
+
+
+TEST_CASE(widget_editor)
+{
+  // qwerty, 10 units of 10 pixel, 4 rows: the bottom row is switch 2, cancel, left, space 2, right, '.', enter 2
+  head::memory<96, 30> t;
+  widget::editfield field(t, editfield_config(&test_font, 0U, 0U));
+  head::memory<100, 40> h;
+  const kb_type::layout_type* layouts[] = { &kb_type::layout_qwerty() };
+  kb_type kb(h, keyboard_config(layouts, 1U, { 0, 0, 100, 40 }));
+  field.init(); kb.init();
+  field.set_text("ab");
+  const widget::editor::config_type cfg = { &kb, &field };
+  widget::editor ed(t, cfg);
+  ed.init();
+  event_count_type cnt = { 0, 0, 0, 0 };
+  ed.set_event_handler(count_event, &cnt);
+  const vertex_type key_q = { 5, 5 }, key_shift = { 5, 25 }, key_bs = { 90, 25 }, key_cancel = { 25, 35 },
+                    key_left = { 35, 35 }, key_space = { 45, 35 }, key_right = { 65, 35 }, key_enter = { 90, 35 };
+
+  // chars insert at the cursor, shift is applied by the keyboard
+  tap(key_left);
+  tap(key_shift);
+  tap(key_q);
+  CHECK(strcmp(field.get_text(), "aQb") == 0);
+  tap(key_right);
+  tap(key_space);
+  CHECK(strcmp(field.get_text(), "aQb ") == 0);
+  tap(key_bs);
+  tap(key_left);
+  tap(key_left);
+  tap(key_bs);                                               // erases the 'a' before the cursor
+  CHECK(strcmp(field.get_text(), "Qb") == 0);
+  CHECK_EQ(cnt.tap + cnt.long_tap, 0);                       // keys are not reported, only the end
+
+  // a tap on the field places the cursor (the keyboard on its own test head covers the same area)
+  kb.event_enable(false);
+  widget::base::event({ 90, 10 }, widget::event_tap);
+  CHECK_EQ(field.get_cursor(), 2U);
+  widget::base::event({ 2, 10 }, widget::event_tap);
+  CHECK_EQ(field.get_cursor(), 0U);
+  kb.event_enable(true);
+
+  // cancel restores the text of the session start
+  tap(key_cancel);
+  CHECK(strcmp(field.get_text(), "ab") == 0);
+  CHECK_EQ(cnt.long_tap, 1);
+  tap(key_q);
+  tap(key_enter, widget::event_long_tap);                    // long enter cancels too
+  CHECK(strcmp(field.get_text(), "ab") == 0);
+  CHECK_EQ(cnt.long_tap, 2);
+
+  // enter accepts, the accepted text is the start of the next session
+  tap(key_q);
+  tap(key_enter);
+  CHECK(strcmp(field.get_text(), "abq") == 0);
+  CHECK_EQ(cnt.tap, 1);
+  tap(key_bs, widget::event_long_tap);                       // long backspace clears
+  CHECK_EQ(field.get_length(), 0U);
+  ed.cancel();
+  CHECK(strcmp(field.get_text(), "abq") == 0);
+  CHECK_EQ(cnt.long_tap, 3);
+  ed.accept();
+  CHECK_EQ(cnt.tap, 2);
+
+  // a second field: the cursor is shown only in the active field
+  head::memory<96, 30> t2;
+  widget::editfield field2(t2, editfield_config(&test_font, 0U, 0U));
+  field2.init();
+  ed.set_field(&field2);
+  CHECK(!field.is_cursor_shown());
+  CHECK(field2.is_cursor_shown());
+  field2.event_enable(false);                                // created last, it would cover the keyboard of the test
+  tap(key_q);
+  CHECK(strcmp(field2.get_text(), "q") == 0);
+  CHECK(strcmp(field.get_text(), "abq") == 0);
+}
+
+
+TEST_CASE(widget_editor_buttons_only)
+{
+  // a PIN entered with NEXT and ENTER only: numeric pad 1 2 3 / 4 5 6 / 7 8 9 / backspace 0 enter
+  head::memory<96, 30> t;
+  widget::editfield field(t, editfield_config(&test_font, 6U, '*'));
+  head::memory<30, 40> h;
+  const kb_type::layout_type* layouts[] = { &kb_type::layout_numeric() };
+  kb_type kb(h, keyboard_config(layouts, 1U, { 0, 0, 30, 40 }));
+  const widget::button::config_type ok_cfg = { { 0, 0, 20, 10 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none };
+  head::memory<20, 10> hb;
+  widget::button ok(hb, ok_cfg);
+  field.init(); kb.init(); ok.init();
+  const widget::editor::config_type cfg = { &kb, &field };
+  widget::editor ed(t, cfg);
+  event_count_type cnt = { 0, 0, 0, 0 };
+  ed.set_event_handler(count_event, &cnt);
+
+  // key index 0..11 in reading order, NEXT walks there from the current key
+  std::size_t at = 0U;
+  CHECK(widget::base::focus(widget::event_next) == &kb);
+  const std::size_t pin[] = { 3U, 6U, 1U, 9U, 10U };       // 4 7 2 backspace 0
+  for (std::size_t i = 0U; i < sizeof(pin) / sizeof(pin[0]); ++i) {
+    while (at != pin[i]) {
+      widget::base::focus(at < pin[i] ? widget::event_next : widget::event_prev);
+      at = at < pin[i] ? at + 1U : at - 1U;
+    }
+    widget::base::focus(widget::event_down);
+    widget::base::focus(widget::event_up);
+    widget::base::focus(widget::event_tap);
+  }
+  CHECK(strcmp(field.get_text(), "470") == 0);
+  widget::base::focus(widget::event_next);                   // enter
+  CHECK(widget::base::focus(widget::event_tap) == &ok);      // accepted, the focus moves on to OK
+  CHECK_EQ(cnt.tap, 1);
+  CHECK(strcmp(field.get_text(), "470") == 0);
+
+  // back to the keyboard: a long ENTER on enter cancels and restores "470"
+  CHECK(widget::base::focus(widget::event_prev) == &kb);    // at the last key, enter
+  widget::base::focus(widget::event_prev);                   // '0'
+  widget::base::focus(widget::event_tap);
+  CHECK(strcmp(field.get_text(), "4700") == 0);
+  widget::base::focus(widget::event_next);
+  CHECK(widget::base::focus(widget::event_long_tap) == &ok);
+  CHECK_EQ(cnt.long_tap, 1);
+  CHECK(strcmp(field.get_text(), "470") == 0);
 }
 
 

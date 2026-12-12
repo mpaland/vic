@@ -98,6 +98,7 @@
 #include "widget/svg.h"
 #include "widget/qrcode.h"
 #include "widget/editfield.h"
+#include "widget/editor.h"
 #include "widget/keyboard.h"
 #include "sprite.h"
 
@@ -1353,7 +1354,8 @@ void page8(std::uint32_t frames)
   const kb_type::config_type kb_cfg = { kb_rect, 3U, 3U, &font_12, layouts, 2U, COL_TEXT, COL_TEXT, vic::color::gray04, vic::color::gray02,
                                         vic::color::argb(0x20U, 0x50U, 0xA0U), COL_BG, vic::color::none };
   kb_type kb(head(), kb_cfg);
-  kb.set_target(&field);
+  const vic::widget::editor::config_type ed_cfg = { &kb, &field };
+  vic::widget::editor ed(head(), ed_cfg);     // types the keys into the field
 
   // the cursor: a crosshair canvas sprite
   vic::sprite::canvas<64, 1> cursor(head(), 10);

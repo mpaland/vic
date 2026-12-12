@@ -364,6 +364,18 @@ protected:
   }
 
 
+  /**
+   * Call the event handler without a position, e.g. for a focus event or a result like accept / cancel
+   * \param ev The event
+   */
+  inline void notify(event_type ev)
+  {
+    if (!!event_handler_) {
+      event_handler_(*this, { -1, -1 }, ev, event_arg_);
+    }
+  }
+
+
   // find the widget which contains the vertex, the last created one (drawn on top) wins
   static base* find_widget(vertex_type vertex)
   {
@@ -413,15 +425,6 @@ private:
       p = p->next_;
     }
     return p;
-  }
-
-
-  // call the event handler for a focus event
-  inline void notify(event_type ev)
-  {
-    if (!!event_handler_) {
-      event_handler_(*this, { -1, -1 }, ev, event_arg_);
-    }
   }
 
 

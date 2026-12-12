@@ -32,12 +32,13 @@
 //                                             vic::color::gray08, vic::color::black, vic::color::none };
 // vic::widget::keyboard kb(_head, _cfg);
 // kb.init();
-// kb.set_target(&ti);                         // the keys go to the editfield ti
-// kb.set_event_handler(on_key, nullptr);      // on_key() checks kb.get_key() == keyboard::KEY_ENTER
+// kb.set_event_handler(on_key, nullptr);      // on_key() reads kb.get_key(), or an editor (editor.h) types
+//                                             // the keys into an editfield
 //
 // Layouts:
 // - a layout has one UTF-8 string per row and one key per char of the row
-// - the special keys are control chars: '\b' backspace, '\r' enter, '\x0E' shift and '\x0F' layout switch
+// - the special keys are control chars: '\b' backspace, '\r' enter, '\x0E' shift, '\x0F' layout switch,
+//   '\x11' cursor left, '\x12' cursor right and '\x1B' cancel
 // - adjacent equal special keys or spaces form one wider key, e.g. "\x0F\x0F     .\r\r" is a switch
 //   key of two units, a space key of five units, a '.' key and an enter key of two units
 // - all keys of a layout have the same unit width, the widest row fills the rect, shorter rows are centered
@@ -45,14 +46,15 @@
 //
 // Behavior:
 // - event_down shows the key pressed, event_up releases it, event_tap / event_long_tap enter it
-// - a char key sends its char (in upper case while shift is on) to the target editfield, backspace
-//   deletes the last char there, a long tap on backspace clears the target text
+// - the keyboard is just a keyboard: an entered key is reported to the event handler (get_key(), a char key
+//   in upper case while shift is on), it edits nothing itself, an editor (editor.h) types into an editfield
 // - shift is a one-shot shift, a long tap on shift locks it (caps lock), a tap releases it
 // - the layout switch key shows the name of the next layout of config.layouts and switches to it
 // - get_key() returns the last entered key, e.g. for enter (KEY_ENTER) in the event handler
 // - press, release and shift draw only the affected keys, a layout switch redraws the keyboard
 // - focus (see base::focus()): the focused key is drawn like a pressed key, NEXT / PREV move to the next /
-//   previous key, past the last / first key the focus passes on, ENTER enters the focused key
+//   previous key, past the last / first key the focus passes on, ENTER enters the focused key, after
+//   enter and cancel the focus passes on, the entry is done
 // - monochrome displays: keys black, border and text white, pressed key white with color_text_pressed black,
 //   and a font without anti aliasing (LCD_6x8, LCD_6x10), anti aliased edges switch on and make the glyphs bold
 //
@@ -62,7 +64,6 @@
 #define _VIC_WIDGET_KEYBOARD_H_
 
 #include "widget.h"
-#include "editfield.h"
 
 
 namespace vic {
@@ -78,7 +79,10 @@ public:
     KEY_BACKSPACE = 0x08U,    // '\b'
     KEY_ENTER     = 0x0DU,    // '\r'
     KEY_SHIFT     = 0x0EU,    // '\x0E'
-    KEY_SWITCH    = 0x0FU     // '\x0F', switch to the next layout
+    KEY_SWITCH    = 0x0FU,    // '\x0F', switch to the next layout
+    KEY_LEFT      = 0x11U,    // '\x11', cursor left
+    KEY_RIGHT     = 0x12U,    // '\x12', cursor right
+    KEY_CANCEL    = 0x1BU     // '\x1B', cancel the entry
   };
 
   // layout
@@ -111,7 +115,6 @@ private:
   dc            dc_;          // drawing context
   tc            tc_;          // text context
   config_type   config_;      // configuration
-  editfield*    target_;      // target of the keys, nullptr for none
   std::uint8_t  layout_;      // active layout
   std::uint8_t  shift_;       // 0: off, 1: one-shot shift, 2: caps lock
   std::uint8_t  pressed_row_; // row of the pressed key, NONE for none
@@ -132,7 +135,6 @@ public:
     , dc_(head)
     , tc_(dc_)
     , config_(config)
-    , target_(nullptr)
     , layout_(0U)
     , shift_(0U)
     , pressed_row_(NONE)
@@ -153,18 +155,8 @@ public:
 
 
   /**
-   * Set the target of the keys
-   * \param target Textinput which receives the keys, nullptr for none
-   */
-  inline void set_target(editfield* target)
-  {
-    target_ = target;
-  }
-
-
-  /**
    * Returns the last entered key
-   * \return Char (in upper case if shifted) or KEY_BACKSPACE, KEY_ENTER, KEY_SHIFT, KEY_SWITCH, KEY_NONE if none
+   * \return Char (in upper case if shifted) or a KEY_ code, KEY_NONE if none
    */
   inline std::uint16_t get_key() const
   {
@@ -282,7 +274,7 @@ protected:
 
   /**
    * Focus: NEXT / PREV move to the next / previous key, past the last / first key the focus passes on,
-   * ENTER acts like a tap on the focused key
+   * ENTER acts like a tap on the focused key, after enter and cancel the focus passes on
    */
   virtual bool on_focus(event_type ev) final
   {
@@ -317,7 +309,9 @@ protected:
     rect_type c;
     key_at(focus_row_, focus_idx_, c);
     on_event({ static_cast<std::int16_t>(c.left + c.width() / 2), static_cast<std::int16_t>(c.top + c.height() / 2) }, ev);
-    return true;
+    // enter and cancel end the entry: the focus passes on
+    const std::uint16_t code = key_code(focus_row_, focus_idx_);
+    return !(((ev == event_tap) || (ev == event_long_tap)) && ((code == KEY_ENTER) || (code == KEY_CANCEL)));
   }
 
 
@@ -461,23 +455,12 @@ private:
       case KEY_SWITCH :
         set_layout(static_cast<std::uint8_t>((layout_ + 1U) % config_.layout_count));
         break;
-      case KEY_BACKSPACE :
-        if (long_tap && !!target_) {
-          target_->clear();
-        }
-        else if (!!target_) {
-          target_->erase();
-        }
-        break;
       default :
         if ((shift_ != 0U) && (code >= 0x20U)) {
           code = upper(code);
           if (shift_ == 1U) {
             set_shift(false);
           }
-        }
-        if (!!target_) {
-          target_->insert(code);
         }
         break;
     }
@@ -591,6 +574,24 @@ private:
         }
         break;
       }
+      case KEY_LEFT :
+      case KEY_RIGHT : {
+        // triangle pointing left / right
+        const std::int16_t h  = static_cast<std::int16_t>(s / 2 > 1 ? s / 2 : 1);
+        const std::int16_t xt = static_cast<std::int16_t>(code == KEY_LEFT ? cx - h / 2 - 1 : cx + h / 2 + 1);   // tip
+        const std::int16_t xb = static_cast<std::int16_t>(code == KEY_LEFT ? cx + h / 2 : cx - h / 2);           // base
+        dc_.triangle_solid({ xt, cy }, { xb, static_cast<std::int16_t>(cy - h) }, { xb, static_cast<std::int16_t>(cy + h) });
+        break;
+      }
+      case KEY_CANCEL : {
+        // a cross
+        const std::int16_t h = static_cast<std::int16_t>(s / 2 > 1 ? s / 2 : 1);
+        for (std::int16_t i = 0; i < t; ++i) {
+          dc_.line({ static_cast<std::int16_t>(cx - h + i), static_cast<std::int16_t>(cy - h) }, { static_cast<std::int16_t>(cx + h + i), static_cast<std::int16_t>(cy + h) });
+          dc_.line({ static_cast<std::int16_t>(cx - h + i), static_cast<std::int16_t>(cy + h) }, { static_cast<std::int16_t>(cx + h + i), static_cast<std::int16_t>(cy - h) });
+        }
+        break;
+      }
       default :
         break;
     }
@@ -640,7 +641,7 @@ public:
    */
   static const layout_type& layout_qwerty()
   {
-    static const char* const rows[] = { "qwertyuiop", "asdfghjkl", "\x0Ezxcvbnm\b", "\x0F\x0F     .\r\r" };
+    static const char* const rows[] = { "qwertyuiop", "asdfghjkl", "\x0Ezxcvbnm\b", "\x0F\x0F\x1B\x11  \x12.\r\r" };
     static const layout_type layout = { "abc", rows, 4U };
     return layout;
   }
@@ -651,7 +652,7 @@ public:
    */
   static const layout_type& layout_qwertz()
   {
-    static const char* const rows[] = { "qwertzuiop\xC3\xBC", "asdfghjkl\xC3\xB6\xC3\xA4", "\x0Eyxcvbnm\xC3\x9F\b", "\x0F\x0F      .\r\r" };
+    static const char* const rows[] = { "qwertzuiop\xC3\xBC", "asdfghjkl\xC3\xB6\xC3\xA4", "\x0Eyxcvbnm\xC3\x9F\b", "\x0F\x0F\x1B\x11   \x12.\r\r" };
     static const layout_type layout = { "abc", rows, 4U };
     return layout;
   }
@@ -662,7 +663,7 @@ public:
    */
   static const layout_type& layout_symbols()
   {
-    static const char* const rows[] = { "1234567890", "@#$%&*-+()", "!?\"':;/,_\b", "\x0F\x0F     .\r\r" };
+    static const char* const rows[] = { "1234567890", "@#$%&*-+()", "!?\"':;/,_\b", "\x0F\x0F\x1B\x11  \x12.\r\r" };
     static const layout_type layout = { "123", rows, 4U };
     return layout;
   }

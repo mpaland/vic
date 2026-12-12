@@ -40,6 +40,7 @@
 #include "head/framebuffer.h"
 #include "widget/label.h"
 #include "widget/editfield.h"
+#include "widget/editor.h"
 #include "widget/keyboard.h"
 #include "widget/checkbox.h"
 #include "widget/slider.h"
@@ -176,8 +177,9 @@ void demo()
   vic::widget::label status_lb(head(), status_cfg);
 
   pad = &pad_kb; beep = &beep_cb; volume = &vol_sl; vol = &vol_val; status = &status_lb;
-  pad_kb.set_target(&pin);
-  pad_kb.set_event_handler(on_pad);
+  const vic::widget::editor::config_type ed_cfg = { &pad_kb, &pin };
+  vic::widget::editor ed(oled, ed_cfg);
+  ed.set_event_handler(on_pad);
   beep_cb.set_event_handler(on_beep);
   vol_sl.set_event_handler(on_volume);
   ok.set_event_handler(on_ok);
