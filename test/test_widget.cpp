@@ -27,6 +27,7 @@
 #include "widget/editfield.h"
 #include "widget/keyboard.h"
 #include "widget/editor.h"
+#include "widget/list.h"
 #include "widget/qrcode.h"
 #include "font/LCD_6x8.h"
 #include "font/Montserrat_12_aa2.h"
@@ -3056,4 +3057,257 @@ TEST_CASE(widget_keyboard_mono)
   CHECK(count_in(m, in5, color::black) > 0U);
   CHECK(count_in(m, in5, color::white) > count_in(m, in5, color::black));
   widget::base::event({ 15, 15 }, widget::event_up);
+}
+
+
+namespace {
+
+typedef widget::list list_type;
+
+// 64 x 44, no border, scrollbar 3: rows area { 1, 1, 60, 43 }, 4 rows of 10 pixel (LCD_6x8 + 2)
+list_type::config_type list_config(rect_type rect = { 0, 0, 64, 44 }, color::value_type border = color::none)
+{
+  const list_type::config_type cfg = { rect, &test_font, 0U, 3U, color::white, color::black, color::yellow, color::blue, border };
+  return cfg;
+}
+
+const list_type::row_type list_rows[] = {
+  { "One",   nullptr, list_type::MARK_NONE },
+  { "Two",   "2",     list_type::MARK_NONE },
+  { "Three", nullptr, list_type::MARK_CHECK_ON },
+  { "Four",  nullptr, list_type::MARK_RADIO_OFF },
+  { "Five",  "5 %",   list_type::MARK_NONE },
+  { "Six",   nullptr, list_type::MARK_NONE }
+};
+
+// row rect of the visible row v of the list_config() list
+rect_type list_row(std::int16_t v)
+{
+  return { 1, static_cast<std::int16_t>(1 + v * 10), 60, static_cast<std::int16_t>(11 + v * 10) };
+}
+
+struct list_events_type {
+  int next, prev, tap, long_tap;
+};
+
+void count_list_event(widget::base& w, vertex_type v, widget::event_type ev, void* arg)
+{
+  (void)w; (void)v;
+  list_events_type* c = static_cast<list_events_type*>(arg);
+  c->next     += ev == widget::event_next ? 1 : 0;
+  c->prev     += ev == widget::event_prev ? 1 : 0;
+  c->tap      += ev == widget::event_tap ? 1 : 0;
+  c->long_tap += ev == widget::event_long_tap ? 1 : 0;
+}
+
+} // namespace
+
+
+TEST_CASE(widget_list_select_and_scroll)
+{
+  head::memory<64, 44> h;
+  list_type lst(h, list_config());
+  lst.init();
+  lst.set_rows(list_rows, 6U);
+  CHECK_EQ(lst.get_count(), 6U);
+  CHECK_EQ(lst.get_selected(), 0U);
+  CHECK(count_in(h, list_row(0), color::blue) > 400U);          // selected row
+  CHECK(count_in(h, list_row(0), color::yellow) > 0U);          // its text
+  CHECK_EQ(count_in(h, list_row(1), color::blue), 0U);
+  CHECK(count_in(h, list_row(1), color::white) > 0U);
+  CHECK(count_in(h, { 61, 1, 63, 43 }, color::white) > 0U);     // scrollbar thumb, 6 rows, 4 visible
+  CHECK(count_in(h, { 61, 1, 63, 3 }, color::white) > 0U);      // at the top
+
+  // a new selection draws two rows
+  h.reset_counters();
+  lst.set_selected(1U);
+  CHECK(h.pixel_set_count() > 0U);
+  CHECK(h.pixel_set_count() <= 2U * 2U * 10U * 59U);
+  CHECK_EQ(count_in(h, list_row(0), color::blue), 0U);
+  CHECK(count_in(h, list_row(1), color::blue) > 400U);
+
+  // scrolling: the last row at the bottom, the thumb at the bottom
+  lst.set_selected(5U);
+  CHECK_EQ(lst.get_first(), 2U);
+  CHECK(count_in(h, list_row(3), color::blue) > 400U);
+  CHECK(count_in(h, { 61, 41, 63, 43 }, color::white) > 0U);
+  CHECK_EQ(count_in(h, { 61, 1, 63, 3 }, color::white), 0U);
+  lst.set_selected(99U);                                          // clamped
+  CHECK_EQ(lst.get_selected(), 5U);
+  lst.set_selected(0U);
+  CHECK_EQ(lst.get_first(), 0U);
+
+  // row_at
+  CHECK_EQ(lst.row_at({ 10, 5 }), 0U);
+  CHECK_EQ(lst.row_at({ 10, 35 }), 3U);
+  CHECK_EQ(lst.row_at({ 62, 35 }), list_type::NONE);             // scrollbar
+  lst.set_rows(list_rows, 2U);
+  CHECK_EQ(lst.row_at({ 10, 35 }), list_type::NONE);             // no row there
+  CHECK_EQ(count_in(h, list_row(3), color::white), 0U);          // empty space cleared
+  CHECK_EQ(count_in(h, { 61, 1, 63, 43 }, color::white), 0U);    // all rows visible: no thumb
+}
+
+
+TEST_CASE(widget_list_delta_equals_redraw)
+{
+  // selection, scrolling, edit mode and refresh equal a full redraw, also with border and marks
+  head::memory<64, 44> a, b;
+  list_type la(a, list_config({ 0, 0, 64, 44 }, color::gray));
+  list_type lb(b, list_config({ 0, 0, 64, 44 }, color::gray));
+  la.init(); lb.init();
+  la.set_rows(list_rows, 6U);
+  lb.set_rows(list_rows, 6U);
+  const std::uint16_t walk[] = { 1U, 2U, 3U, 4U, 5U, 3U, 0U, 5U, 1U };
+  for (std::size_t i = 0U; i < sizeof(walk) / sizeof(walk[0]); ++i) {
+    la.set_selected(walk[i]);
+    lb.set_selected(walk[i]);
+    lb.redraw();
+    CHECK_SAME_BUFFER(a, b);
+  }
+  la.set_edit(true);
+  lb.set_edit(true);
+  lb.redraw();
+  CHECK_SAME_BUFFER(a, b);
+  la.set_edit(false);
+  lb.set_edit(false);
+  lb.redraw();
+  CHECK_SAME_BUFFER(a, b);
+}
+
+
+namespace {
+
+const char* list_values[3] = { "10", "20", "30" };
+
+void list_values_cb(std::uint16_t index, list_type::row_type& row, void* arg)
+{
+  (void)arg;
+  static const char* const text[] = { "A", "B", "C" };
+  row.text  = text[index];
+  row.value = list_values[index];
+}
+
+} // namespace
+
+
+TEST_CASE(widget_list_refresh_and_edit)
+{
+  head::memory<64, 44> h;
+  list_type lst(h, list_config());
+  lst.init();
+  lst.set_source(3U, list_values_cb);
+  CHECK(count_in(h, list_row(1), color::white) > 0U);
+
+  // refresh draws only the changed row
+  h.reset_counters();
+  lst.refresh();
+  CHECK_EQ(h.pixel_set_count(), 0U);
+  list_values[1] = "25";
+  lst.refresh();
+  CHECK(h.pixel_set_count() > 0U);
+  CHECK(h.pixel_set_count() <= 2U * 10U * 59U);
+
+  // edit mode: the row is normal, its value cell in the sel colors
+  lst.set_selected(1U);
+  lst.set_edit(true);
+  CHECK(lst.is_edit());
+  CHECK(count_in(h, list_row(1), color::blue) > 0U);
+  CHECK(count_in(h, list_row(1), color::blue) < 300U);
+  CHECK(count_in(h, { 1, 11, 30, 21 }, color::white) > 0U);      // the text "B" in the text color
+
+  // edit mode: NEXT / PREV and taps don't move the selection, they go to the handler
+  list_events_type cnt = { 0, 0, 0, 0 };
+  lst.set_event_handler(count_list_event, &cnt);
+  CHECK(widget::base::focus(widget::event_next) == &lst);         // takes the focus at the first row
+  lst.set_selected(1U);
+  widget::base::focus(widget::event_next);
+  widget::base::focus(widget::event_next);
+  widget::base::focus(widget::event_prev);
+  CHECK_EQ(lst.get_selected(), 1U);
+  CHECK_EQ(cnt.next, 2);
+  CHECK_EQ(cnt.prev, 1);
+  widget::base::event({ 10, 25 }, widget::event_tap);
+  CHECK_EQ(lst.get_selected(), 1U);
+  CHECK_EQ(cnt.tap, 1);
+  lst.set_edit(false);
+  list_values[1] = "20";
+}
+
+
+TEST_CASE(widget_list_touch_and_focus)
+{
+  head::memory<64, 44> h;
+  list_type lst(h, list_config());
+  lst.init();
+  lst.set_rows(list_rows, 6U);
+  list_events_type cnt = { 0, 0, 0, 0 };
+  lst.set_event_handler(count_list_event, &cnt);
+
+  // a tap selects the row and is reported
+  widget::base::event({ 10, 25 }, widget::event_down);
+  widget::base::event({ 10, 25 }, widget::event_up);
+  widget::base::event({ 10, 25 }, widget::event_tap);
+  CHECK_EQ(lst.get_selected(), 2U);
+  CHECK_EQ(cnt.tap, 1);
+  // dragging over the bottom row scrolls one row per move
+  widget::base::event({ 10, 25 }, widget::event_down);
+  widget::base::event({ 10, 38 }, widget::event_down);
+  CHECK_EQ(lst.get_selected(), 4U);
+  CHECK_EQ(lst.get_first(), 1U);
+  widget::base::event({ 10, 38 }, widget::event_down);
+  CHECK_EQ(lst.get_selected(), 5U);
+  CHECK_EQ(lst.get_first(), 2U);
+  widget::base::event({ 10, 38 }, widget::event_up);
+
+  // focus: frame in the text color, NEXT walks the rows, ENTER is reported, the focus stays
+  CHECK(widget::base::focus(widget::event_next) == &lst);
+  CHECK_EQ(lst.get_selected(), 0U);
+  CHECK_EQ(h.pixel({ 0, 20 }), color::white);                     // frame
+  for (int i = 0; i < 5; ++i) {
+    widget::base::focus(widget::event_next);
+  }
+  CHECK_EQ(lst.get_selected(), 5U);
+  CHECK(widget::base::focus(widget::event_tap) == &lst);
+  CHECK_EQ(cnt.tap, 2);
+  // past the last row the focus passes on, the list is alone: it wraps to the first row
+  CHECK(widget::base::focus(widget::event_next) == &lst);
+  CHECK_EQ(lst.get_selected(), 0U);
+  CHECK(widget::base::focus(widget::event_prev) == &lst);
+  CHECK_EQ(lst.get_selected(), 5U);
+
+  // with a second widget the focus moves on
+  const widget::button::config_type bt_cfg = { { 0, 0, 20, 10 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none };
+  head::memory<20, 10> hb;
+  widget::button bt(hb, bt_cfg);
+  bt.init();
+  CHECK(widget::base::focus(widget::event_next) == &bt);
+  CHECK_EQ(h.pixel({ 0, 20 }), color::black);                     // frame removed
+}
+
+
+TEST_CASE(widget_list_mono)
+{
+  // 1 bit display: the selected row is inverted, marks and texts show in both states
+  head::memory<64, 44> m;
+  head::framebuffer<64, 44, 1, color::format_L1> fb(m);
+  fb.init();
+  const list_type::config_type cfg = { { 0, 0, 64, 44 }, &test_font, 0U, 3U, color::white, color::black, color::black, color::white, color::none };
+  list_type lst(fb, cfg);
+  lst.init();
+  lst.set_rows(list_rows, 6U);
+  for (std::uint16_t i = 0U; i < 4U; ++i) {
+    const rect_type r = list_row(static_cast<std::int16_t>(i));
+    CHECK(count_in(m, r, color::white) > 0U);
+    CHECK(count_in(m, r, color::black) > 0U);
+    if (i == 0U) {
+      CHECK(count_in(m, r, color::white) > count_in(m, r, color::black));   // inverted
+    }
+    else {
+      CHECK(count_in(m, r, color::white) < count_in(m, r, color::black));
+    }
+  }
+  lst.set_selected(2U);                                            // the check mark row inverted
+  const rect_type r2 = list_row(2);
+  CHECK(count_in(m, r2, color::white) > count_in(m, r2, color::black));
+  CHECK(count_in(m, { 3, 22, 11, 30 }, color::black) > 0U);       // the mark inside the inverted row
 }
