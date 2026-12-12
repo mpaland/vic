@@ -260,14 +260,15 @@ public:
   static base* focus(event_type ev)
   {
     base* const f = *get_focused();
-    if (!f && (ev != event_next) && (ev != event_prev)) {
+    const bool  active = !!f && f->event_enabled_;   // a disabled widget (e.g. covered by a page) keeps no focus
+    if (!active && (ev != event_next) && (ev != event_prev)) {
       return nullptr;
     }
-    if (!!f && f->on_focus(ev)) {
+    if (active && f->on_focus(ev)) {
       f->notify(ev);
       return f;
     }
-    if (!!f && (ev != event_next) && (ev != event_prev)) {
+    if (active && (ev != event_next) && (ev != event_prev)) {
       // ENTER not taken: the widget is done, the focus moves on
       f->notify(ev);
       ev = event_next;
@@ -283,8 +284,8 @@ public:
       c = (ev == event_prev) ? chain_prev(c) : chain_next(c);
       if (c->event_enabled_ && c->on_focus(ev)) {
         *get_focused() = c;
-        if (!!f && (f != c)) {
-          f->init();
+        if (active && (f != c)) {
+          f->init();      // a disabled widget is not redrawn, it may be covered
         }
         c->init();
         return c;

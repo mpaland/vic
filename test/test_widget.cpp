@@ -28,6 +28,7 @@
 #include "widget/keyboard.h"
 #include "widget/editor.h"
 #include "widget/list.h"
+#include "widget/menu.h"
 #include "widget/qrcode.h"
 #include "font/LCD_6x8.h"
 #include "font/Montserrat_12_aa2.h"
@@ -2795,6 +2796,18 @@ TEST_CASE(widget_focus)
   CHECK(widget::base::focus(widget::event_prev) == &b1);
   cb.event_enable(true);
 
+  // a disabled focused widget (e.g. covered by a page) takes no ENTER and passes NEXT on, it isn't redrawn
+  CHECK(widget::base::focus(widget::event_next) == &cb);
+  cb.event_enable(false);
+  CHECK(widget::base::focus(widget::event_tap) == nullptr);
+  CHECK(cb.is_checked());                                        // unchanged
+  h.reset_counters();
+  CHECK(widget::base::focus(widget::event_next) == &b2);
+  CHECK(count_in(h, { 30, 12, 38, 20 }, color::white) > 0U);      // the old ring stays, the box is covered
+  cb.event_enable(true);
+  widget::base::focus(widget::event_prev);
+  CHECK(widget::base::focus(widget::event_prev) == &b1);
+
   // a destroyed widget drops the focus
   {
     widget::button b3(h, b1_cfg);                               // last in the chain
@@ -3310,4 +3323,268 @@ TEST_CASE(widget_list_mono)
   const rect_type r2 = list_row(2);
   CHECK(count_in(m, r2, color::white) > count_in(m, r2, color::black));
   CHECK(count_in(m, { 3, 22, 11, 30 }, color::black) > 0U);       // the mark inside the inverted row
+}
+
+
+namespace {
+
+typedef widget::menu menu_type;
+
+// the menu state: variables of the application
+bool          mn_beep   = true;
+std::int32_t  mn_volume = 40;
+std::int32_t  mn_lang   = 0;
+std::int32_t  mn_temp   = 215;
+char          mn_name[]  = "VIC";
+
+enum : std::uint16_t { ID_BEEP = 1U, ID_VOL, ID_TEMP, ID_AUDIO_OK, ID_AUDIO_CANCEL, ID_EN, ID_DE, ID_NAME, ID_INFO };
+
+// the tree: everything static const
+const char* const    MN_LANGS[] = { "English", "Deutsch" };
+const menu_type::value_type  MN_VOLUME = { &mn_volume, 0, 100, 10, 0U, " %", nullptr };
+const menu_type::value_type  MN_TEMP   = { &mn_temp, 150, 300, 5, 1U, "C", nullptr };
+const menu_type::radio_type  MN_EN     = { &mn_lang, 0 };
+const menu_type::radio_type  MN_DE     = { &mn_lang, 1 };
+const menu_type::item_type   mn_lang_items[] = {
+  { "English", menu_type::ITEM_RADIO, ID_EN, &MN_EN },
+  { "Deutsch", menu_type::ITEM_RADIO, ID_DE, &MN_DE },
+  { "Back",    menu_type::ITEM_BACK,  0U,    nullptr } };
+const menu_type::node_type   mn_lang_node = { "Language", mn_lang_items, 3U };
+const menu_type::item_type   mn_audio_items[] = {
+  { "Beep",   menu_type::ITEM_CHECK,  ID_BEEP,         &mn_beep },
+  { "Volume", menu_type::ITEM_VALUE,  ID_VOL,          &MN_VOLUME },
+  { "OK",     menu_type::ITEM_OK,     ID_AUDIO_OK,     nullptr },
+  { "Cancel", menu_type::ITEM_CANCEL, ID_AUDIO_CANCEL, nullptr } };
+const menu_type::node_type   mn_audio_node = { "Audio", mn_audio_items, 4U };
+const menu_type::item_type   mn_root_items[] = {
+  { "Audio",    menu_type::ITEM_SUB,    0U,      &mn_audio_node },
+  { "Language", menu_type::ITEM_SUB,    0U,      &mn_lang_node },
+  { "Temp",     menu_type::ITEM_VALUE,  ID_TEMP, &MN_TEMP },
+  { "Name",     menu_type::ITEM_TEXT,   ID_NAME, mn_name },
+  { "Info",     menu_type::ITEM_ACTION, ID_INFO, nullptr } };
+const menu_type::node_type   mn_root = { "Settings", mn_root_items, 5U };
+
+// 64 x 54 with a title row: 4 rows of 10 pixel below it
+menu_type::config_type menu_config()
+{
+  const menu_type::config_type cfg = { { { 0, 0, 64, 54 }, &test_font, 0U, 3U, color::white, color::black, color::yellow, color::blue, color::none }, true };
+  return cfg;
+}
+
+struct menu_log_type {
+  int tap, long_tap;
+  std::uint16_t id;
+};
+
+void on_menu_test(widget::base& w, vertex_type v, widget::event_type ev, void* arg)
+{
+  (void)v;
+  menu_log_type* log = static_cast<menu_log_type*>(arg);
+  log->tap      += ev == widget::event_tap ? 1 : 0;
+  log->long_tap += ev == widget::event_long_tap ? 1 : 0;
+  log->id        = static_cast<menu_type&>(w).get_item()->id;
+}
+
+// press n times NEXT, then ENTER (short or long)
+void next_enter(int n, bool long_enter = false)
+{
+  for (int i = 0; i < n; ++i) {
+    widget::base::focus(widget::event_next);
+  }
+  widget::base::focus(widget::event_down);
+  widget::base::focus(widget::event_up);
+  widget::base::focus(long_enter ? widget::event_long_tap : widget::event_tap);
+}
+
+} // namespace
+
+
+TEST_CASE(widget_menu_navigation)
+{
+  head::memory<64, 54> h;
+  menu_type mn(h, menu_config());
+  mn.init();
+  mn.set_root(mn_root);
+  menu_log_type log = { 0, 0, 0U };
+  mn.set_event_handler(on_menu_test, &log);
+  CHECK(mn.get_node() == &mn_root);
+  CHECK(count_in(h, { 0, 0, 64, 10 }, color::blue) > 300U);       // title row
+  CHECK(count_in(h, { 0, 0, 64, 10 }, color::yellow) > 0U);
+  CHECK(widget::base::focus(widget::event_next) == &mn.get_list());
+
+  // Language: the radio items, the old one is cleared with the new one
+  next_enter(1);
+  CHECK(mn.get_node() == &mn_lang_node);
+  next_enter(1);                                                  // Deutsch
+  CHECK_EQ(mn_lang, 1);
+  CHECK_EQ(log.tap, 1);
+  CHECK_EQ(log.id, ID_DE);
+  next_enter(1);                                                  // Back
+  CHECK(mn.get_node() == &mn_root);
+  CHECK_EQ(mn.get_list().get_selected(), 1U);                     // the selection is restored
+  next_enter(0);
+  next_enter(0);                                                  // English
+  CHECK_EQ(mn_lang, 0);
+  next_enter(0, true);                                            // long ENTER goes up (no cancel item)
+  CHECK(mn.get_node() == &mn_root);
+
+  // value edit mode: NEXT steps and wraps, ENTER accepts, long ENTER cancels
+  next_enter(1);                                                  // Temp 21.5C
+  CHECK(mn.get_list().is_edit());
+  for (int i = 0; i < 18; ++i) {                                  // 215 + 85 = 300, then 150
+    widget::base::focus(widget::event_next);
+  }
+  CHECK_EQ(mn_temp, 150);
+  widget::base::focus(widget::event_prev);                        // wraps down
+  CHECK_EQ(mn_temp, 300);
+  CHECK_EQ(mn.get_list().get_selected(), 2U);                     // the selection holds in edit mode
+  next_enter(0, true);                                            // cancel
+  CHECK_EQ(mn_temp, 215);
+  CHECK_EQ(log.long_tap, 1);
+  CHECK(!mn.get_list().is_edit());
+  next_enter(0);
+  next_enter(2);                                                  // 225, accept
+  CHECK_EQ(mn_temp, 225);
+  CHECK_EQ(log.id, ID_TEMP);
+  CHECK_EQ(log.tap, 3);
+
+  // text and action items are reported
+  next_enter(1);
+  CHECK_EQ(log.id, ID_NAME);
+  next_enter(1);
+  CHECK_EQ(log.id, ID_INFO);
+  CHECK_EQ(log.tap, 5);
+  mn_temp = 215;
+}
+
+
+TEST_CASE(widget_menu_ok_cancel)
+{
+  head::memory<64, 54> h;
+  menu_type mn(h, menu_config());
+  mn.init();
+  mn.set_root(mn_root);
+  menu_log_type log = { 0, 0, 0U };
+  mn.set_event_handler(on_menu_test, &log);
+  widget::base::focus(widget::event_next);
+
+  // Audio: change beep and volume, Cancel restores both
+  next_enter(0);
+  CHECK(mn.get_node() == &mn_audio_node);
+  next_enter(0);                                                  // beep off
+  CHECK(!mn_beep);
+  next_enter(1);                                                  // volume edit
+  next_enter(2);                                                  // 60, accepted
+  CHECK_EQ(mn_volume, 60);
+  next_enter(2);                                                  // Cancel
+  CHECK(mn.get_node() == &mn_root);
+  CHECK(mn_beep);
+  CHECK_EQ(mn_volume, 40);
+  CHECK_EQ(log.id, ID_AUDIO_CANCEL);
+  CHECK_EQ(log.long_tap, 1);
+
+  // again, OK keeps the changes
+  next_enter(0);
+  next_enter(0);                                                  // beep off
+  next_enter(2);                                                  // OK
+  CHECK(mn.get_node() == &mn_root);
+  CHECK(!mn_beep);
+  CHECK_EQ(log.id, ID_AUDIO_OK);
+
+  // a long ENTER on a page with a cancel item cancels it
+  next_enter(0);
+  next_enter(0);                                                  // beep on
+  CHECK(mn_beep);
+  next_enter(0, true);
+  CHECK(mn.get_node() == &mn_root);
+  CHECK(!mn_beep);
+  CHECK_EQ(log.id, ID_AUDIO_CANCEL);
+  mn_beep = true;
+}
+
+
+TEST_CASE(widget_menu_delta)
+{
+  // own changes and refresh() draw only the changed rows, the result equals a redraw
+  head::memory<64, 54> a, b;
+  menu_type ma(a, menu_config());
+  menu_type mb(b, menu_config());
+  ma.init(); mb.init();
+  ma.set_root(mn_audio_node);
+  mb.set_root(mn_audio_node);
+  a.reset_counters();
+  mn_volume = 70;
+  ma.refresh();
+  CHECK(a.pixel_set_count() > 0U);
+  CHECK(a.pixel_set_count() <= 2U * 10U * 59U);                  // one row
+  mb.redraw();
+  CHECK_SAME_BUFFER(a, b);
+  a.reset_counters();
+  ma.refresh();
+  CHECK_EQ(a.pixel_set_count(), 0U);
+  mn_volume = 40;
+
+}
+
+
+TEST_CASE(widget_menu_touch)
+{
+  // title row 0..10, rows from y = 11 in steps of 10: Audio, Language, Temp, Name
+  head::memory<64, 54> h;
+  menu_type mn(h, menu_config());
+  mn.init();
+  mn.set_root(mn_root);
+  menu_log_type log = { 0, 0, 0U };
+  mn.set_event_handler(on_menu_test, &log);
+  widget::base::event({ 10, 35 }, widget::event_tap);             // Temp: edit mode
+  CHECK(mn.get_list().is_edit());
+  widget::base::event({ 50, 35 }, widget::event_tap);             // right half: up
+  widget::base::event({ 50, 35 }, widget::event_tap);
+  CHECK_EQ(mn_temp, 225);
+  widget::base::event({ 10, 35 }, widget::event_tap);             // left half: down
+  CHECK_EQ(mn_temp, 220);
+  widget::base::event({ 10, 15 }, widget::event_tap);             // another row: accept
+  CHECK(!mn.get_list().is_edit());
+  CHECK_EQ(log.tap, 1);
+  CHECK_EQ(log.id, ID_TEMP);
+  CHECK_EQ(mn_temp, 220);
+  widget::base::event({ 10, 35 }, widget::event_tap);
+  widget::base::event({ 50, 35 }, widget::event_tap);
+  widget::base::event({ 50, 35 }, widget::event_long_tap);        // cancel
+  CHECK_EQ(mn_temp, 220);
+  CHECK_EQ(log.long_tap, 1);
+  widget::base::event({ 10, 15 }, widget::event_tap);             // Audio
+  CHECK(mn.get_node() == &mn_audio_node);
+  widget::base::event({ 62, 15 }, widget::event_tap);             // on the scrollbar, beside the rows: nothing
+  CHECK(mn.get_node() == &mn_audio_node);
+  widget::base::event({ 10, 45 }, widget::event_tap);             // Cancel
+  CHECK(mn.get_node() == &mn_root);
+  mn_temp = 215;
+}
+
+
+TEST_CASE(widget_menu_label_value)
+{
+  // a value with labels is a choice: ENTER edits, NEXT cycles through the labels
+  static const menu_type::value_type lang = { &mn_lang, 0, 1, 1, 0U, nullptr, MN_LANGS };
+  static const menu_type::item_type items[] = { { "Lang", menu_type::ITEM_VALUE, 1U, &lang } };
+  static const menu_type::node_type node = { "Choice", items, 1U };
+  head::memory<64, 54> a, b;
+  menu_type ma(a, menu_config());
+  ma.init();
+  ma.set_root(node);
+  const std::size_t english = count_in(a, { 30, 11, 60, 21 }, color::yellow);
+  CHECK(english > 0U);
+  widget::base::focus(widget::event_next);
+  next_enter(0);
+  widget::base::focus(widget::event_next);
+  CHECK_EQ(mn_lang, 1);
+  next_enter(0);
+  CHECK(count_in(a, { 30, 11, 60, 21 }, color::yellow) != english);   // "Deutsch"
+  widget::base::focus(widget::event_next);                              // the focus stays: one item, wraps
+  next_enter(0);
+  widget::base::focus(widget::event_next);                              // wraps to English
+  next_enter(0);
+  CHECK_EQ(mn_lang, 0);
+  CHECK_EQ(count_in(a, { 30, 11, 60, 21 }, color::yellow), english);
 }
