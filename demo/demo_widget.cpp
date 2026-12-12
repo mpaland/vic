@@ -68,6 +68,11 @@
 //             a text with shift, a typo and backspace
 // - editfield: the field the keyboard types into, with a blinking cursor
 // - qrcode:   a small code which follows the text of the field
+// The ninth page shows the list and the menu:
+// - menu:     a static const menu tree operated by touch: a submenu with a value, a check and radio items
+//             and OK / Cancel, a value in edit mode (taps on the right half step up, a tap on another row
+//             accepts) and a value with labels
+// - list:     24 sensors with live values, refresh() draws only the changed rows, a check mark flags an alarm
 //
 // Link this file together with windows/main.cpp (see demo/CMakeLists.txt)
 //
@@ -100,6 +105,8 @@
 #include "widget/editfield.h"
 #include "widget/editor.h"
 #include "widget/keyboard.h"
+#include "widget/list.h"
+#include "widget/menu.h"
 #include "sprite.h"
 
 // fonts
@@ -1426,6 +1433,175 @@ void page8(std::uint32_t frames)
 }
 
 
+namespace {
+
+typedef vic::widget::menu menu_type;
+typedef vic::widget::list list_type;
+
+// the menu tree of page 9, static const, the items point to these variables
+std::int32_t  p9_bright = 60;
+bool          p9_dark   = false;
+std::int32_t  p9_theme  = 0;
+bool          p9_sound  = true;
+std::int32_t  p9_volume = 5;
+std::int32_t  p9_units  = 0;
+
+const char* const P9_UNITS[] = { "metric", "imperial" };
+const menu_type::value_type P9_BRIGHT = { &p9_bright, 0, 100, 10, 0U, " %", nullptr };
+const menu_type::value_type P9_VOLUME = { &p9_volume, 0, 10, 1, 0U, nullptr, nullptr };
+const menu_type::value_type P9_UNIT   = { &p9_units, 0, 1, 1, 0U, nullptr, P9_UNITS };
+const menu_type::radio_type P9_BLUE   = { &p9_theme, 0 };
+const menu_type::radio_type P9_GREEN  = { &p9_theme, 1 };
+
+const menu_type::item_type p9_display_items[] = {
+  { "Brightness", menu_type::ITEM_VALUE,  1U, &P9_BRIGHT },
+  { "Dark mode",  menu_type::ITEM_CHECK,  2U, &p9_dark },
+  { "Blue",       menu_type::ITEM_RADIO,  3U, &P9_BLUE },
+  { "Green",      menu_type::ITEM_RADIO,  4U, &P9_GREEN },
+  { "OK",         menu_type::ITEM_OK,     5U, nullptr },
+  { "Cancel",     menu_type::ITEM_CANCEL, 6U, nullptr }
+};
+const menu_type::node_type p9_display = { "Display", p9_display_items, 6U };
+
+const menu_type::item_type p9_root_items[] = {
+  { "Display", menu_type::ITEM_SUB,    0U,  &p9_display },
+  { "Sound",   menu_type::ITEM_CHECK,  7U,  &p9_sound },
+  { "Units",   menu_type::ITEM_VALUE,  8U,  &P9_UNIT },
+  { "Volume",  menu_type::ITEM_VALUE,  9U,  &P9_VOLUME },
+  { "About",   menu_type::ITEM_ACTION, 10U, nullptr }
+};
+const menu_type::node_type p9_root = { "Settings", p9_root_items, 5U };
+
+// the sensors of the list
+const std::uint16_t P9_SENSORS = 24U;
+std::int16_t p9_temp[P9_SENSORS];     // 1/10 degree
+
+void p9_sensor_row(std::uint16_t index, list_type::row_type& row, void* arg)
+{
+  (void)arg;
+  static char text[12], value[12];
+  text[0] = 'S'; text[1] = 'e'; text[2] = 'n'; text[3] = 's'; text[4] = 'o'; text[5] = 'r'; text[6] = ' ';
+  text[7] = static_cast<char>('0' + (index + 1U) / 10U);
+  text[8] = static_cast<char>('0' + (index + 1U) % 10U);
+  text[9] = 0;
+  const std::int16_t t = p9_temp[index];
+  value[0] = static_cast<char>('0' + t / 100);
+  value[1] = static_cast<char>('0' + (t / 10) % 10);
+  value[2] = '.';
+  value[3] = static_cast<char>('0' + t % 10);
+  value[4] = ' '; value[5] = 'C'; value[6] = 0;
+  row.text  = text;
+  row.value = value;
+  row.mark  = t >= 300 ? list_type::MARK_CHECK_ON : list_type::MARK_NONE;   // alarm
+}
+
+} // namespace
+
+
+/**
+ * Page 9: menu and list
+ * \param frames Frames to show the page
+ */
+void page9(std::uint32_t frames)
+{
+  // G R O U P   B O X E S
+  group_type grp_menu(head(), group_cfg(  2,   6, 158, 198, "menu"));
+  group_type grp_list(head(), group_cfg(162,   6, 318, 198, "list"));
+
+  // M E N U  -  title row and rows of 16 pixel: row i at y = 45 + 16 i
+  p9_bright = 60; p9_dark = false; p9_theme = 0; p9_units = 0;
+  const menu_type::config_type menu_cfg = { { { 8, 20, 152, 192 }, &font_12, 16U, 4U, COL_TEXT, vic::color::argb(0x10U, 0x10U, 0x18U),
+                                              COL_TEXT, vic::color::argb(0x20U, 0x50U, 0xA0U), vic::color::none }, true };
+  menu_type mnu(head(), menu_cfg);
+
+  // L I S T  -  24 sensors, 10 visible rows
+  for (std::uint16_t i = 0U; i < P9_SENSORS; ++i) {
+    p9_temp[i] = static_cast<std::int16_t>(200 + (i * 37) % 90);
+  }
+  const list_type::config_type list_cfg = { { 168, 20, 312, 192 }, &font_12, 16U, 4U, COL_TEXT, vic::color::argb(0x10U, 0x10U, 0x18U),
+                                            COL_BG, COL_CYAN, vic::color::none };
+  list_type lst(head(), list_cfg);
+
+  // the cursor: a crosshair canvas sprite
+  vic::sprite::canvas<64, 1> cursor(head(), 10);
+  cursor.set_color(COL_TEXT);
+  cursor.line({ -6, 0 }, { 6, 0 });
+  cursor.line({ 0, -6 }, { 0, 6 });
+  cursor.set_color(COL_RED);
+  cursor.circle({ 0, 0 }, 3U);
+
+  // I N I T
+  grp_menu.init(); grp_list.init();
+  mnu.init();
+  mnu.set_root(p9_root);
+  lst.init();
+  lst.set_source(P9_SENSORS, p9_sensor_row);
+
+  // T O U C H   S C R I P T
+  struct step_type { vic::vertex_type pos; vic::widget::event_type ev; };
+  const vic::widget::event_type tap = vic::widget::event_tap;
+  const step_type script[] = {
+    { {  40,  45 }, tap },    // Display
+    { {  40,  45 }, tap },    // Brightness: edit mode
+    { { 130,  45 }, tap },    // right half: + 10 %
+    { { 130,  45 }, tap },    // 80 %
+    { {  40,  61 }, tap },    // another row: accept
+    { {  40,  61 }, tap },    // Dark mode
+    { {  40,  93 }, tap },    // Green
+    { {  40, 109 }, tap },    // OK
+    { {  40,  77 }, tap },    // Units: edit mode
+    { { 130,  77 }, tap },    // imperial
+    { {  40,  61 }, tap }     // another row: accept
+  };
+  const std::uint32_t steps = sizeof(script) / sizeof(script[0]);
+
+  // one step per 20 frames: 10 frames move, down at frame 12, up and tap at frame 15
+  vic::vertex_type cursor_pos = { 80, 150 };
+  vic::vertex_type from       = cursor_pos;
+  for (std::uint32_t t = 0U; t < frames; ++t) {
+    const std::uint32_t step  = t / 20U;
+    const std::uint32_t phase = t % 20U;
+    if (step < steps) {
+      const vic::vertex_type to = script[step].pos;
+      if (phase == 0U) {
+        from = cursor_pos;
+      }
+      if (phase < 10U) {
+        cursor_pos = { static_cast<std::int16_t>(from.x + (to.x - from.x) * static_cast<std::int32_t>(phase) / 10),
+                       static_cast<std::int16_t>(from.y + (to.y - from.y) * static_cast<std::int32_t>(phase) / 10) };
+      }
+      else {
+        cursor_pos = to;
+      }
+      if ((phase == 12U) || (phase == 15U)) {
+        cursor.render(cursor_pos, 0xFFFFU);    // hide the cursor while the row below redraws
+        if (phase == 12U) {
+          vic::widget::base::event(cursor_pos, vic::widget::event_down);
+        }
+        else {
+          vic::widget::base::event(cursor_pos, vic::widget::event_up);
+          vic::widget::base::event(cursor_pos, script[step].ev);
+        }
+      }
+      cursor.render(cursor_pos, 0U);
+    }
+    // the sensors: a few values change every 10 frames, refresh() draws only the changed rows,
+    // the selection walks through the list and scrolls it
+    if (t % 10U == 0U) {
+      for (std::uint16_t k = 0U; k < 3U; ++k) {
+        const std::uint16_t i = static_cast<std::uint16_t>((t / 10U * 7U + k * 11U) % P9_SENSORS);
+        p9_temp[i] = static_cast<std::int16_t>(200 + (p9_temp[i] - 200 + 3 + (t / 10U + k) % 5U) % 120);
+      }
+      lst.refresh();
+    }
+    if (t % 25U == 0U) {
+      lst.set_selected(static_cast<std::uint16_t>((t / 25U * 3U) % P9_SENSORS));
+    }
+    vic::io::delay(FRAME_MS);
+  }
+}
+
+
 void demo()
 {
   head().init();
@@ -1449,5 +1625,7 @@ void demo()
     page7(250U);
     _dc.cls(COL_BG);
     page8(250U);
+    _dc.cls(COL_BG);
+    page9(250U);
   }
 }
