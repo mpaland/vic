@@ -113,3 +113,5 @@ The hit area is `rect`.
 
 The event handler is called for every event after the button reacted. See
 [input routing](/vic/reference/widgets/#input-routing).
+
+With the focus (`base::focus()`) a ring in `color_text` shows 2 pixel inside the rect, ENTER acts like a touch. See [focus and buttons](/vic/reference/widgets/#focus-and-buttons).

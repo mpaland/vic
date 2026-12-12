@@ -113,3 +113,5 @@ The hit area is the box and the caption (the caption width is measured by `redra
 
 The event handler is called after the state is toggled, so `is_checked()` returns the new state. See
 [input routing](/vic/reference/widgets/#input-routing).
+
+With the focus (`base::focus()`) a ring in `color_text` shows inside the box, ENTER toggles. See [focus and buttons](/vic/reference/widgets/#focus-and-buttons).

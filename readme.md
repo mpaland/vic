@@ -339,8 +339,11 @@ look between down and up, `widget::checkbox` and `widget::toggle` (a switch) tog
 takes its value from the tap position and `widget::spinbox` steps its value with its minus and plus cells
 (a long tap is ten steps). Text entry: `widget::textinput` is a single line edit field (with a mask for PINs) and
 `widget::keyboard` an on-screen keyboard with backspace, enter, shift and numeric, decimal, hex, QWERTY, QWERTZ and
-symbol layouts which types into it. `demo/demo_input.cpp` is a settings page operated by a simulated touch. There is no
-focus, no styles and no theme engine, full featured GUIs belong to a library on top of VIC.
+symbol layouts which types into it. `demo/demo_input.cpp` is a settings page operated by a simulated touch.
+Displays without a touch are operated by buttons: `widget::base::focus(widget::event_next)` moves the focus from
+widget to widget and inside a widget (the keys of the keyboard, the value of a slider or spinbox), ENTER events go to
+the focused widget. `demo/demo_focus.cpp` operates a 128 x 64 monochrome display with two buttons, NEXT and ENTER.
+There are no styles and no theme engine, full featured GUIs belong to a library on top of VIC.
 
 `demo/demo_widget.cpp` shows every widget with its specific features (orientations, border, bitmap formats,
 alignment, color escapes, bands, ticks, fill mode, dual markers, anti aliasing, the input widgets operated by

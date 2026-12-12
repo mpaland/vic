@@ -157,3 +157,5 @@ void on_softkey(vic::widget::base& w, vic::vertex_type pos, vic::widget::event_t
 ```
 
 See [input routing](/vic/reference/widgets/#input-routing) and the [input example](/vic/examples/input/).
+
+With the focus (`base::focus()`) a ring in `color_text` shows 2 pixel inside the rect, ENTER acts like a touch. See [focus and buttons](/vic/reference/widgets/#focus-and-buttons).

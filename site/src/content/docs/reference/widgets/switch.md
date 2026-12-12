@@ -127,3 +127,5 @@ The hit area is the track rect.
 
 The event handler is called after the state is toggled, `is_on()` returns the new state. See
 [input routing](/vic/reference/widgets/#input-routing).
+
+With the focus (`base::focus()`) the track border is drawn in `color_knob`, ENTER toggles. See [focus and buttons](/vic/reference/widgets/#focus-and-buttons).

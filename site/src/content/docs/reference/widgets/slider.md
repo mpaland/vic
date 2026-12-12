@@ -137,3 +137,7 @@ The hit area is the widget rect.
 
 The event handler is called after the value is set, `get_value()` returns the new value. See
 [input routing](/vic/reference/widgets/#input-routing).
+
+With the focus (`base::focus()`) a frame in `color_knob` shows, `event_next` / `event_prev` step the value by
+5 % of the range (`event_next` wraps from the upper to the lower end), ENTER accepts the value: the handler gets
+`event_tap` and the focus moves on. See [focus and buttons](/vic/reference/widgets/#focus-and-buttons).

@@ -8,7 +8,9 @@ sidebar:
 `keyboard` is an on-screen keyboard for touch displays. It is one widget for all keys: it resolves the key under the
 event position, shows it pressed and sends the entered chars to a [textinput](/vic/reference/widgets/textinput/). It
 has backspace, enter, a shift key with caps lock and a switch key which cycles through the layouts of the config.
-Numeric, decimal, hex, QWERTY, QWERTZ and symbol layouts are predefined, own layouts are a few strings.
+Numeric, decimal, hex, QWERTY, QWERTZ and symbol layouts are predefined, own layouts are a few strings. Without a touch
+it is operated by buttons, key by key with the [focus](/vic/reference/widgets/#focus-and-buttons), and it works on
+monochrome displays.
 
 ![Keyboard demo](/vic/media/demo_keyboard.png)
 
@@ -30,8 +32,8 @@ typedef vic::widget::keyboard kb_type;
 // German keyboard, the switch key toggles to the digits and symbols
 static const kb_type::layout_type* layouts[] = { &kb_type::layout_qwertz(), &kb_type::layout_symbols() };
 kb_type::config_type cfg = { { 112, 96, 314, 194 }, 3U, 3U, &font, layouts, 2U,
-                             vic::color::white, vic::color::gray04, vic::color::gray02, vic::color::gray08,
-                             vic::color::black, vic::color::none };
+                             vic::color::white, vic::color::white, vic::color::gray04, vic::color::gray02,
+                             vic::color::gray08, vic::color::black, vic::color::none };
 kb_type kb(_head, cfg);
 kb.init();
 kb.set_target(&name);                  // a widget::textinput
@@ -56,6 +58,7 @@ void on_key(vic::widget::base& w, vic::vertex_type v, vic::widget::event_type ev
 | `layouts` | `const layout_type* const*` | Layouts, the switch key cycles through them, must stay valid |
 | `layout_count` | `std::uint8_t` | Number of layouts |
 | `color_text` | `color::value_type` | Caption and symbol color |
+| `color_text_pressed` | `color::value_type` | Caption and symbol color of a pressed or focused key |
 | `color_key` | `color::value_type` | Char key color |
 | `color_key_special` | `color::value_type` | Color of backspace, enter, shift and switch |
 | `color_key_pressed` | `color::value_type` | Key color while pressed |
@@ -64,6 +67,22 @@ void on_key(vic::widget::base& w, vic::vertex_type v, vic::widget::event_type ev
 
 The symbols of backspace, enter and shift are drawn with primitives, so the font needs no arrow glyphs. For the
 German layout the font needs the Latin-1 chars (all fonts of VIC have them).
+
+### Monochrome displays
+
+A 1 bit display switches every non-black color on, so gray keys with white captions would be white blocks. Use black
+keys with white borders and captions, and an inverted pressed key:
+
+```cpp
+kb_type::config_type cfg = { { 0, 14, 64, 64 }, 0U, 1U, &font_6x8, layouts, 1U,
+                             vic::color::white,  vic::color::black,     // color_text, color_text_pressed
+                             vic::color::black,  vic::color::black,     // color_key, color_key_special
+                             vic::color::white,  vic::color::black,     // color_key_pressed, color_bg
+                             vic::color::white };                       // color_border
+```
+
+Use a font without anti aliasing (`LCD_6x8`, `LCD_6x10`): anti aliased edge pixels blend to a non-black color and
+switch on, which makes the glyphs bold and blurs small captions.
 
 ## Layouts
 
@@ -144,7 +163,8 @@ void set_layout(std::uint8_t index);
 std::uint8_t get_layout() const;
 ```
 
-Select a layout of `config.layouts` and redraw, shift is released.
+Select a layout of `config.layouts` and redraw, shift is released. A focused key stays at its row and position if
+the new layout has a key there, else the focus goes to the first key.
 
 ### set_shift / get_shift
 
@@ -177,3 +197,11 @@ The hit area is `rect`, every position in the cell of a key (including the gaps)
 
 Upper case covers `a` to `z` and the Latin-1 letters `à` to `þ` (`ß` stays). The event handler is called after the
 key was entered. See [input routing](/vic/reference/widgets/#input-routing).
+
+## Focus
+
+With `base::focus()` the keyboard is operated by buttons (see
+[focus and buttons](/vic/reference/widgets/#focus-and-buttons)). It takes the focus at its first key (coming with
+`event_prev` at its last key), the focused key is drawn like a pressed key. `event_next` / `event_prev` move to the
+next / previous key, row by row, past the last / first key the focus moves to the next widget. ENTER
+(`event_down`, `event_up`, `event_tap`, `event_long_tap`) acts on the focused key like a touch, the focus stays.

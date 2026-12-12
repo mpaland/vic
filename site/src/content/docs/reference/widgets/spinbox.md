@@ -137,3 +137,7 @@ The hit area is `rect`.
 | others, or a tap on the value cell | None |
 
 The event handler is called after the value changed. See [input routing](/vic/reference/widgets/#input-routing).
+
+With the focus (`base::focus()`) a frame in `color_text` shows around the value, `event_next` / `event_prev`
+step the value by `step` (`event_next` wraps from the upper to the lower end), ENTER accepts the value: the handler
+gets the tap and the focus moves on. See [focus and buttons](/vic/reference/widgets/#focus-and-buttons).

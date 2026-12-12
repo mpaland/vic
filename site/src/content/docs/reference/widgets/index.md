@@ -82,6 +82,8 @@ handler is called. Returns the widget which received the event, `nullptr` if the
 | `event_up` | Button / finger up |
 | `event_tap` | Short tap (down and up) |
 | `event_long_tap` | Long tap |
+| `event_next` | Move the focus forward, see [focus and buttons](#focus-and-buttons) |
+| `event_prev` | Move the focus backward |
 
 A touch driver typically sends `event_down` on touch, `event_up` on release and then `event_tap` or
 `event_long_tap`, depending on the press duration. Sending `event_down` on every move gives a dragging `slider` knob.
@@ -143,6 +145,52 @@ Widgets react to these events by themselves:
 | all others | no own reaction, the event handler is still called (a LED can act as a button) |
 
 The [input example](/vic/examples/input/) operates a complete settings page with a simulated touch.
+
+## Focus and buttons
+
+Displays without a touch are operated by two or more buttons: NEXT moves the focus, ENTER acts like a tap, an optional
+PREV moves backward. The button driver has one call, which routes the event to the focused widget instead of a position:
+
+```cpp
+static base* focus(event_type ev);
+```
+
+- `event_next` / `event_prev` go to the focused widget first, which can move inside (the keys of a `keyboard`, the
+  value of a `slider`). If it doesn't take them, or nothing has the focus yet, the focus moves to the next / previous
+  widget of the chain (creation order, wraps around) which accepts it. Widgets disabled with `event_enable(false)` are
+  skipped.
+- All other events (`event_down`, `event_up`, `event_tap`, `event_long_tap`) go to the focused widget as ENTER.
+- The event handler is called for every event the widget took, with the vertex `{ -1, -1 }`.
+- Returns the focused widget, `nullptr` if nothing has the focus. `has_focus()` tells if a widget has it.
+
+```cpp
+// button driver: NEXT and ENTER
+if (next_pressed)  { vic::widget::base::focus(vic::widget::event_next); }
+if (enter_pressed) { vic::widget::base::focus(vic::widget::event_down); }
+if (enter_released) {
+  vic::widget::base::focus(vic::widget::event_up);
+  vic::widget::base::focus(long_press ? vic::widget::event_long_tap : vic::widget::event_tap);
+}
+```
+
+| Widget | Focus look | NEXT / PREV | ENTER |
+|---|---|---|---|
+| `button`, `imagebutton` | Ring in `color_text` 2 pixel inside the rect | Pass the focus on | Pressed look on down / up, tap to the handler, the focus stays |
+| `checkbox` | Ring in `color_text` inside the box | Pass the focus on | Toggles, the focus stays |
+| `toggle` | Track border in `color_knob` | Pass the focus on | Toggles, the focus stays |
+| `slider` | Frame in `color_knob` | Value up / down by 5 % of the range, NEXT wraps from the upper to the lower end | Accepts: the handler gets `event_tap`, the focus moves on |
+| `spinbox` | Frame in `color_text` around the value | Value up / down by `step`, NEXT wraps from the upper to the lower end | Accepts: the handler gets the tap, the focus moves on |
+| `keyboard` | The focused key is drawn pressed | Next / previous key, past the last / first key the focus moves on | Enters the focused key, the focus stays |
+| all others | Not focusable | | |
+
+With NEXT wrapping around, two buttons reach every value of a slider or spinbox. A focus change redraws the two
+widgets, moves inside a widget draw only the changed parts. The focus look is drawn in the text or knob color, so it
+shows on monochrome displays.
+
+![Focus demo](/vic/media/demo_focus.png)
+
+`demo/demo_focus.cpp` operates a 128 x 64 monochrome display (a 1 bit `framebuffer`) with a PIN field, a numeric
+keypad, a checkbox, a slider and an OK button with two simulated buttons.
 
 ## Widget list
 
