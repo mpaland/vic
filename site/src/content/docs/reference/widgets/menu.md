@@ -129,8 +129,8 @@ typedef struct tag_radio_type {
 | `ITEM_BACK` | `nullptr` | Text | Goes up one level, the changes stay | – |
 | `ITEM_OK` | `nullptr` | Text | Accepts the page and goes up | `event_tap` |
 | `ITEM_CANCEL` | `nullptr` | Text | Restores the page and goes up | `event_long_tap` |
-| `ITEM_CHECK` | `bool*` | Check box | Toggles the bool | `event_tap` |
-| `ITEM_RADIO` | `const radio_type*` | Radio circle | Sets `*var = option`, the other radios of the var follow | `event_tap` |
+| `ITEM_CHECK` | `bool*` | Check box, right aligned | Toggles the bool | `event_tap` |
+| `ITEM_RADIO` | `const radio_type*` | Radio circle, right aligned | Sets `*var = option`, the other radios of the var follow | `event_tap` |
 | `ITEM_VALUE` | `const value_type*` | Value or label and unit, right aligned | Edit mode | `event_tap` / `event_long_tap` |
 | `ITEM_TEXT` | `const char*` | Text, right aligned | Reported, e.g. to open an editor page | `event_tap` |
 

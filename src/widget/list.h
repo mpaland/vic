@@ -37,8 +37,8 @@
 // Behavior:
 // - the list displays rows, it holds no row data: it asks a source callback for every row it draws, so the
 //   rows can come from a const array (set_rows()), a menu or the application data (set_source())
-// - a row is a text, an optional right aligned value and an optional check / radio mark, the marks are
-//   drawn with primitives
+// - a row is a text, an optional right aligned value and an optional right aligned check / radio mark, the
+//   marks are drawn with primitives, so all texts start at the left
 // - the selected row is drawn in the sel colors, in edit mode (set_edit()) the row is drawn normal with its
 //   value cell in the sel colors, NEXT / PREV and taps don't move the selection then, they are only reported
 // - the rows scroll to keep the selection visible, the scrollbar (if any) shows the position
@@ -540,13 +540,14 @@ private:
     tc_.set_font(*config_.font);
     const std::int16_t fh = static_cast<std::int16_t>(config_.font->info().ysize);
     const std::int16_t y  = static_cast<std::int16_t>(r.top + (lh - fh) / 2);
-    std::int16_t x = static_cast<std::int16_t>(r.left + 2);
+    const std::int16_t x = static_cast<std::int16_t>(r.left + 2);
+    std::int16_t xr = static_cast<std::int16_t>(r.right - 2);     // right end of the value column
 
-    // mark
+    // mark, right aligned
     if (row.mark != MARK_NONE) {
       std::int16_t m = static_cast<std::int16_t>((fh < lh - 2 ? fh : lh - 2) & ~1);    // even mark size
       m = m < 4 ? 4 : m;
-      const rect_type b = { x, static_cast<std::int16_t>(r.top + (lh - m) / 2), static_cast<std::int16_t>(x + m),
+      const rect_type b = { static_cast<std::int16_t>(xr - m), static_cast<std::int16_t>(r.top + (lh - m) / 2), xr,
                             static_cast<std::int16_t>(r.top + (lh - m) / 2 + m) };
       const std::int16_t in = static_cast<std::int16_t>(m >= 8 ? 2 : 1);
       dc_.set_color(fg);
@@ -564,7 +565,7 @@ private:
           dc_.disc(c, static_cast<std::uint16_t>(m / 2 - in - 1 > 0 ? m / 2 - in - 1 : 1));
         }
       }
-      x = static_cast<std::int16_t>(x + m + 3);
+      xr = static_cast<std::int16_t>(b.left - 3);
     }
 
     // text
@@ -573,11 +574,11 @@ private:
       tc_.out({ x, y }, reinterpret_cast<const std::uint8_t*>(row.text));
     }
 
-    // value, right aligned, in the sel colors in edit mode
+    // value, right aligned (left of a mark), in the sel colors in edit mode
     if (!!row.value) {
       rect_type ext;
       tc_.get_extend(ext, reinterpret_cast<const std::uint8_t*>(row.value));
-      const std::int16_t vx = static_cast<std::int16_t>(r.right - 2 - ext.width());
+      const std::int16_t vx = static_cast<std::int16_t>(xr - ext.width());
       if (val) {
         dc_.set_color(config_.color_sel_bg);
         dc_.box({ static_cast<std::int16_t>(vx - 2), r.top, r.right, r.bottom });

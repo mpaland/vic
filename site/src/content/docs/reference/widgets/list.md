@@ -6,7 +6,7 @@ sidebar:
 ---
 
 `list` displays a scrollable list of rows with a selection. A row is a text, an optional right aligned value and an
-optional check or radio mark. The list holds no row data: it asks a source callback for every row it draws, so the
+optional check or radio mark, also right aligned, so all texts start at the left. The list holds no row data: it asks a source callback for every row it draws, so the
 rows can come from a const array, from a [menu](/vic/reference/widgets/menu/) or straight from the application data.
 The list has no logic of its own, it shows a selection and reports taps and ENTER to its handler. It works with touch
 and with buttons, and on monochrome displays.
@@ -79,7 +79,8 @@ is fine.
 | `color_border` | `color::value_type` | Border color, `color::none` for no border |
 
 Inside the border (if any) the list keeps a one pixel frame for the focus. The marks are drawn with primitives in the
-font height: a check box (empty / with an inner box) and a radio circle (empty / with a disc). A monochrome display
+font height at the right side (a value goes left of it): a check box (empty / with an inner box) and a radio circle
+(empty / with a disc). A monochrome display
 uses white and black, e.g. an inverted selected row as in the example.
 
 ## Rows
