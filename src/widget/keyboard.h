@@ -41,6 +41,9 @@
 //   '\x11' cursor left, '\x12' cursor right and '\x1B' cancel
 // - adjacent equal special keys or spaces form one wider key, e.g. "\x0F\x0F     .\r\r" is a switch
 //   key of two units, a space key of five units, a '.' key and an enter key of two units
+// - '\x1F' behind a key widens the key by half a unit, '\x1E' is a gap of half a unit, e.g.
+//   "\x0E\x1Fzxcvbnm\b\x1F" is a shift key and a backspace key of one and a half units and
+//   "\x0E\x1F\x1Eyx" is a shift key of one and a half units, a gap of half a unit and the keys y and x
 // - all keys of a layout have the same unit width, the widest row fills the rect, shorter rows are centered
 // - predefined: layout_numeric(), layout_decimal(), layout_hex(), layout_qwerty(), layout_qwertz(), layout_symbols()
 //
@@ -323,6 +326,10 @@ private:
   }
 
 
+  // half units in a layout row: HALF widens the key in front of it, GAP is an empty half unit
+  enum : std::uint8_t { GAP = 0x1EU, HALF = 0x1FU };
+
+
   // special keys are the control chars, they and spaces merge with equal neighbors to wider keys
   static inline bool is_wide(std::uint16_t code)
   {
@@ -337,34 +344,43 @@ private:
   }
 
 
-  // decode the next key of a row, returns its code (0 at the end) and its width in units
-  static std::uint16_t next_key(const std::uint8_t*& p, std::uint8_t& units)
+  // decode the next key of a row, returns its code (0 at the end), its width and the gap in front of it in half units
+  static std::uint16_t next_key(const std::uint8_t*& p, std::uint8_t& units, std::uint8_t& gap)
   {
+    gap = 0U;
+    while ((*p == GAP) || (*p == HALF)) {   // a HALF at the row start is a gap too
+      ++p;
+      ++gap;
+    }
     const std::uint16_t code = util::utf8_decode(p);
-    units = 1U;
+    units = 2U;
     if ((code != 0U) && is_wide(code)) {
       while (*p == code) {
         ++p;
-        ++units;
+        units = static_cast<std::uint8_t>(units + 2U);
       }
+    }
+    while ((code != 0U) && (*p == HALF)) {
+      ++p;
+      ++units;
     }
     return code;
   }
 
 
-  // width of a row in units
+  // width of a row in half units
   static std::uint16_t row_units(const char* row)
   {
     std::uint16_t n = 0U;
-    std::uint8_t  units;
-    for (const std::uint8_t* p = reinterpret_cast<const std::uint8_t*>(row); next_key(p, units) != 0U; ) {
-      n = static_cast<std::uint16_t>(n + units);
+    std::uint8_t  units, gap;
+    for (const std::uint8_t* p = reinterpret_cast<const std::uint8_t*>(row); next_key(p, units, gap) != 0U; ) {
+      n = static_cast<std::uint16_t>(n + gap + units);
     }
     return n;
   }
 
 
-  // width of the widest row in units
+  // width of the widest row in half units
   std::uint16_t max_units() const
   {
     std::uint16_t m = 1U;
@@ -376,7 +392,7 @@ private:
   }
 
 
-  // the cell of the key which starts at unit u of a row and is 'units' wide, the gaps included
+  // the cell of the key which starts at half unit u of a row and is 'units' half units wide, the gaps included
   rect_type cell(std::uint8_t row, std::uint16_t u, std::uint8_t units, std::uint16_t row_width, std::uint16_t width) const
   {
     const rect_type&   r = config_.rect;
@@ -397,9 +413,10 @@ private:
     const std::uint16_t width     = max_units();
     const std::uint8_t* p = reinterpret_cast<const std::uint8_t*>(layout().rows[row]);
     std::uint16_t u = 0U;
-    std::uint8_t  units;
+    std::uint8_t  units, gap;
     for (std::uint8_t i = 0U; ; ++i) {
-      const std::uint16_t code = next_key(p, units);
+      const std::uint16_t code = next_key(p, units, gap);
+      u = static_cast<std::uint16_t>(u + gap);
       if ((code == 0U) || (i == idx)) {
         c = cell(row, u, units, row_width, width);
         return code;
@@ -641,7 +658,7 @@ public:
    */
   static const layout_type& layout_qwerty()
   {
-    static const char* const rows[] = { "qwertyuiop", "asdfghjkl", "\x0Ezxcvbnm\b", "\x0F\x0F\x1B\x11  \x12.\r\r" };
+    static const char* const rows[] = { "qwertyuiop", "asdfghjkl", "\x0E\x1Fzxcvbnm\b\x1F", "\x0F\x0F\x1B\x11  \x12.\r\r" };
     static const layout_type layout = { "abc", rows, 4U };
     return layout;
   }
@@ -652,7 +669,7 @@ public:
    */
   static const layout_type& layout_qwertz()
   {
-    static const char* const rows[] = { "qwertzuiop\xC3\xBC", "asdfghjkl\xC3\xB6\xC3\xA4", "\x0Eyxcvbnm\xC3\x9F\b", "\x0F\x0F\x1B\x11   \x12.\r\r" };
+    static const char* const rows[] = { "qwertzuiop\xC3\xBC", "asdfghjkl\xC3\xB6\xC3\xA4", "\x0E\x1F\x1Eyxcvbnm\xC3\x9F\b", "\x0F\x0F\x1B\x11   \x12.\r\r" };
     static const layout_type layout = { "abc", rows, 4U };
     return layout;
   }

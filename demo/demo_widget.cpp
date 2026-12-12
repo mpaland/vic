@@ -1326,10 +1326,10 @@ typedef vic::widget::editfield ti_type;
 
 vic::font::Montserrat_12_aa2 font_12;     // key captions
 
-// center of a key: unit u of a row of row_units units, row 'row' of 'rows', the widest row has 'units' units
+// a point of a key: half unit u of a row of row_units half units, row 'row' of 'rows', the widest row has 'units' half units
 vic::vertex_type kb_key(const vic::rect_type& r, std::int32_t units, std::int32_t row_units, std::int32_t u, std::int32_t row, std::int32_t rows)
 {
-  return { static_cast<std::int16_t>(r.left + ((units - row_units) * r.width() + (2 * u + 1) * r.width()) / (2 * units)),
+  return { static_cast<std::int16_t>(r.left + ((units - row_units) * r.width() + 2 * u * r.width()) / (2 * units)),
            static_cast<std::int16_t>(r.top + (2 * row + 1) * r.height() / (2 * rows)) };
 }
 
@@ -1383,16 +1383,16 @@ void page8(std::uint32_t frames)
   struct step_type { vic::vertex_type pos; vic::widget::event_type ev; };
   const vic::widget::event_type tap = vic::widget::event_tap;
   const step_type script[] = {
-    { kb_key(kb_rect, 10,  9, 0, 2, 4), tap },    // shift
-    { kb_key(kb_rect, 10,  9, 5, 1, 4), tap },    // H
-    { kb_key(kb_rect, 10, 10, 7, 0, 4), tap },    // i
-    { kb_key(kb_rect, 10, 10, 4, 3, 4), tap },    // space
-    { kb_key(kb_rect, 10,  9, 4, 2, 4), tap },    // v
-    { kb_key(kb_rect, 10, 10, 7, 0, 4), tap },    // i
-    { kb_key(kb_rect, 10,  9, 3, 2, 4), tap },    // c
-    { kb_key(kb_rect, 10,  9, 2, 2, 4), tap },    // x, a typo
-    { kb_key(kb_rect, 10,  9, 8, 2, 4), tap },    // backspace
-    { kb_key(kb_rect, 10, 10, 7, 3, 4), tap }     // .
+    { kb_key(kb_rect, 20, 20,  2, 2, 4), tap },    // shift
+    { kb_key(kb_rect, 20, 18, 11, 1, 4), tap },    // H
+    { kb_key(kb_rect, 20, 20, 15, 0, 4), tap },    // i
+    { kb_key(kb_rect, 20, 20,  9, 3, 4), tap },    // space
+    { kb_key(kb_rect, 20, 20, 10, 2, 4), tap },    // v
+    { kb_key(kb_rect, 20, 20, 15, 0, 4), tap },    // i
+    { kb_key(kb_rect, 20, 20,  8, 2, 4), tap },    // c
+    { kb_key(kb_rect, 20, 20,  6, 2, 4), tap },    // x, a typo
+    { kb_key(kb_rect, 20, 20, 18, 2, 4), tap },    // backspace
+    { kb_key(kb_rect, 20, 20, 15, 3, 4), tap }     // .
   };
   const std::uint32_t steps = sizeof(script) / sizeof(script[0]);
 

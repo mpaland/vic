@@ -107,6 +107,9 @@ typedef struct tag_layout_type {
   `'\x11'` cursor left, `'\x12'` cursor right and `'\x1B'` cancel.
 - Adjacent equal special keys or spaces form one wider key: `"\x0F\x0F\x1B\x11  \x12.\r\r"` is a switch key of two
   units, cancel, cursor left, a space key of two units, cursor right, a `.` key and an enter key of two units.
+- `'\x1F'` behind a key widens the key by half a unit, `'\x1E'` is a gap of half a unit.
+  `"\x0E\x1Fzxcvbnm\b\x1F"` is a shift key and a backspace key of one and a half units, `"\x0E\x1F\x1Eyx"` a shift
+  key of one and a half units, a gap of half a unit and the keys `y` and `x`.
 - All keys of a layout have the same unit width. The widest row fills the rect, shorter rows are centered, which
   gives the half key offset of the middle row of a QWERTY keyboard.
 - The rows share the height of the rect.
@@ -116,8 +119,8 @@ typedef struct tag_layout_type {
 | `layout_numeric()` | `123` | `123` `456` `789` and backspace, `0`, enter |
 | `layout_decimal()` | `123` | digits, `-`, `.`, backspace and a wide enter |
 | `layout_hex()` | `hex` | `0` to `9`, `A` to `F`, backspace and enter |
-| `layout_qwerty()` | `abc` | English letters, shift, backspace, and the bottom row switch, ✕, ◀, space, ▶, `.`, enter |
-| `layout_qwertz()` | `abc` | German letters with `ü` `ö` `ä` `ß`, shift, backspace, and the same bottom row |
+| `layout_qwerty()` | `abc` | English letters, shift and backspace of 1.5 units, and the bottom row switch, ✕, ◀, space, ▶, `.`, enter |
+| `layout_qwertz()` | `abc` | German letters with `ü` `ö` `ä` `ß`, shift of 1.5 units and a gap of half a unit (`y` below `d`), backspace, and the same bottom row |
 | `layout_symbols()` | `123` | digits and punctuation, backspace, and the same bottom row |
 
 The numeric, decimal and hex pads have no cancel and cursor keys, an [editor](/vic/reference/widgets/editor/) cancels

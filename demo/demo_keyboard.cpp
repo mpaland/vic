@@ -189,24 +189,24 @@ void demo()
     { key(pad_rect, 3, 3, 0, 3, 4), tap },          // backspace
     { key(pad_rect, 3, 3, 1, 0, 4), tap },          // 2
     { key(pad_rect, 3, 3, 2, 3, 4), tap },          // enter
-    { key(kb_rect, 11, 10, 0, 2, 4), tap },         // shift
+    { key(kb_rect, 11, 11, 0, 2, 4), tap },         // shift
     { key(kb_rect, 11, 11, 4, 1, 4), tap },         // G
     { key(kb_rect, 11, 11, 3, 0, 4), tap },         // r
     { key(kb_rect, 11, 11, 10, 0, 4), tap },        // ü
     { key(kb_rect, 11, 11, 2, 0, 4), tap },         // e
     { key(kb_rect, 11, 11, 3, 3, 4), tap },         // cursor left
-    { key(kb_rect, 11, 10, 8, 2, 4), tap },         // ß, inserted before the e
+    { key(kb_rect, 11, 11, 9, 2, 4), tap },         // ß, inserted before the e
     { key(kb_rect, 11, 11, 7, 3, 4), tap },         // cursor right, to the end
     { key(kb_rect, 11, 11, 0, 3, 4), tap },         // switch to the symbols
     { key(kb_rect, 10, 10, 0, 2, 4), tap },         // !
     { key(kb_rect, 10, 10, 0, 3, 4), tap },         // switch back
     { key(kb_rect, 11, 11, 9, 3, 4), tap },         // enter
-    { key(kb_rect, 11, 10, 0, 2, 4), hold },        // caps lock
+    { key(kb_rect, 11, 11, 0, 2, 4), hold },        // caps lock
     { key(kb_rect, 11, 11, 1, 0, 4), tap },         // W
     { key(kb_rect, 11, 11, 1, 1, 4), tap },         // S
-    { key(kb_rect, 11, 10, 0, 2, 4), tap },         // shift off
+    { key(kb_rect, 11, 11, 0, 2, 4), tap },         // shift off
     { key(kb_rect, 11, 11, 2, 3, 4), tap },         // cancel: back to the accepted text
-    { key(kb_rect, 11, 10, 9, 2, 4), hold },        // clear
+    { key(kb_rect, 11, 11, 10, 2, 4), hold },       // clear
     { key(pad_rect, 3, 3, 0, 3, 4), hold },         // clear the PIN
   };
   const std::uint32_t steps = sizeof(script) / sizeof(script[0]);

@@ -2303,6 +2303,44 @@ TEST_CASE(widget_keyboard_wide_keys_and_switch)
 }
 
 
+TEST_CASE(widget_keyboard_half_units)
+{
+  // qwerty, 10 units of 10 pixel: shift and backspace are one and a half units wide, z is below s
+  head::memory<100, 40> h;
+  const kb_type::layout_type* layouts[] = { &kb_type::layout_qwerty(), &kb_type::layout_qwertz() };
+  kb_type kb(h, keyboard_config(layouts, 2U, { 0, 0, 100, 40 }));
+  kb.init();
+  tap({ 14, 25 });
+  CHECK_EQ(kb.get_key(), kb_type::KEY_SHIFT);
+  tap({ 14, 25 });
+  tap({ 16, 25 });
+  CHECK_EQ(kb.get_key(), 'z');
+  tap({ 84, 25 });
+  CHECK_EQ(kb.get_key(), 'm');
+  tap({ 86, 25 });
+  CHECK_EQ(kb.get_key(), kb_type::KEY_BACKSPACE);
+
+  // qwertz, 11 units of 10 pixel: shift from 0 to 15, a gap to 20, y below d (20 to 30)
+  head::memory<110, 40> h2;
+  const kb_type::layout_type* layouts2[] = { &kb_type::layout_qwertz() };
+  kb_type kb2(h2, keyboard_config(layouts2, 1U, { 0, 0, 110, 40 }));
+  kb.event_enable(false);
+  kb2.init();
+  tap({ 21, 15 });
+  CHECK_EQ(kb2.get_key(), 'd');
+  tap({ 1, 25 });
+  CHECK_EQ(kb2.get_key(), kb_type::KEY_SHIFT);
+  tap({ 14, 25 });
+  CHECK_EQ(kb2.get_key(), kb_type::KEY_SHIFT);
+  tap({ 17, 25 });                                           // the gap: no key
+  CHECK_EQ(kb2.get_key(), kb_type::KEY_SHIFT);
+  tap({ 21, 25 });
+  CHECK_EQ(kb2.get_key(), 'y');
+  tap({ 105, 25 });
+  CHECK_EQ(kb2.get_key(), kb_type::KEY_BACKSPACE);
+}
+
+
 TEST_CASE(widget_keyboard_shift)
 {
   // qwertz: 11 units of 10 pixel
@@ -2314,7 +2352,7 @@ TEST_CASE(widget_keyboard_shift)
   kb.init();
   const widget::editor::config_type ed_cfg = { &kb, &ti };
   widget::editor ed(t, ed_cfg);
-  const vertex_type key_shift = { 10, 25 }, key_q = { 5, 5 }, key_ue = { 105, 5 }, key_ss = { 89, 25 };
+  const vertex_type key_shift = { 10, 25 }, key_q = { 5, 5 }, key_ue = { 105, 5 }, key_ss = { 95, 25 };
 
   tap(key_ue);
   CHECK_EQ(kb.get_key(), 0xFCU);                              // ü
