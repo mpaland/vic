@@ -38,7 +38,8 @@ prog.set_pos(50);                         // delta draw: only the changed part o
 - Every widget (except `bitmap`) has a public `redraw()` which draws it completely. `init()` calls it.
 - A widget draws within a `present_lock()` of its drawing context, so the head is presented once per change.
 - Setters draw as little as possible: `progress`, `arc`, `spinner`, `vumeter`, `battery`, the fill of `bargauge`,
-  the typing of `textinput` and a new text of the same version in `qrcode` are delta drawn, `keyboard` draws only the pressed key or the keys changed by shift,
+  the typing and the cursor of `editfield` and a new text of the same version in `qrcode` are delta drawn, `keyboard` draws only the pressed key or the keys changed by shift,
+  `list` and `menu` draw only the changed rows,
   `label`, `checkbox`, `led`, `toggle`, `slider`, `spinbox`, `compass` and `svg` redraw only on a changed value.
 - Colors with `color::none` (for example `color_bg` or `color_border`) mean "don't draw this part", the background
   below is left untouched.
@@ -141,7 +142,10 @@ Widgets react to these events by themselves:
 | `checkbox`, `toggle` | `event_tap` toggles the state |
 | `slider` | `event_down` and `event_tap` set the value to the event position |
 | `spinbox` | `event_tap` on the minus / plus cell changes the value by `step`, `event_long_tap` by `10 * step` |
-| `keyboard` | `event_down` / `event_up` press and release the key, `event_tap` enters it into the target `textinput`, `event_long_tap` on backspace clears it |
+| `keyboard` | `event_down` / `event_up` press and release the key, `event_tap` / `event_long_tap` enter it |
+| `editor` | Gets the keys of its keyboard: inserts and erases at the cursor of its `editfield`, enter accepts, cancel / long enter restores the text; a tap on the field places the cursor |
+| `list` | `event_down` selects the row under the finger (dragging scrolls), `event_tap` / `event_long_tap` select it |
+| `menu` | A tap acts on the item like ENTER, a long tap cancels / goes back, in value edit mode taps on the row halves step the value |
 | all others | no own reaction, the event handler is still called (a LED can act as a button) |
 
 The [input example](/vic/examples/input/) operates a complete settings page with a simulated touch.
@@ -162,6 +166,8 @@ static base* focus(event_type ev);
 - All other events (`event_down`, `event_up`, `event_tap`, `event_long_tap`) go to the focused widget as ENTER.
 - The event handler is called for every event the widget took, with the vertex `{ -1, -1 }`.
 - Returns the focused widget, `nullptr` if nothing has the focus. `has_focus()` tells if a widget has it.
+- A focused widget which gets disabled (e.g. a menu covered by an editor page) takes no ENTER, NEXT / PREV move the
+  focus on without redrawing it.
 
 ```cpp
 // button driver: NEXT and ENTER
@@ -180,7 +186,9 @@ if (enter_released) {
 | `toggle` | Track border in `color_knob` | Pass the focus on | Toggles, the focus stays |
 | `slider` | Frame in `color_knob` | Value up / down by 5 % of the range, NEXT wraps from the upper to the lower end | Accepts: the handler gets `event_tap`, the focus moves on |
 | `spinbox` | Frame in `color_text` around the value | Value up / down by `step`, NEXT wraps from the upper to the lower end | Accepts: the handler gets the tap, the focus moves on |
-| `keyboard` | The focused key is drawn pressed | Next / previous key, past the last / first key the focus moves on | Enters the focused key, the focus stays |
+| `keyboard` | The focused key is drawn pressed | Next / previous key, past the last / first key the focus moves on | Enters the focused key, the focus stays, enter and cancel move it on |
+| `list` | Frame in `color_text` | Next / previous row, past the last / first row the focus moves on (alone it wraps) | Reported to the handler, the focus stays |
+| `menu` | Its list | Next / previous item, in value edit mode the value up / down (wraps) | Opens, toggles, edits or accepts the item; long ENTER cancels / goes back |
 | all others | Not focusable | | |
 
 With NEXT wrapping around, two buttons reach every value of a slider or spinbox. A focus change redraws the two
@@ -189,8 +197,13 @@ shows on monochrome displays.
 
 ![Focus demo](/vic/media/demo_focus.png)
 
-`demo/demo_focus.cpp` operates a 128 x 64 monochrome display (a 1 bit `framebuffer`) with a PIN field, a numeric
-keypad, a checkbox, a slider and an OK button with two simulated buttons.
+`demo/demo_focus.cpp` operates a 128 x 64 monochrome display (a 1 bit `framebuffer`) with a rotary knob: a
+[menu](/vic/reference/widgets/menu/) with a submenu with OK / Cancel, values and editor pages for a name (QWERTY
+keyboard) and a PIN (numeric pad with OK / Cancel buttons). On Windows the mouse wheel turns the knob and a click
+presses it (a long click is a long press). Without knob input the demo plays a script.
+
+A rotary knob maps to the focus like this: turn right / left = `event_next` / `event_prev`, press = `event_down`, then
+on release `event_up` and `event_tap`, or `event_long_tap` after a long press.
 
 ## Widget list
 
@@ -203,12 +216,16 @@ keypad, a checkbox, a slider and an OK button with two simulated buttons.
 | [`button`](/vic/reference/widgets/button/) | `widget/button.h` | Push button with a caption |
 | [`checkbox`](/vic/reference/widgets/checkbox/) | `widget/checkbox.h` | Box with a check mark and a caption |
 | [`compass`](/vic/reference/widgets/compass/) | `widget/compass.h` | Heading up compass rose |
+| [`editfield`](/vic/reference/widgets/editfield/) | `widget/editfield.h` | Single line edit field: a text and a cursor, with a mask |
+| [`editor`](/vic/reference/widgets/editor/) | `widget/editor.h` | Glues a keyboard to an edit field: enter accepts, cancel restores the text |
 | [`gauge`](/vic/reference/widgets/gauge/) | `widget/gauge.h` | Round gauge with bands, ticks and a sprite needle |
 | [`groupbox`](/vic/reference/widgets/groupbox/) | `widget/groupbox.h` | Frame with a title cut into the top border |
 | [`imagebutton`](/vic/reference/widgets/imagebutton/) | `widget/imagebutton.h` | XPM icon with a caption, a soft key |
-| [`keyboard`](/vic/reference/widgets/keyboard/) | `widget/keyboard.h` | On-screen keyboard with backspace, enter, shift and switchable layouts |
+| [`keyboard`](/vic/reference/widgets/keyboard/) | `widget/keyboard.h` | On-screen keyboard with backspace, enter, cancel, cursor keys, shift and switchable layouts |
 | [`label`](/vic/reference/widgets/label/) | `widget/label.h` | Text or numeric readout in a fixed cell |
 | [`led`](/vic/reference/widgets/led/) | `widget/led.h` | Round or square indicator |
+| [`list`](/vic/reference/widgets/list/) | `widget/list.h` | Scrollable list of rows with a selection, marks, values and a scrollbar |
+| [`menu`](/vic/reference/widgets/menu/) | `widget/menu.h` | Menu tree in flash with submenus, check / radio / value items and OK / Cancel pages |
 | [`progress`](/vic/reference/widgets/progress/) | `widget/progress.h` | Progress bar in four orientations |
 | [`qrcode`](/vic/reference/widgets/qrcode/) | `widget/qrcode.h` | QR code of a text, versions 1 to 40, all ECC levels, own encoder |
 | [`slider`](/vic/reference/widgets/slider/) | `widget/slider.h` | Track with a knob |
@@ -217,5 +234,4 @@ keypad, a checkbox, a slider and an OK button with two simulated buttons.
 | [`svg`](/vic/reference/widgets/svg/) | `widget/svg.h` | SVG icons out of the flash, tinted or in their own colors |
 | [`toggle`](/vic/reference/widgets/switch/) | `widget/switch.h` | On / off switch with a sliding knob |
 | [`textbox`](/vic/reference/widgets/textbox/) | `widget/textbox.h` | Multi line text with word wrap and scrolling |
-| [`textinput`](/vic/reference/widgets/textinput/) | `widget/textinput.h` | Single line edit field with cursor and mask |
 | [`vumeter`](/vic/reference/widgets/vumeter/) | `widget/vumeter.h` | Segmented level meter with color zones or a gradient |

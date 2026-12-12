@@ -337,17 +337,23 @@ overlap) and then calls the handler set with `set_event_handler()`. The input wi
 `widget::button` and `widget::imagebutton` (icon and caption, soft keys with an active state) show a pressed
 look between down and up, `widget::checkbox` and `widget::toggle` (a switch) toggle on a tap, `widget::slider`
 takes its value from the tap position and `widget::spinbox` steps its value with its minus and plus cells
-(a long tap is ten steps). Text entry: `widget::textinput` is a single line edit field (with a mask for PINs) and
-`widget::keyboard` an on-screen keyboard with backspace, enter, shift and numeric, decimal, hex, QWERTY, QWERTZ and
-symbol layouts which types into it. `demo/demo_input.cpp` is a settings page operated by a simulated touch.
+(a long tap is ten steps). Text entry: `widget::editfield` is a single line edit field (a text and a cursor, with a
+mask for PINs), `widget::keyboard` an on-screen keyboard with backspace, enter, cancel, cursor keys, shift and numeric,
+decimal, hex, QWERTY, QWERTZ and symbol layouts, and `widget::editor` glues them together: the keys edit the text at
+the cursor, enter accepts, cancel or a long enter restores the text. Menus: `widget::list` is a scrollable list with
+a selection, check / radio marks, values and a scrollbar, `widget::menu` puts a menu tree on it which is completely
+`static const` (submenus, check, radio and value items, OK / Cancel pages which restore their values on cancel).
+`demo/demo_input.cpp` is a settings page operated by a simulated touch.
 Displays without a touch are operated by buttons: `widget::base::focus(widget::event_next)` moves the focus from
 widget to widget and inside a widget (the keys of the keyboard, the value of a slider or spinbox), ENTER events go to
-the focused widget. `demo/demo_focus.cpp` operates a 128 x 64 monochrome display with two buttons, NEXT and ENTER.
+the focused widget. Keyboard, editor, list and menu work with NEXT and ENTER alone, or with a rotary knob (turn =
+NEXT / PREV, press = ENTER, long press = cancel / back). `demo/demo_focus.cpp` operates a menu on a 128 x 64
+monochrome display with a rotary knob, on Windows the mouse wheel and button.
 There are no styles and no theme engine, full featured GUIs belong to a library on top of VIC.
 
 `demo/demo_widget.cpp` shows every widget with its specific features (orientations, border, bitmap formats,
 alignment, color escapes, bands, ticks, fill mode, dual markers, anti aliasing, the input widgets operated by
-a simulated touch, the level meters and the batteries, SVG icons, a weather station with multicolor icons, QR codes, the on-screen keyboard) on eight pages, 80 s recording:
+a simulated touch, the level meters and the batteries, SVG icons, a weather station with multicolor icons, QR codes, the on-screen keyboard, a menu and a list) on nine pages, 90 s recording:
 
 ![](doc/demo_widget.gif)
 
@@ -657,8 +663,11 @@ Every widget takes the head and a `config_type` struct, `init()` draws it.
 | `toggle` (switch) | `set_state()`, `toggle_state()`, toggles on tap |
 | `slider` | `set_value()`, `set_range()`, value follows the tap / down position |
 | `spinbox` | `set_value()`, `set_range()`, `set_step()`, tap / long tap on the minus and plus cells |
-| `textinput` | `key()`, `backspace()`, `set_text()`, `get_text()`, `clear()`, `set_cursor()` |
-| `keyboard` | `set_target()`, `get_key()`, `set_layout()`, `set_shift()`, `layout_numeric()` / `_decimal()` / `_hex()` / `_qwerty()` / `_qwertz()` / `_symbols()` |
+| `editfield` | `insert()`, `erase()`, `set_text()`, `get_text()`, `clear()`, `set_cursor()`, `cursor_at()`, `show_cursor()` |
+| `keyboard` | `get_key()`, `set_layout()`, `set_shift()`, `layout_numeric()` / `_decimal()` / `_hex()` / `_qwerty()` / `_qwertz()` / `_symbols()` |
+| `editor` | `set_field()`, `accept()`, `cancel()`, `get_key()`, handler: `event_tap` accepted, `event_long_tap` cancelled |
+| `list` | `set_source()`, `set_rows()`, `set_selected()`, `refresh()`, `set_edit()`, `row_at()` |
+| `menu` | `set_root()`, `get_node()`, `get_item()`, `back()`, `refresh()`, `event_enable()` |
 
 Input routing:
 ```cpp
