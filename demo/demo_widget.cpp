@@ -1350,7 +1350,7 @@ void page8(std::uint32_t frames)
   // K E Y B O A R D  -  QWERTY and the symbols, the switch key cycles through them
   const vic::rect_type kb_rect = { 8, 118, 312, 194 };
   const kb_type::layout_type* layouts[] = { &kb_type::layout_qwerty(), &kb_type::layout_symbols() };
-  const kb_type::config_type kb_cfg = { kb_rect, 3U, 3U, &font_12, layouts, 2U, COL_TEXT, vic::color::gray04, vic::color::gray02,
+  const kb_type::config_type kb_cfg = { kb_rect, 3U, 3U, &font_12, layouts, 2U, COL_TEXT, COL_TEXT, vic::color::gray04, vic::color::gray02,
                                         vic::color::argb(0x20U, 0x50U, 0xA0U), COL_BG, vic::color::none };
   kb_type kb(head(), kb_cfg);
   kb.set_target(&field);

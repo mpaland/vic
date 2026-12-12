@@ -32,6 +32,7 @@
 #include "font/Orbitron_24_aa4.h"
 #include <string.h>
 #include "head/memory.h"
+#include "head/framebuffer.h"
 
 using namespace vic;
 
@@ -2106,7 +2107,7 @@ typedef widget::keyboard kb_type;
 kb_type::config_type keyboard_config(const kb_type::layout_type* const* layouts, std::uint8_t count, rect_type rect)
 {
   const kb_type::config_type cfg = { rect, 0U, 0U, &test_font, layouts, count,
-                                     color::white, color::gray, color::darkgray, color::red, color::black, color::none };
+                                     color::white, color::white, color::gray, color::darkgray, color::red, color::black, color::none };
   return cfg;
 }
 
@@ -2755,3 +2756,84 @@ TEST_CASE(widget_focus_value)
   CHECK_EQ(count_in(h, { 0, 12, 40, 13 }, color::white), 0U);
 }
 
+
+TEST_CASE(widget_keyboard_focus)
+{
+  // numeric pad, 3 x 4 keys of 10 x 10 pixel, between a text field and a button
+  head::memory<96, 30> t;
+  widget::textinput ti(t, textinput_config(&test_font, 0U, 0U));
+  head::memory<30, 40> h;
+  const kb_type::layout_type* layouts[] = { &kb_type::layout_numeric() };
+  kb_type kb(h, keyboard_config(layouts, 1U, { 0, 0, 30, 40 }));
+  const widget::button::config_type bt_cfg = { { 0, 0, 20, 10 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none };
+  head::memory<20, 10> hb;
+  widget::button bt(hb, bt_cfg);
+  ti.init(); kb.init(); bt.init();
+  kb.set_target(&ti);
+
+  // the textinput is not focusable, the keyboard takes the focus at its first key, drawn like pressed
+  CHECK(widget::base::focus(widget::event_next) == &kb);
+  CHECK(count_in(h, { 0, 0, 10, 10 }, color::red) > 50U);
+  CHECK_EQ(count_in(h, { 10, 0, 30, 40 }, color::red), 0U);
+  widget::base::focus(widget::event_tap);                       // '1'
+  widget::base::focus(widget::event_next);
+  CHECK_EQ(count_in(h, { 0, 0, 10, 10 }, color::red), 0U);      // only the focused key is highlighted
+  CHECK(count_in(h, { 10, 0, 20, 10 }, color::red) > 50U);
+  widget::base::focus(widget::event_down);                      // '2' with a full ENTER
+  widget::base::focus(widget::event_up);
+  widget::base::focus(widget::event_tap);
+  CHECK(strcmp(ti.get_text(), "12") == 0);
+  CHECK(count_in(h, { 10, 0, 20, 10 }, color::red) > 50U);      // still focused after the release
+  for (int i = 0; i < 8; ++i) {                                 // over the row ends to backspace
+    widget::base::focus(widget::event_next);
+  }
+  widget::base::focus(widget::event_tap);
+  CHECK(strcmp(ti.get_text(), "1") == 0);
+  CHECK_EQ(kb.get_key(), kb_type::KEY_BACKSPACE);
+  widget::base::focus(widget::event_next);
+  widget::base::focus(widget::event_next);
+  widget::base::focus(widget::event_tap);
+  CHECK_EQ(kb.get_key(), kb_type::KEY_ENTER);
+  CHECK(kb.has_focus());
+
+  // past the last key the focus moves on, PREV comes back at the last key
+  CHECK(widget::base::focus(widget::event_next) == &bt);
+  CHECK_EQ(vic_test::count_pixels(h, color::red), 0U);
+  CHECK(widget::base::focus(widget::event_prev) == &kb);
+  CHECK(count_in(h, { 20, 30, 30, 40 }, color::red) > 50U);
+  widget::base::focus(widget::event_prev);                      // '0'
+  widget::base::focus(widget::event_tap);
+  CHECK(strcmp(ti.get_text(), "10") == 0);
+}
+
+
+TEST_CASE(widget_keyboard_mono)
+{
+  // a 1 bit display: every key must show its caption or symbol in normal, focused and pressed state
+  head::memory<30, 40> m;
+  head::framebuffer<30, 40, 1, color::format_L1> fb(m);
+  fb.init();
+  const kb_type::layout_type* layouts[] = { &kb_type::layout_numeric() };
+  const kb_type::config_type cfg = { { 0, 0, 30, 40 }, 0U, 0U, &test_font, layouts, 1U,
+                                     color::white, color::black, color::black, color::black, color::white, color::black, color::white };
+  kb_type kb(fb, cfg);
+  kb.init();
+  for (std::int16_t r = 0; r < 4; ++r) {
+    for (std::int16_t c = 0; c < 3; ++c) {
+      const rect_type in = { static_cast<std::int16_t>(c * 10 + 1), static_cast<std::int16_t>(r * 10 + 1),
+                             static_cast<std::int16_t>(c * 10 + 9), static_cast<std::int16_t>(r * 10 + 9) };   // inside the border
+      CHECK(count_in(m, in, color::white) > 0U);     // caption
+      CHECK(count_in(m, in, color::black) > 0U);     // key
+      widget::base::focus(widget::event_next);       // focus this key: inverted
+      CHECK(count_in(m, in, color::white) > 0U);
+      CHECK(count_in(m, in, color::black) > 0U);
+      CHECK(count_in(m, in, color::white) > count_in(m, in, color::black));
+    }
+  }
+  // pressed by touch
+  widget::base::event({ 15, 15 }, widget::event_down);
+  const rect_type in5 = { 11, 11, 19, 19 };
+  CHECK(count_in(m, in5, color::black) > 0U);
+  CHECK(count_in(m, in5, color::white) > count_in(m, in5, color::black));
+  widget::base::event({ 15, 15 }, widget::event_up);
+}

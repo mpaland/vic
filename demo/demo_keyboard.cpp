@@ -147,8 +147,8 @@ void demo()
   const vic::rect_type kb_rect  = { 112, 96, 314, 194 };
   const kb_type::layout_type* pad_layouts[] = { &kb_type::layout_numeric() };
   const kb_type::layout_type* kb_layouts[]  = { &kb_type::layout_qwertz(), &kb_type::layout_symbols() };
-  const kb_type::config_type pad_cfg = { pad_rect, 4U, 4U, &font_16, pad_layouts, 1U, COL_TEXT, COL_KEY, COL_SPECIAL, COL_PRESSED, COL_BG, vic::color::none };
-  const kb_type::config_type kb_cfg  = { kb_rect,  3U, 3U, &font_12, kb_layouts,  2U, COL_TEXT, COL_KEY, COL_SPECIAL, COL_PRESSED, COL_BG, vic::color::none };
+  const kb_type::config_type pad_cfg = { pad_rect, 4U, 4U, &font_16, pad_layouts, 1U, COL_TEXT, COL_TEXT, COL_KEY, COL_SPECIAL, COL_PRESSED, COL_BG, vic::color::none };
+  const kb_type::config_type kb_cfg  = { kb_rect,  3U, 3U, &font_12, kb_layouts,  2U, COL_TEXT, COL_TEXT, COL_KEY, COL_SPECIAL, COL_PRESSED, COL_BG, vic::color::none };
   kb_type pad(head(), pad_cfg);
   kb_type kb(head(), kb_cfg);
   pad.set_target(&pin);

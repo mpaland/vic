@@ -28,8 +28,8 @@
 // Usage:
 // const vic::widget::keyboard::layout_type* _layouts[] = { &vic::widget::keyboard::layout_qwertz(), &vic::widget::keyboard::layout_symbols() };
 // vic::widget::keyboard::config_type _cfg = { { 0, 120, 320, 240 }, 3U, 2U, &_font, _layouts, 2U,
-//                                             vic::color::white, vic::color::gray04, vic::color::gray02, vic::color::gray08,
-//                                             vic::color::black, vic::color::none };
+//                                             vic::color::white, vic::color::white, vic::color::gray04, vic::color::gray02,
+//                                             vic::color::gray08, vic::color::black, vic::color::none };
 // vic::widget::keyboard kb(_head, _cfg);
 // kb.init();
 // kb.set_target(&ti);                         // the keys go to the textinput ti
@@ -51,6 +51,10 @@
 // - the layout switch key shows the name of the next layout of config.layouts and switches to it
 // - get_key() returns the last entered key, e.g. for enter (KEY_ENTER) in the event handler
 // - press, release and shift draw only the affected keys, a layout switch redraws the keyboard
+// - focus (see base::focus()): the focused key is drawn like a pressed key, NEXT / PREV move to the next /
+//   previous key, past the last / first key the focus passes on, ENTER enters the focused key
+// - monochrome displays: keys black, border and text white, pressed key white with color_text_pressed black,
+//   and a font without anti aliasing (LCD_6x8, LCD_6x10), anti aliased edges switch on and make the glyphs bold
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -93,6 +97,7 @@ public:
     const layout_type* const*   layouts;            // layouts, the switch key cycles through them, must stay valid
     std::uint8_t                layout_count;       // number of layouts
     color::value_type           color_text;         // caption and symbol color
+    color::value_type           color_text_pressed; // caption and symbol color of a pressed or focused key
     color::value_type           color_key;          // char key color
     color::value_type           color_key_special;  // special key color (backspace, enter, shift, switch)
     color::value_type           color_key_pressed;  // key color while pressed
@@ -111,6 +116,8 @@ private:
   std::uint8_t  shift_;       // 0: off, 1: one-shot shift, 2: caps lock
   std::uint8_t  pressed_row_; // row of the pressed key, NONE for none
   std::uint8_t  pressed_idx_; // index of the pressed key in its row
+  std::uint8_t  focus_row_;   // row of the focused key, valid while has_focus()
+  std::uint8_t  focus_idx_;   // index of the focused key in its row
   std::uint16_t key_;         // last entered key
 
 
@@ -130,6 +137,8 @@ public:
     , shift_(0U)
     , pressed_row_(NONE)
     , pressed_idx_(0U)
+    , focus_row_(0U)
+    , focus_idx_(0U)
     , key_(KEY_NONE)
   { }
 
@@ -173,6 +182,9 @@ public:
       layout_      = index;
       shift_       = 0U;
       pressed_row_ = NONE;
+      if ((focus_row_ >= layout().row_count) || (key_code(focus_row_, focus_idx_) == 0U)) {
+        focus_row_ = focus_idx_ = 0U;   // the focused key doesn't exist in this layout
+      }
       redraw();
     }
   }
@@ -265,6 +277,47 @@ protected:
       return;
     }
     enter(key_code(row, idx), ev == event_long_tap);
+  }
+
+
+  /**
+   * Focus: NEXT / PREV move to the next / previous key, past the last / first key the focus passes on,
+   * ENTER acts like a tap on the focused key
+   */
+  virtual bool on_focus(event_type ev) final
+  {
+    const std::uint8_t rows = layout().row_count;
+    if (!has_focus()) {
+      // take the focus at the first key, coming backwards at the last key
+      focus_row_ = static_cast<std::uint8_t>(((ev == event_prev) && (rows > 0U)) ? rows - 1U : 0U);
+      focus_idx_ = (ev == event_prev) ? last_key(focus_row_) : 0U;
+      return rows > 0U;
+    }
+    if ((ev == event_next) || (ev == event_prev)) {
+      std::uint8_t row = focus_row_, idx = focus_idx_;
+      if (ev == event_next) {
+        if (key_code(row, static_cast<std::uint8_t>(idx + 1U)) != 0U) { ++idx; }
+        else if (row + 1U < rows)                                       { ++row; idx = 0U; }
+        else                                                            { return false; }
+      }
+      else {
+        if (idx > 0U)      { --idx; }
+        else if (row > 0U) { --row; idx = last_key(row); }
+        else               { return false; }
+      }
+      const std::uint8_t r0 = focus_row_, i0 = focus_idx_;
+      focus_row_ = row;
+      focus_idx_ = idx;
+      dc_.present_lock();
+      draw_key(r0, i0);
+      draw_key(row, idx);
+      dc_.present_lock(false);
+      return true;
+    }
+    rect_type c;
+    key_at(focus_row_, focus_idx_, c);
+    on_event({ static_cast<std::int16_t>(c.left + c.width() / 2), static_cast<std::int16_t>(c.top + c.height() / 2) }, ev);
+    return true;
   }
 
 
@@ -369,6 +422,17 @@ private:
   }
 
 
+  // index of the last key of a row
+  std::uint8_t last_key(std::uint8_t row) const
+  {
+    std::uint8_t idx = 0U;
+    while (key_code(row, static_cast<std::uint8_t>(idx + 1U)) != 0U) {
+      ++idx;
+    }
+    return idx;
+  }
+
+
   // find the key at the vertex, returns false if there is none (beside a shorter row)
   bool find(vertex_type vertex, std::uint8_t& row, std::uint8_t& idx) const
   {
@@ -446,7 +510,8 @@ private:
     const std::int16_t  g    = config_.gap;
     const rect_type     k    = { static_cast<std::int16_t>(c.left + g / 2), static_cast<std::int16_t>(c.top + g / 2),
                                  static_cast<std::int16_t>(c.right - (g - g / 2)), static_cast<std::int16_t>(c.bottom - (g - g / 2)) };
-    const bool pressed = (row == pressed_row_) && (idx == pressed_idx_);
+    const bool pressed = ((row == pressed_row_) && (idx == pressed_idx_)) || (has_focus() && (row == focus_row_) && (idx == focus_idx_));
+    const color::value_type text = pressed ? config_.color_text_pressed : config_.color_text;
 
     dc_.present_lock();
     dc_.set_color(pressed ? config_.color_key_pressed : (code < 0x20U ? config_.color_key_special : config_.color_key));
@@ -468,11 +533,11 @@ private:
       buf[util::utf8_encode(shift_ != 0U ? upper(code) : code, buf)] = 0U;
     }
     else {
-      draw_symbol(k, code);
+      draw_symbol(k, code, text);
     }
     if ((caption[0] != 0U) && !!config_.font) {
       tc_.set_font(*config_.font);
-      tc_.set_color(config_.color_text);
+      tc_.set_color(text);
       rect_type ext;
       tc_.get_extend(ext, caption);
       tc_.out({ static_cast<std::int16_t>(k.left + (k.width()  - ext.width())  / 2),
@@ -483,7 +548,7 @@ private:
 
 
   // draw the symbol of a special key with primitives, so no glyphs are needed
-  void draw_symbol(const rect_type& k, std::uint16_t code)
+  void draw_symbol(const rect_type& k, std::uint16_t code, color::value_type color)
   {
     const std::int16_t s  = static_cast<std::int16_t>((k.width() < k.height() ? k.width() : k.height()) / 2);   // symbol size
     const std::int16_t a  = static_cast<std::int16_t>(s / 3 > 1 ? s / 3 : 1);                                     // arrow head size
@@ -494,7 +559,7 @@ private:
     const std::int16_t x1 = static_cast<std::int16_t>(x0 + s);
     const std::int16_t y0 = static_cast<std::int16_t>(cy - s / 2);
     const std::int16_t y1 = static_cast<std::int16_t>(y0 + s);
-    dc_.set_color(config_.color_text);
+    dc_.set_color(color);
     switch (code) {
       case KEY_BACKSPACE :
       case KEY_ENTER : {
