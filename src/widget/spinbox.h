@@ -37,6 +37,8 @@
 //   event_tap on them changes the value by step, event_long_tap by 10 * step, then the event
 //   handler is called
 // - the value is shown with 'decimals' decimal places, e.g. 275 with decimals 1 is "27.5"
+// - focus (see base::focus()): a frame in color_text around the value, NEXT / PREV step the value by step (NEXT wraps from the
+//   upper to the lower end), ENTER accepts the value and passes the focus on
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -180,6 +182,10 @@ public:
     dc_.box({ static_cast<std::int16_t>(cxp - len / 2), static_cast<std::int16_t>(cy - 1), static_cast<std::int16_t>(cxp + len / 2 + 1), static_cast<std::int16_t>(cy + 1) });
     dc_.box({ static_cast<std::int16_t>(cxp - 1), static_cast<std::int16_t>(cy - len / 2), static_cast<std::int16_t>(cxp + 1), static_cast<std::int16_t>(cy + len / 2 + 1) });
     render_value();
+    if (has_focus()) {
+      dc_.set_color(config_.color_text);                // focus frame around the value cell, the value stays inside it
+      dc_.rectangle({ static_cast<std::int16_t>(r.left + w + 1), r.top, static_cast<std::int16_t>(r.right - w - 1), r.bottom });
+    }
     dc_.present_lock(false);
   }
 
@@ -217,6 +223,31 @@ protected:
   }
 
 
+  /**
+   * Focus: NEXT steps up (from the upper end to the lower end), PREV steps down, ENTER accepts the value
+   * and passes the focus on
+   */
+  virtual bool on_focus(event_type ev) final
+  {
+    if (!has_focus()) {
+      return true;                                      // take the focus
+    }
+    if ((ev == event_tap) || (ev == event_long_tap)) {
+      return false;                                     // ENTER: value accepted, the focus moves on
+    }
+    const std::int32_t step = config_.step;
+    std::int32_t value = value_;
+    if (ev == event_next) {
+      value = (value_ >= config_.range_upper) ? config_.range_lower : value + step;
+    }
+    else if (ev == event_prev) {
+      value -= step;
+    }
+    set_value(static_cast<std::int16_t>(value < config_.range_lower ? config_.range_lower : (value > config_.range_upper ? config_.range_upper : value)));
+    return true;
+  }
+
+
 private:
 
   inline std::int16_t clamp(std::int16_t value) const
@@ -230,7 +261,9 @@ private:
   {
     const rect_type    r = config_.rect;
     const std::int16_t w = r.height();
-    const rect_type    cell = { static_cast<std::int16_t>(r.left + w + 1), r.top, static_cast<std::int16_t>(r.right - w - 1), r.bottom };
+    const std::int16_t f = has_focus() ? 1 : 0;        // inside the focus frame
+    const rect_type    cell = { static_cast<std::int16_t>(r.left + w + 1 + f), static_cast<std::int16_t>(r.top + f),
+                                static_cast<std::int16_t>(r.right - w - 1 - f), static_cast<std::int16_t>(r.bottom - f) };
 
     dc_.present_lock();
     dc_.set_color(config_.color_bg);

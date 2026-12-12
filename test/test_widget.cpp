@@ -2629,3 +2629,129 @@ TEST_CASE(widget_qrcode_delta_equals_redraw)
     CHECK_SAME_BUFFER(a, b);
   }
 }
+
+
+namespace {
+
+// count the pixels of a color in a rect of a memory head
+template<typename Head>
+std::size_t count_in(const Head& h, rect_type r, color::value_type c)
+{
+  std::size_t n = 0U;
+  for (std::int16_t y = r.top; y < r.bottom; ++y) {
+    for (std::int16_t x = r.left; x < r.right; ++x) {
+      n += (h.pixel({ x, y }) == c) ? 1U : 0U;
+    }
+  }
+  return n;
+}
+
+} // namespace
+
+
+TEST_CASE(widget_focus)
+{
+  head::memory<64, 24> h;
+  const widget::button::config_type b1_cfg = { { 0, 0, 20, 10 },  0U, &test_font, nullptr, color::white, color::gray, color::red, color::none };
+  const widget::button::config_type b2_cfg = { { 30, 0, 50, 10 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none };
+  const widget::label::config_type  lb_cfg = { { 0, 12 }, 20U, 10U, &test_font, widget::label::align_left, color::white, color::black, color::none };
+  const widget::checkbox::config_type cb_cfg = { { 30, 12 }, 8U, &test_font, nullptr, color::white, color::green, color::gray, color::none };
+  widget::button   b1(h, b1_cfg);
+  widget::label    lb(h, lb_cfg);       // not focusable
+  widget::checkbox cb(h, cb_cfg);
+  widget::button   b2(h, b2_cfg);
+  b1.init(); lb.init(); cb.init(); b2.init();
+  event_count_type cnt = { 0, 0, 0, 0 };
+  cb.set_event_handler(count_event, &cnt);
+
+  // no focus yet: ENTER goes nowhere, NEXT focuses the first focusable widget
+  CHECK(widget::base::focus(widget::event_tap) == nullptr);
+  CHECK(widget::base::focus(widget::event_next) == &b1);
+  CHECK(b1.has_focus());
+  CHECK_EQ(count_in(h, { 0, 0, 20, 10 }, color::white), 2U * 16U + 2U * 4U);    // focus ring in color_text
+  CHECK(widget::base::focus(widget::event_next) == &cb);                         // the label is skipped
+  CHECK(!b1.has_focus());
+  CHECK_EQ(count_in(h, { 0, 0, 20, 10 }, color::white), 0U);                     // ring removed
+  CHECK_EQ(count_in(h, { 30, 12, 38, 20 }, color::white), 12U);
+  CHECK(widget::base::focus(widget::event_next) == &b2);
+  CHECK(widget::base::focus(widget::event_next) == &b1);                         // wraps
+  CHECK(widget::base::focus(widget::event_prev) == &b2);
+  CHECK(widget::base::focus(widget::event_prev) == &cb);
+
+  // ENTER toggles the checkbox and reaches its handler, the focus stays
+  CHECK(widget::base::focus(widget::event_tap) == &cb);
+  CHECK(cb.is_checked());
+  CHECK_EQ(cnt.tap, 1);
+  CHECK(cb.has_focus());
+
+  // ENTER down / up on a button shows the pressed look
+  widget::base::focus(widget::event_next);
+  CHECK(b2.has_focus());
+  widget::base::focus(widget::event_down);
+  CHECK(b2.is_pressed());
+  widget::base::focus(widget::event_up);
+  CHECK(!b2.is_pressed());
+
+  // a disabled widget is skipped
+  cb.event_enable(false);
+  CHECK(widget::base::focus(widget::event_prev) == &b1);
+  cb.event_enable(true);
+
+  // a destroyed widget drops the focus
+  {
+    widget::button b3(h, b1_cfg);                               // last in the chain
+    widget::base::focus(widget::event_prev);
+    CHECK(b3.has_focus());
+  }
+  CHECK(widget::base::focus(widget::event_tap) == nullptr);
+  CHECK(widget::base::focus(widget::event_next) == &b1);
+}
+
+
+TEST_CASE(widget_focus_value)
+{
+  head::memory<64, 40> h;
+  const widget::slider::config_type  sl_cfg = { { 0, 0 }, 60U, 10U, widget::slider::horizontal, 0, 100, 2U, 3U,
+                                                color::gray, color::none, color::white, color::black };
+  const widget::spinbox::config_type sb_cfg = { { 0, 12, 40, 22 }, 0U, &test_font, 0, 100, 10, 0, color::white, color::black, color::gray, color::none };
+  const widget::button::config_type  bt_cfg = { { 0, 24, 20, 34 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none };
+  widget::slider  sl(h, sl_cfg);
+  widget::spinbox sb(h, sb_cfg);
+  widget::button  bt(h, bt_cfg);
+  sl.init(); sb.init(); bt.init();
+  event_count_type cnt = { 0, 0, 0, 0 };
+  sl.set_event_handler(count_event, &cnt);
+
+  // slider: NEXT / PREV step by 5 % of the range, NEXT wraps at the upper end
+  CHECK(widget::base::focus(widget::event_next) == &sl);
+  CHECK_EQ(sl.get_value(), 0);
+  widget::base::focus(widget::event_next);
+  CHECK_EQ(sl.get_value(), 5);
+  widget::base::focus(widget::event_prev);
+  widget::base::focus(widget::event_prev);
+  CHECK_EQ(sl.get_value(), 0);
+  sl.set_value(98);
+  widget::base::focus(widget::event_next);
+  CHECK_EQ(sl.get_value(), 100);
+  widget::base::focus(widget::event_next);
+  CHECK_EQ(sl.get_value(), 0);
+  CHECK_EQ(cnt.long_tap + cnt.tap, 0);
+
+  // ENTER (down, up, tap) accepts: the handler gets the tap, the focus moves on
+  CHECK(widget::base::focus(widget::event_down) == &sl);
+  CHECK(widget::base::focus(widget::event_up) == &sl);
+  CHECK(widget::base::focus(widget::event_tap) == &sb);
+  CHECK_EQ(cnt.tap, 1);
+
+  // spinbox: steps by step, focus frame in color_text around the value cell, a long ENTER moves on too
+  CHECK_EQ(count_in(h, { 0, 12, 40, 13 }, color::white), 18U);
+  widget::base::focus(widget::event_next);
+  widget::base::focus(widget::event_next);
+  CHECK_EQ(sb.get_value(), 20);
+  CHECK_EQ(count_in(h, { 0, 12, 40, 13 }, color::white), 18U);   // the value stays inside the frame
+  widget::base::focus(widget::event_prev);
+  CHECK_EQ(sb.get_value(), 10);
+  CHECK(widget::base::focus(widget::event_long_tap) == &bt);
+  CHECK_EQ(count_in(h, { 0, 12, 40, 13 }, color::white), 0U);
+}
+

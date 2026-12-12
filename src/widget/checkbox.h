@@ -35,6 +35,7 @@
 // Behavior:
 // - event_tap toggles the state, then the event handler is called
 // - the caption is vertically centered to the box, the hit area is box and caption
+// - focus (see base::focus()): a ring in color_text 2 pixel inside the box, ENTER toggles
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -172,6 +173,22 @@ protected:
   }
 
 
+  /**
+   * Focus: NEXT / PREV pass the focus on, ENTER acts like a tap
+   */
+  virtual bool on_focus(event_type ev) final
+  {
+    if (!has_focus()) {
+      return true;                                      // take the focus
+    }
+    if ((ev == event_next) || (ev == event_prev)) {
+      return false;                                     // pass it on
+    }
+    on_event({ -1, -1 }, ev);                           // ENTER
+    return true;
+  }
+
+
 private:
 
   // render the box with the check mark
@@ -185,6 +202,12 @@ private:
     if (config_.color_border != color::none) {
       dc_.set_color(config_.color_border);
       dc_.rectangle(box);
+    }
+    if (has_focus()) {
+      // focus ring inside the border, visible with and without a border and on monochrome displays
+      dc_.set_color(config_.color_text);
+      dc_.rectangle({ static_cast<std::int16_t>(box.left + 2), static_cast<std::int16_t>(box.top + 2),
+                      static_cast<std::int16_t>(box.right - 2), static_cast<std::int16_t>(box.bottom - 2) });
     }
     if (checked_) {
       // check mark: two strokes, two pixel thick

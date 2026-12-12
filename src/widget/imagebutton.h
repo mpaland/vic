@@ -36,6 +36,7 @@
 // - event_down shows the button pressed, event_up releases it, the tap is reported to the event handler
 // - set_active() switches the latched look (color_bg_active), e.g. for the selected page of a soft key bar
 // - without an icon it is a plain caption key, without a caption a plain icon, the icon is centered
+// - focus (see base::focus()): a ring in color_text 2 pixel inside the rect, ENTER acts like a tap
 //   horizontally, the caption below it (or centered without icon)
 //
 ///////////////////////////////////////////////////////////////////////////////
@@ -162,6 +163,12 @@ public:
       dc_.set_color(config_.color_border);
       dc_.rectangle(r, config_.radius);
     }
+    if (has_focus()) {
+      // focus ring inside the border, visible with and without a border and on monochrome displays
+      dc_.set_color(config_.color_text);
+      dc_.rectangle({ static_cast<std::int16_t>(r.left + 2), static_cast<std::int16_t>(r.top + 2),
+                      static_cast<std::int16_t>(r.right - 2), static_cast<std::int16_t>(r.bottom - 2) }, static_cast<std::uint16_t>(config_.radius > 2U ? config_.radius - 2U : 0U));
+    }
 
     // icon and caption are stacked and centered as a block
     std::int16_t icon_w = 0, icon_h = 0, text_w = 0, text_h = 0;
@@ -211,6 +218,22 @@ protected:
       pressed_ = false;
       redraw();
     }
+  }
+
+
+  /**
+   * Focus: NEXT / PREV pass the focus on, ENTER acts like a tap
+   */
+  virtual bool on_focus(event_type ev) final
+  {
+    if (!has_focus()) {
+      return true;                                      // take the focus
+    }
+    if ((ev == event_next) || (ev == event_prev)) {
+      return false;                                     // pass it on
+    }
+    on_event({ -1, -1 }, ev);                           // ENTER
+    return true;
   }
 
 

@@ -56,7 +56,9 @@ typedef enum tag_event_type {
   event_down = 0,   // button / finger down
   event_up,         // button / finger up
   event_tap,        // short tap (down and up)
-  event_long_tap    // long tap
+  event_long_tap,   // long tap
+  event_next,       // focus to the next widget / element, see base::focus()
+  event_prev        // focus to the previous widget / element, see base::focus()
 } event_type;
 
 
@@ -181,6 +183,9 @@ public:
 
   ~base()
   {
+    if (this == *get_focused()) {
+      *get_focused() = nullptr;
+    }
     // remove widget from list
     if (this == *get_root()) {
       // set as root element
@@ -240,6 +245,66 @@ public:
 
 
   /**
+   * Route a button event to the focused widget, for devices without touch
+   * Call this from the button driver: NEXT (and PREV) with event_next (event_prev), ENTER with event_down,
+   * event_up and event_tap (event_long_tap for a long press).
+   * event_next / event_prev go to the focused widget first (e.g. the next key of a keyboard, a value step of a
+   * slider). If it doesn't take them, the focus moves to the next / previous widget of the chain (creation order,
+   * wraps around) which accepts it. All other events go to the focused widget. If the focused widget doesn't take
+   * an ENTER event (a value widget accepts its value with a tap), the focus moves on to the next widget.
+   * The event handler of the focused widget is called for every event it took, with the vertex { -1, -1 }.
+   * The two widgets of a focus change are redrawn by init(), they show the focus when has_focus() is true.
+   * \param ev The event
+   * \return The focused widget, nullptr if there is no focusable widget
+   */
+  static base* focus(event_type ev)
+  {
+    base* const f = *get_focused();
+    if (!f && (ev != event_next) && (ev != event_prev)) {
+      return nullptr;
+    }
+    if (!!f && f->on_focus(ev)) {
+      f->notify(ev);
+      return f;
+    }
+    if (!!f && (ev != event_next) && (ev != event_prev)) {
+      // ENTER not taken: the widget is done, the focus moves on
+      f->notify(ev);
+      ev = event_next;
+    }
+    // search the next / previous widget which accepts the focus, the focused one is the last candidate
+    *get_focused() = nullptr;
+    std::size_t n = 0U;
+    for (base* b = *get_root(); b != nullptr; b = b->next_) {
+      ++n;
+    }
+    base* c = f;
+    for (; n > 0U; --n) {
+      c = (ev == event_prev) ? chain_prev(c) : chain_next(c);
+      if (c->event_enabled_ && c->on_focus(ev)) {
+        *get_focused() = c;
+        if (!!f && (f != c)) {
+          f->init();
+        }
+        c->init();
+        return c;
+      }
+    }
+    *get_focused() = f;
+    return f;
+  }
+
+
+  /**
+   * Returns true if the widget has the focus, see focus()
+   */
+  inline bool has_focus() const
+  {
+    return this == *get_focused();
+  }
+
+
+  /**
    * Set the event handler of the widget, called by event() after the widget processed the event
    * \param handler Handler function, nullptr for none
    * \param arg Argument passed to the handler
@@ -284,6 +349,21 @@ protected:
   }
 
 
+  /**
+   * Focus reaction of the widget, called by focus(), default: the widget is not focusable
+   * Without the focus (has_focus() is false) the call asks the widget to take the focus, event_next / event_prev
+   * tell the direction it comes from. With the focus the widget processes the event.
+   * \param ev The event
+   * \return Without the focus: true to take it. With the focus: true if the event was taken, false to pass the
+   *         focus on (e.g. event_next at the last key of a keyboard, event_tap of a value widget)
+   */
+  virtual bool on_focus(event_type ev)
+  {
+    (void)ev;
+    return false;
+  }
+
+
   // find the widget which contains the vertex, the last created one (drawn on top) wins
   static base* find_widget(vertex_type vertex)
   {
@@ -303,6 +383,47 @@ protected:
     static base* _root = nullptr;
     return &_root;
   }
+
+
+  // get the focused widget
+  static inline base** get_focused()
+  {
+    static base* _focused = nullptr;
+    return &_focused;
+  }
+
+
+private:
+
+  // next widget in the chain, wraps around, the first one for nullptr
+  static base* chain_next(const base* b)
+  {
+    return (!!b && !!b->next_) ? b->next_ : *get_root();
+  }
+
+
+  // previous widget in the chain, wraps around, the last one for nullptr
+  static base* chain_prev(const base* b)
+  {
+    base* p = *get_root();
+    if (!p) {
+      return nullptr;
+    }
+    while (!!p->next_ && (p->next_ != b)) {
+      p = p->next_;
+    }
+    return p;
+  }
+
+
+  // call the event handler for a focus event
+  inline void notify(event_type ev)
+  {
+    if (!!event_handler_) {
+      event_handler_(*this, { -1, -1 }, ev, event_arg_);
+    }
+  }
+
 
 
 private:

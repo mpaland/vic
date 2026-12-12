@@ -37,6 +37,8 @@
 //   event handler is called; a touch driver which sends event_down on every move gives a dragging knob
 // - the track is centered in the widget rect, the knob radius defines the hit margin at the track ends
 // - color_bg is used to erase the knob, use the background color of the display
+// - focus (see base::focus()): a frame in color_knob, NEXT / PREV step the value by 5 % of the range (NEXT wraps
+//   from the upper to the lower end), ENTER accepts the value and passes the focus on
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -178,6 +180,9 @@ public:
     // knob
     dc_.set_color(config_.color_knob);
     dc_.disc(knob, config_.knob_radius);
+    if (has_focus()) {
+      dc_.rectangle(r);                                 // focus frame
+    }
     dc_.present_lock(false);
   }
 
@@ -198,6 +203,32 @@ protected:
     if ((ev == event_down) || (ev == event_tap)) {
       set_value(pos_to_value(vertex));
     }
+  }
+
+
+  /**
+   * Focus: NEXT steps up (from the upper end to the lower end), PREV steps down, ENTER accepts the value
+   * and passes the focus on
+   */
+  virtual bool on_focus(event_type ev) final
+  {
+    if (!has_focus()) {
+      return true;                                      // take the focus
+    }
+    if ((ev == event_tap) || (ev == event_long_tap)) {
+      return false;                                     // ENTER: value accepted, the focus moves on
+    }
+    const std::int32_t step = (static_cast<std::int32_t>(config_.range_upper) - config_.range_lower) / 20 > 1
+                            ? (static_cast<std::int32_t>(config_.range_upper) - config_.range_lower) / 20 : 1;
+    std::int32_t value = value_;
+    if (ev == event_next) {
+      value = (value_ >= config_.range_upper) ? config_.range_lower : value + step;
+    }
+    else if (ev == event_prev) {
+      value -= step;
+    }
+    set_value(static_cast<std::int16_t>(value < config_.range_lower ? config_.range_lower : (value > config_.range_upper ? config_.range_upper : value)));
+    return true;
   }
 
 

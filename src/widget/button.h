@@ -36,6 +36,7 @@
 // - event_down shows the button pressed (color_bg_pressed), event_up releases it, the tap itself
 //   is reported to the event handler, the button has no state of its own
 // - the caption is centered, nullptr for a blank button
+// - focus (see base::focus()): a ring in color_text 2 pixel inside the rect, ENTER acts like a tap
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -128,6 +129,12 @@ public:
       dc_.set_color(config_.color_border);
       dc_.rectangle(config_.rect, config_.radius);
     }
+    if (has_focus()) {
+      // focus ring inside the border, visible with and without a border and on monochrome displays
+      dc_.set_color(config_.color_text);
+      dc_.rectangle({ static_cast<std::int16_t>(config_.rect.left + 2), static_cast<std::int16_t>(config_.rect.top + 2),
+                      static_cast<std::int16_t>(config_.rect.right - 2), static_cast<std::int16_t>(config_.rect.bottom - 2) }, static_cast<std::uint16_t>(config_.radius > 2U ? config_.radius - 2U : 0U));
+    }
     if (!!config_.caption && !!config_.font) {
       tc_.set_font(*config_.font);
       tc_.set_color(config_.color_text);
@@ -163,6 +170,22 @@ protected:
       pressed_ = false;
       redraw();
     }
+  }
+
+
+  /**
+   * Focus: NEXT / PREV pass the focus on, ENTER acts like a tap
+   */
+  virtual bool on_focus(event_type ev) final
+  {
+    if (!has_focus()) {
+      return true;                                      // take the focus
+    }
+    if ((ev == event_next) || (ev == event_prev)) {
+      return false;                                     // pass it on
+    }
+    on_event({ -1, -1 }, ev);                           // ENTER
+    return true;
   }
 };
 

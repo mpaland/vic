@@ -36,6 +36,7 @@
 // - event_tap toggles the state, then the event handler is called
 // - the track is a rounded box, the knob a disc at the left (off) or right (on) end
 // - the class is named toggle, as switch is a C++ keyword
+// - focus (see base::focus()): the track border is drawn in color_knob, ENTER toggles
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -148,8 +149,9 @@ public:
     dc_.present_lock();
     dc_.set_color(on_ ? config_.color_on : config_.color_off);
     dc_.box(r, radius);
-    if (config_.color_border != color::none) {
-      dc_.set_color(config_.color_border);
+    const color::value_type border = has_focus() ? config_.color_knob : config_.color_border;   // focus frame
+    if (border != color::none) {
+      dc_.set_color(border);
       dc_.rectangle(r, radius);
     }
     dc_.set_color(config_.color_knob);
@@ -175,6 +177,22 @@ protected:
     if (ev == event_tap) {
       toggle_state();
     }
+  }
+
+
+  /**
+   * Focus: NEXT / PREV pass the focus on, ENTER acts like a tap
+   */
+  virtual bool on_focus(event_type ev) final
+  {
+    if (!has_focus()) {
+      return true;                                      // take the focus
+    }
+    if ((ev == event_next) || (ev == event_prev)) {
+      return false;                                     // pass it on
+    }
+    on_event({ -1, -1 }, ev);                           // ENTER
+    return true;
   }
 
 
