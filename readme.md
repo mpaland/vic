@@ -82,6 +82,7 @@ How VIC compares to other popular embedded display libraries:
 | Sprites | engine with rotation, zoom, z-order, collision detection, background restore | ❌ (animated images) | off screen buffers with rotation and zoom | off screen buffers with rotation | off screen canvases | ❌ |
 | Anti aliased fonts | ✅ | ✅ | ✅ | ✅ | ❌ | - |
 | Scalable vector fonts | ✅ | optional (Tiny TTF, FreeType) | ❌ | ❌ | ❌ | ❌ |
+| SVG rendering | ✅ (SVG Tiny subset, no heap, no float) | optional (ThorVG) | ❌ | ❌ | ❌ | ❌ |
 | UTF-8 | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
 | Widgets | 28 (charts, gauges, sliders, buttons, keyboard, menu ...) | 30+ with layouts, styles, themes | one button | one button | one button | menus and dialogs |
 | Input | touch event routing, focus with NEXT / ENTER or a rotary knob | touch, keypad, encoder | touch drivers | touch driver (XPT2046) | ❌ | buttons, encoder |
