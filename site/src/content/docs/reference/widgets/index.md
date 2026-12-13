@@ -39,7 +39,8 @@ prog.set_pos(50);                         // delta draw: only the changed part o
 - A widget draws within a `present_lock()` of its drawing context, so the head is presented once per change.
 - Setters draw as little as possible: `progress`, `arc`, `spinner`, `vumeter`, `battery`, the fill of `bargauge`,
   the typing and the cursor of `editfield` and a new text of the same version in `qrcode` are delta drawn, `keyboard` draws only the pressed key or the keys changed by shift,
-  `list` and `menu` draw only the changed rows, `roller` only the slots whose text changed,
+  `list` and `menu` draw only the changed rows, `roller` only the slots whose text changed, `chart` only the
+  columns of the changed points or the changed part of a bar,
   `label`, `checkbox`, `led`, `toggle`, `slider`, `spinbox`, `compass` and `svg` redraw only on a changed value.
 - Colors with `color::none` (for example `color_bg` or `color_border`) mean "don't draw this part", the background
   below is left untouched.
@@ -216,6 +217,7 @@ on release `event_up` and `event_tap`, or `event_long_tap` after a long press.
 | [`battery`](/vic/reference/widgets/battery/) | `widget/battery.h` | Battery symbol with a level from 0 to 100 %, low level color and charging symbol |
 | [`bitmap`](/vic/reference/widgets/bitmap/) | `widget/bitmap.h` | Raw bitmaps (L1, RGB332, RGB555, RGB565, RGB888, ARGB8888) and XPM3 images |
 | [`button`](/vic/reference/widgets/button/) | `widget/button.h` | Push button with a caption |
+| [`chart`](/vic/reference/widgets/chart/) | `widget/chart.h` | Line, area, bar and point series or xy plot with grid, thresholds and labels |
 | [`checkbox`](/vic/reference/widgets/checkbox/) | `widget/checkbox.h` | Box with a check mark and a caption |
 | [`compass`](/vic/reference/widgets/compass/) | `widget/compass.h` | Heading up compass rose |
 | [`editfield`](/vic/reference/widgets/editfield/) | `widget/editfield.h` | Single line edit field: a text and a cursor, with a mask |

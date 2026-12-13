@@ -31,7 +31,7 @@
 - Multihead driver, combine any number of (different) single displays to one big display screen
 - Platform and CPU independent code, NO dependencies, NO STL, NO new/delete, NO `float` - just clean and pure C++(11)
 - Platform independent low level driver design with I/O abstraction, **the very same low level display driver runs everywhere**
-- Simple widgets like bitmaps (raw and XPM), SVG icons, QR codes, gauges, checkboxes, progress bars, etc.
+- Simple widgets like bitmaps (raw and XPM), SVG icons, QR codes, charts, gauges, checkboxes, progress bars, etc.
 - Text entry and menus: edit field, on-screen keyboard, list, roller and a `static const` menu tree, by touch or with NEXT / ENTER
 - Support of scaling vector fonts
 - Support of different font formats (proportional, monospace), ASCII/UTF-8 support and text/font rendering
@@ -83,7 +83,7 @@ How VIC compares to other popular embedded display libraries:
 | Anti aliased fonts | ✅ | ✅ | ✅ | ✅ | ❌ | - |
 | Scalable vector fonts | ✅ | optional (Tiny TTF, FreeType) | ❌ | ❌ | ❌ | ❌ |
 | UTF-8 | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
-| Widgets | 27 (gauges, sliders, buttons, keyboard, menu ...) | 30+ with layouts, styles, themes | one button | one button | one button | menus and dialogs |
+| Widgets | 28 (charts, gauges, sliders, buttons, keyboard, menu ...) | 30+ with layouts, styles, themes | one button | one button | one button | menus and dialogs |
 | Input | touch event routing, focus with NEXT / ENTER or a rotary knob | touch, keypad, encoder | touch drivers | touch driver (XPT2046) | ❌ | buttons, encoder |
 | PC simulator | Windows, X11 | SDL, X11, Wayland, Windows | SDL, OpenCV, Linux framebuffer | ❌ | ❌ | SDL |
 | Unit tests on every commit | ✅ | ✅ | build checks | ❌ | one host test | build tests |
@@ -319,6 +319,10 @@ costs only their pixels and the background restores itself.
 `widget::vumeter` is a segmented level meter in four orientations, its colors are an array used as hard zones or
 as gradient, `widget::battery` is a battery symbol with a level from 0 to 100 %, a low level color, a charging
 symbol and an optional level in blocks. 
+`widget::chart<>` draws line, area, bar (side by side or stacked) and point series over the point index or as xy
+plot, with grid, threshold lines, value labels and category labels. It holds its values (no heap), so a pushed
+sample or a changed value draws only the pixels which change; `push()` scrolls, sweeps like an oscilloscope or
+appends to an xy trail. 
 `widget::svg<>` renders SVG icons out of the flash into a box, tinted with one color or in the colors of the document.
 The renderer is [SVGIN](https://github.com/mpaland/svgin) (`lib/svg.h`, no heap, no float), configured in `lib/svg_cfg.h`
 with the **micro profile by default**: the smallest renderer (4 to 5 KB of code) for icons out of filled paths, which
@@ -359,7 +363,7 @@ There are no styles and no theme engine, full featured GUIs belong to a library 
 
 `demo/demo_widget.cpp` shows every widget with its specific features (orientations, border, bitmap formats,
 alignment, color escapes, bands, ticks, fill mode, dual markers, anti aliasing, the input widgets operated by
-a simulated touch, the level meters and the batteries, SVG icons, a weather station with multicolor icons, QR codes, the on-screen keyboard, a menu, a list and a date / time picker out of rollers) on ten pages, the 90 s recording shows the first nine:
+a simulated touch, the level meters and the batteries, SVG icons, a weather station with multicolor icons, QR codes, the on-screen keyboard, a menu, a list, a date / time picker out of rollers and charts) on eleven pages, the 90 s recording shows the first nine:
 
 ![](doc/demo_widget.gif)
 
@@ -662,6 +666,7 @@ Every widget takes the head and a `config_type` struct, `init()` draws it.
 | `compass` | `set_heading()`, `anti_aliasing_enable()` |
 | `vumeter` | `set_value()`, `set_range()` |
 | `battery` | `set_level()`, `set_color()`, `set_charging()` |
+| `chart<>` | `push()`, `set_value()`, `set_values()`, `clear()`, `set_range()`, `anti_aliasing_enable()` |
 | `svg<>` | `set_document()`, `set_color()` (tint), `result()` |
 | `qrcode<>` | `set_text()`, `get_version()`, `get_size()`, `get_module()` |
 | `button`, `imagebutton` | pressed look on down / up, `set_caption()`, `set_active()` (imagebutton) |
