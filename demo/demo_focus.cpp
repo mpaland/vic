@@ -297,7 +297,7 @@ bool edit_pin(vic::drv& oled)
   vic::dc d(oled);
   d.set_color(OFF);
   d.box({ 0, 0, 128, 64 });                  // cls() would clear the window behind the framebuffer too
-  const vic::widget::editfield::config_type field_cfg = { { 0, 0, 64, 12 }, &font_6x8, 6U, '*', ON, OFF, ON, ON };
+  const vic::widget::editfield::config_type field_cfg = { { 0, 0, 64, 12 }, &font_6x8, 6U, vic::widget::editfield::MASK_DOT, ON, OFF, ON, ON };
   vic::widget::editfield field(oled, field_cfg);
   const kb_type::layout_type* layouts[] = { &kb_type::layout_numeric() };
   const kb_type::config_type kb_cfg = { { 0, 14, 64, 64 }, 0U, 1U, &font_6x8, layouts, 1U, ON, OFF, OFF, OFF, ON, OFF, ON };

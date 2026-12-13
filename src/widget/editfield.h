@@ -40,6 +40,7 @@
 // - the cursor position counts chars (not bytes), the text is UTF-8
 // - the text is copied into the widget, max_len limits it in bytes (UTF-8), at most VIC_WIDGET_EDITFIELD_LEN
 // - mask != 0 shows every char as the mask char, e.g. '*' for a PIN or a password
+// - mask = MASK_DOT shows every char as a dot, drawn (not a font char) in the vertical middle of the line
 // - a text wider than the field is scrolled, so the cursor stays visible
 // - the cursor is a bar, show_cursor() shows / hides it (active field, blinking)
 // - insert(), erase(), set_cursor() and show_cursor() repaint only a clipped strip around the change (chars of
@@ -71,12 +72,15 @@ public:
     rect_type               rect;           // widget rect
     const font::font_type*  font;           // font, must stay valid
     std::uint8_t            max_len;        // maximum text length in bytes, 0 or > VIC_WIDGET_EDITFIELD_LEN for VIC_WIDGET_EDITFIELD_LEN
-    std::uint16_t           mask;           // mask char shown instead of each char, 0 to show the text
+    std::uint16_t           mask;           // mask char shown instead of each char, MASK_DOT for drawn dots, 0 to show the text
     color::value_type       color_text;     // text color
     color::value_type       color_bg;       // background color
     color::value_type       color_cursor;   // cursor color
     color::value_type       color_border;   // border color, color::none for no border
   } config_type;
+
+  // mask: every char is shown as a drawn, vertically centered dot (the code of the bullet char)
+  static const std::uint16_t MASK_DOT = 0x2022U;
 
 private:
   static const std::int16_t PAD      = 2;   // space between the border and the text
@@ -403,11 +407,32 @@ private:
   }
 
 
+  // radius of a mask dot: a sixth of the font height, the dot is about a third of it
+  inline std::int16_t dot_radius() const
+  {
+    return static_cast<std::int16_t>(config_.font->info().ysize / 6U);
+  }
+
+
+  // width of a mask dot cell: the dot and a gap
+  inline std::int16_t dot_pitch() const
+  {
+    return static_cast<std::int16_t>(3 * dot_radius() + 2);
+  }
+
+
   // x position of the char at byte pos, every char is placed at the width of the shown text before it
   std::int16_t x_of(std::size_t pos)
   {
     if (!config_.font) {
       return area().left;
+    }
+    if (config_.mask == MASK_DOT) {
+      std::int16_t n = 0;
+      for (std::size_t p = 0U; p < pos; p = next(p)) {
+        ++n;
+      }
+      return static_cast<std::int16_t>(area().left - offset_ + n * dot_pitch());
     }
     std::uint8_t buf[3U * VIC_WIDGET_EDITFIELD_LEN + 1U];
     shown(0U, pos, buf);
@@ -476,9 +501,15 @@ private:
       n = next(p);
       const std::int16_t xn = x_of(n);
       if ((xn + h > c.left) && (x - h < c.right)) {
-        std::uint8_t buf[4];
-        shown(p, n, buf);
-        tc_.out({ x, y }, buf);
+        if (config_.mask == MASK_DOT) {
+          dc_.set_color(config_.color_text);
+          dc_.disc({ static_cast<std::int16_t>(x + dot_pitch() / 2), static_cast<std::int16_t>(y + h / 2) }, static_cast<std::uint16_t>(dot_radius()));
+        }
+        else {
+          std::uint8_t buf[4];
+          shown(p, n, buf);
+          tc_.out({ x, y }, buf);
+        }
       }
       if (n == cur_) {
         xc = xn;

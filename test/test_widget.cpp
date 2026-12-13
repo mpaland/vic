@@ -2062,6 +2062,52 @@ TEST_CASE(widget_editfield_mask)
 }
 
 
+TEST_CASE(widget_editfield_mask_dot)
+{
+  // MASK_DOT draws one dot per char, centered on the cursor line, the same for every text of the same length
+  const font::font_type* fonts[] = { &test_font, &ti_font_12, &ti_font_24 };
+  for (std::size_t f = 0U; f < sizeof(fonts) / sizeof(fonts[0]); ++f) {
+    head::memory<96, 30> a, b;
+    widget::editfield ta(a, editfield_config(fonts[f], 0U, widget::editfield::MASK_DOT));
+    widget::editfield tb(b, editfield_config(fonts[f], 0U, widget::editfield::MASK_DOT));
+    ta.init();
+    tb.init();
+    ta.insert('1'); ta.insert(0xE4U); ta.insert('3');
+    tb.set_text("*j*");
+    CHECK_SAME_BUFFER(a, b);                                   // delta equals redraw, the text does not matter
+    CHECK(strcmp(ta.get_text(), "1\xC3\xA4" "3") == 0);
+
+    // the dots: three separate groups of columns, vertically centered on the cursor
+    std::int16_t top = 30, bottom = -1, ctop = 30, cbottom = -1, groups = 0;
+    bool last = false;
+    for (std::int16_t x = 3; x < 93; ++x) {
+      bool any = false;
+      for (std::int16_t y = 3; y < 27; ++y) {
+        const color::value_type c = a.pixel({ x, y });
+        if (c == color::white) {
+          any = true;
+          if (y < top) { top = y; }
+          if (y > bottom) { bottom = y; }
+        }
+        if (c == color::red) {
+          if (y < ctop) { ctop = y; }
+          if (y > cbottom) { cbottom = y; }
+        }
+      }
+      if (any && !last) { ++groups; }
+      last = any;
+    }
+    CHECK_EQ(groups, 3);
+    CHECK(top + bottom - (ctop + cbottom) <= 1);
+    CHECK(top + bottom - (ctop + cbottom) >= -1);
+
+    ta.erase();
+    tb.erase();
+    CHECK_SAME_BUFFER(a, b);
+  }
+}
+
+
 TEST_CASE(widget_editfield_delta_equals_redraw)
 {
   // typing and deleting must produce the same pixels as a full redraw, also with anti aliased

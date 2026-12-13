@@ -8,7 +8,8 @@ sidebar:
 `editfield` is a single line edit field: it displays a text and a cursor, nothing else. It has no keys, no keyboard
 and no focus. An [editor](/vic/reference/widgets/editor/) connects it to an on-screen
 [keyboard](/vic/reference/widgets/keyboard/), or the application edits it with the keys of any driver: `insert()`
-inserts a char at the cursor, `erase()` deletes the char before it. A mask char shows a PIN or a password as `****`.
+inserts a char at the cursor, `erase()` deletes the char before it. A mask char shows a PIN or a password as `****`, `MASK_DOT` as
+dots drawn in the middle of the line.
 A text wider than the field scrolls, so the cursor always stays visible.
 
 ![Keyboard demo](/vic/media/demo_keyboard.png)
@@ -27,8 +28,8 @@ A text wider than the field scrolls, so the cursor always stays visible.
 
 static vic::font::Montserrat_16_aa4 font;
 
-// a PIN field, at most 6 digits, shown as '*'
-vic::widget::editfield::config_type cfg = { { 10, 22, 96, 46 }, &font, 6U, '*',
+// a PIN field, at most 6 digits, shown as dots
+vic::widget::editfield::config_type cfg = { { 10, 22, 96, 46 }, &font, 6U, vic::widget::editfield::MASK_DOT,
                                             vic::color::white, vic::color::black, vic::color::cyan, vic::color::gray08 };
 vic::widget::editfield pin(_head, cfg);
 pin.init();
@@ -47,7 +48,7 @@ pin.get_text();         // "14"
 | `rect` | `rect_type` | Widget rect (right/bottom exclusive) |
 | `font` | `const font::font_type*` | Font, must stay valid |
 | `max_len` | `std::uint8_t` | Maximum text length in bytes (UTF-8), 0 or more than `VIC_WIDGET_EDITFIELD_LEN` for `VIC_WIDGET_EDITFIELD_LEN` |
-| `mask` | `std::uint16_t` | Char shown instead of every char of the text, e.g. `'*'`, 0 to show the text |
+| `mask` | `std::uint16_t` | Char shown instead of every char of the text, e.g. `'*'`, `MASK_DOT` for drawn dots, 0 to show the text |
 | `color_text` | `color::value_type` | Text color |
 | `color_bg` | `color::value_type` | Background color, must not be `color::none` |
 | `color_cursor` | `color::value_type` | Cursor color |
@@ -56,6 +57,9 @@ pin.get_text();         // "14"
 The text is copied into the widget. `VIC_WIDGET_EDITFIELD_LEN` (default 63) is the size of that buffer in bytes, define
 it before the include to change it. The text is vertically centered with two pixels of padding left and right, the
 cursor is a one pixel bar in front of the char at the cursor position.
+
+Fonts place `'*'` near the top of the capitals, so it sits above the middle of the field. `MASK_DOT` doesn't use the
+font: every char is a filled dot, about a third of the font height, centered on the cursor line, in any font.
 
 ## Member functions
 

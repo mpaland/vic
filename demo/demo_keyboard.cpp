@@ -136,7 +136,7 @@ void demo()
   vic::widget::groupbox grp_name(head(), grp_name_cfg);
 
   // F I E L D S   A N D   S T A T U S
-  const ti_type::config_type pin_cfg  = { { 10, 22, 96, 46 },   &font_16, 6U,  '*', COL_TEXT, COL_FIELD, COL_CYAN, COL_FRAME };
+  const ti_type::config_type pin_cfg  = { { 10, 22, 96, 46 },   &font_16, 6U,  ti_type::MASK_DOT, COL_TEXT, COL_FIELD, COL_CYAN, COL_FRAME };
   const ti_type::config_type name_cfg = { { 116, 22, 310, 46 }, &font_16, 24U, 0U,  COL_TEXT, COL_FIELD, COL_CYAN, COL_FRAME };
   ti_type pin(head(), pin_cfg);
   ti_type name(head(), name_cfg);
