@@ -31,6 +31,7 @@
 #include <time.h>
 
 #include "head/X11.h"
+#include "widget/widget.h"
 
 
 // create a single head
@@ -39,6 +40,20 @@ vic::drv& get_singlehead()
   // create 320 x 200 pixel window with zoom factor 2
   static vic::head::x11<320, 200> _head( 0, 0, 0, 0, 2U, 2U );
   return _head;
+}
+
+
+// the X11 head has no input: there is no rotary knob, demo_focus runs its script
+bool get_knob(vic::widget::event_type& ev)
+{
+  (void)ev;
+  return false;
+}
+
+
+bool get_knob_pressed()
+{
+  return false;
 }
 
 
