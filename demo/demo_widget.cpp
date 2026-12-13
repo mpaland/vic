@@ -73,6 +73,11 @@
 //             and OK / Cancel, a value in edit mode (taps on the right half step up, a tap on another row
 //             accepts) and a value with labels
 // - list:     24 sensors with live values, refresh() draws only the changed rows, a check mark flags an alarm
+// The tenth page shows the roller:
+// - date:     day, month and year rollers operated by touch: drags move one option per slot height, a tap
+//             on an outer slot selects its option, the year stops at its ends, the others wrap around
+// - time:     hour and minute with leading zeros operated by a knob: NEXT / PREV step, ENTER passes the
+//             focus to the next roller
 //
 // Link this file together with windows/main.cpp (see demo/CMakeLists.txt)
 //
@@ -107,6 +112,7 @@
 #include "widget/keyboard.h"
 #include "widget/list.h"
 #include "widget/menu.h"
+#include "widget/roller.h"
 #include "sprite.h"
 
 // fonts
@@ -1601,6 +1607,163 @@ void page9(std::uint32_t frames)
   }
 }
 
+namespace {
+
+typedef vic::widget::roller roller_type;
+
+const char* const P10_MONTHS[] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+
+// roller of 5 slots of 24 pixel, the rect is 122 pixel high: the center slot at y = 25 + 2 * 24 = 73 .. 97
+roller_type::config_type roller_cfg(std::int16_t left, std::int16_t right, bool wrap)
+{
+  const roller_type::config_type cfg = { { left, 24, right, 146 }, &font_16, 24U, 5U, wrap, true, COL_TEXT, vic::color::argb(0x10U, 0x10U, 0x18U),
+                                         COL_TEXT, vic::color::argb(0x20U, 0x50U, 0xA0U), vic::color::none };
+  return cfg;
+}
+
+// "dd.mm.yyyy" or "hh:mm"
+void p10_two(char* buf, std::int32_t v)
+{
+  buf[0] = static_cast<char>('0' + v / 10);
+  buf[1] = static_cast<char>('0' + v % 10);
+}
+
+} // namespace
+
+
+/**
+ * Page 10: rollers as date and time picker
+ * \param frames Frames to show the page
+ */
+void page10(std::uint32_t frames)
+{
+  // G R O U P   B O X E S
+  group_type grp_date(head(), group_cfg(  2,   6, 196, 198, "roller - date, touch"));
+  group_type grp_time(head(), group_cfg(200,   6, 318, 198, "time, knob"));
+
+  // R O L L E R S  -  day, month and year (no wrap at the ends), hour and minute with leading zeros
+  roller_type day(head(),    roller_cfg( 10,  54, true));
+  roller_type month(head(),  roller_cfg( 58, 118, true));
+  roller_type year(head(),   roller_cfg(122, 188, false));
+  roller_type hour(head(),   roller_cfg(210, 252, true));
+  roller_type minute(head(), roller_cfg(266, 308, true));
+  label_type  colon(head(),  label_cfg(252, 76, 14U, 18U, font_16, label_type::align_center, COL_TEXT));
+  label_type  date_lbl(head(),   label_cfg( 10, 160, 178U, 18U, font_16, label_type::align_center, COL_CYAN));
+  label_type  time_lbl(head(),   label_cfg(210, 160, 98U, 18U, font_16, label_type::align_center, COL_CYAN));
+
+  // the cursor: a crosshair canvas sprite
+  vic::sprite::canvas<64, 1> cursor(head(), 10);
+  cursor.set_color(COL_TEXT);
+  cursor.line({ -6, 0 }, { 6, 0 });
+  cursor.line({ 0, -6 }, { 0, 6 });
+  cursor.set_color(COL_RED);
+  cursor.circle({ 0, 0 }, 3U);
+
+  // I N I T
+  grp_date.init(); grp_time.init();
+  day.init(); month.init(); year.init(); hour.init(); minute.init();
+  colon.init(); date_lbl.init(); time_lbl.init();
+  day.set_range(1, 31, 1);
+  day.set_value(10);
+  month.set_options(P10_MONTHS, 12U);
+  month.set_selected(9U);
+  year.set_range(2000, 2099, 1);
+  year.set_value(2025);
+  hour.set_range(0, 23, 1, 0U, 2U);
+  hour.set_value(12);
+  minute.set_range(0, 59, 1, 0U, 2U);
+  minute.set_value(1);
+  colon.set_text(":");
+
+  // T O U C H   S C R I P T  -  a drag from a to b (a tap for a == b), slot k is at y = 85 + 24 k
+  struct step_type { vic::vertex_type a, b; };
+  const step_type script[] = {
+    { {  32, 133 }, {  32,  58 } },    // day: drag up three slots, 10 -> 13
+    { {  88, 133 }, {  88, 133 } },    // month: tap on the slot below the next, Oct -> Dec
+    { { 155,  37 }, { 155, 133 } },    // year: drag down four slots, 2025 -> 2021
+    { { 155, 145 }, { 155,  25 } }     // year: drag up five slots, 2021 -> 2026
+  };
+  const std::uint32_t steps = sizeof(script) / sizeof(script[0]);
+
+  // K N O B  -  after the touch: NEXT takes the focus, ENTER passes it on, one action per 10 frames
+  const vic::widget::event_type knob[] = {
+    vic::widget::event_next,                                                          // focus: day
+    vic::widget::event_tap, vic::widget::event_tap, vic::widget::event_tap,           // month, year, hour
+    vic::widget::event_next, vic::widget::event_next, vic::widget::event_next,        // 15 h
+    vic::widget::event_tap,                                                           // minute
+    vic::widget::event_prev, vic::widget::event_prev, vic::widget::event_prev,        // 01 -> 58, wrapped
+    vic::widget::event_tap                                                            // accepted, back to the day
+  };
+  const std::uint32_t actions = sizeof(knob) / sizeof(knob[0]);
+
+  // one touch step per 30 frames: 10 frames move to a, down, 14 frames drag to b with a down per frame, up (and tap)
+  vic::vertex_type cursor_pos = { 100, 185 };
+  vic::vertex_type from       = cursor_pos;
+  for (std::uint32_t t = 0U; t < frames; ++t) {
+    const std::uint32_t step  = t / 30U;
+    const std::uint32_t phase = t % 30U;
+    if (step < steps) {
+      const step_type& s = script[step];
+      if (phase == 0U) {
+        from = cursor_pos;
+      }
+      bool ev = false;
+      if (phase < 10U) {
+        cursor_pos = { static_cast<std::int16_t>(from.x + (s.a.x - from.x) * static_cast<std::int32_t>(phase) / 10),
+                       static_cast<std::int16_t>(from.y + (s.a.y - from.y) * static_cast<std::int32_t>(phase) / 10) };
+      }
+      else if (phase <= 24U) {
+        cursor_pos = { static_cast<std::int16_t>(s.a.x + (s.b.x - s.a.x) * static_cast<std::int32_t>(phase - 10U) / 14),
+                       static_cast<std::int16_t>(s.a.y + (s.b.y - s.a.y) * static_cast<std::int32_t>(phase - 10U) / 14) };
+        ev = (phase == 10U) || (s.a.y != s.b.y);
+      }
+      else {
+        ev = phase == 26U;
+      }
+      if (ev) {
+        cursor.render(cursor_pos, 0xFFFFU);    // hide the cursor while the roller below redraws
+        if (phase <= 24U) {
+          vic::widget::base::event(cursor_pos, vic::widget::event_down);
+        }
+        else {
+          vic::widget::base::event(cursor_pos, vic::widget::event_up);
+          if ((s.a.x == s.b.x) && (s.a.y == s.b.y)) {
+            vic::widget::base::event(cursor_pos, vic::widget::event_tap);
+          }
+        }
+      }
+      cursor.render(cursor_pos, 0U);
+      if ((step + 1U == steps) && (phase == 29U)) {
+        cursor.render(cursor_pos, 0xFFFFU);    // the knob takes over
+      }
+    }
+    else if ((t - steps * 30U) % 10U == 0U) {
+      const std::uint32_t action = (t - steps * 30U) / 10U;
+      if (action < actions) {
+        vic::widget::base::focus(knob[action]);
+      }
+    }
+
+    // the readouts, redrawn only when the text changes
+    char buf[12];
+    p10_two(buf, day.get_value());
+    buf[2] = '.';
+    p10_two(buf + 3, month.get_selected() + 1);
+    buf[5] = '.';
+    p10_two(buf + 6, year.get_value() / 100);
+    p10_two(buf + 8, year.get_value() % 100);
+    buf[10] = 0;
+    date_lbl.set_text(buf);
+    p10_two(buf, hour.get_value());
+    buf[2] = ':';
+    p10_two(buf + 3, minute.get_value());
+    buf[5] = 0;
+    time_lbl.set_text(buf);
+    vic::io::delay(FRAME_MS);
+  }
+}
+
+
 
 void demo()
 {
@@ -1627,5 +1790,7 @@ void demo()
     page8(250U);
     _dc.cls(COL_BG);
     page9(250U);
+    _dc.cls(COL_BG);
+    page10(250U);
   }
 }
