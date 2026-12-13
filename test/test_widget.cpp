@@ -4040,7 +4040,7 @@ void chart_delta_check(const chart_t::config_type& cfg, chart_op op, bool aa, st
 
 const chart_t::series_type chart_lines[] = {
   { chart_t::LINE | chart_t::AREA,  color::cyan,   1U },
-  { chart_t::LINE | chart_t::POINT, color::yellow, 3U }
+  { chart_t::LINE | chart_t::POINT, color::yellow, 2U }
 };
 
 const chart_t::series_type chart_bars[] = {
@@ -4052,7 +4052,7 @@ const chart_t::series_type chart_bars[] = {
 const chart_t::series_type chart_xy[] = {
   { 0U,                             color::none,   0U },    // x values
   { chart_t::LINE | chart_t::POINT, color::cyan,   1U },
-  { chart_t::POINT,                 color::yellow, 4U }
+  { chart_t::POINT,                 color::yellow, 3U }
 };
 
 const chart_t::threshold_type chart_limits[] = { { 30, color::red }, { 80, color::orange } };
@@ -4188,7 +4188,7 @@ TEST_CASE(widget_chart_line_gap)
 TEST_CASE(widget_chart_sweep_and_shift)
 {
   head::memory<13, 7> h;
-  static const chart_t::series_type series[] = { { chart_t::POINT, color::white, 1U } };
+  static const chart_t::series_type series[] = { { chart_t::POINT, color::white, 0U } };    // one pixel
   chart_t::config_type cfg = { { 0, 0, 13, 7 }, chart_t::sweep, 0, 4, 0, 0, series, 1U, false, 0U, 0U,
                                nullptr, 0U, nullptr, 0U, nullptr, 0U, color::none, color::white, color::black, color::none };
   {
@@ -4225,7 +4225,7 @@ TEST_CASE(widget_chart_xy)
 {
   // series 0 holds the x values, the oldest point drops
   head::memory<13, 7> h;
-  static const chart_t::series_type series[] = { { 0U, color::none, 0U }, { chart_t::POINT, color::white, 1U } };
+  static const chart_t::series_type series[] = { { 0U, color::none, 0U }, { chart_t::POINT, color::white, 0U } };
   const chart_t::config_type cfg = { { 0, 0, 13, 7 }, chart_t::xy, 0, 4, 0, 10, series, 2U, false, 0U, 0U,
                                      nullptr, 0U, nullptr, 0U, nullptr, 0U, color::none, color::white, color::black, color::none };
   widget::chart<3U, 2U> c(h, cfg);
@@ -4250,11 +4250,11 @@ TEST_CASE(widget_chart_labels)
   widget::chart<16U, 2U> c(h, cfg);
   c.init();
   // "10.0" is 4 chars of 6 pixel, 2 pixel gap: the frame is at x = 2 + 24 + 2
-  CHECK_PIXELS(h, { { 28, 1 }, color::gray08 }, { { 61, 1 }, color::gray08 }, { { 28, 28 }, color::gray08 }, { { 28, 5 }, color::gray08 });
+  CHECK_PIXELS(h, { { 28, 1 }, color::gray08 }, { { 61, 1 }, color::gray08 }, { { 28, 28 }, color::gray08 }, { { 28, 7 }, color::gray08 });
   CHECK(vic_test::count_pixels(h, color::white) > 0U);
   // a new range changes the labels and the layout
   c.set_range(0, 5);
-  CHECK_PIXELS(h, { { 28, 5 }, color::black }, { { 22, 5 }, color::gray08 });
+  CHECK_PIXELS(h, { { 28, 7 }, color::black }, { { 22, 7 }, color::gray08 });
 }
 
 

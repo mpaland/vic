@@ -29,7 +29,7 @@
 // Usage:
 // static const vic::widget::chart<>::series_type _series[] = {
 //   { vic::widget::chart<>::LINE | vic::widget::chart<>::AREA, vic::color::cyan, 1U },
-//   { vic::widget::chart<>::POINT, vic::color::yellow, 3U } };
+//   { vic::widget::chart<>::POINT, vic::color::yellow, 2U } };
 // vic::widget::chart<>::config_type _cfg = { { 0, 0, 160, 80 }, vic::widget::chart<>::sweep, 0, 400, 0, 0,
 //                                            _series, 2U, false, 3U, 3U, nullptr, 0U, &_font, 1U, nullptr, 0U,
 //                                            vic::color::gray04, vic::color::white, vic::color::black, vic::color::none };
@@ -42,8 +42,9 @@
 // - Max_Points (template) is the number of points of every series, Max_Series the maximum number of series,
 //   the chart holds the values (Max_Points * Max_Series int16), so every change draws only what changes
 // - series is an array of series_count series, it must stay valid: style is a combination of LINE (pen width),
-//   AREA (the series color mixed 25 % into color_bg, down to the baseline), BAR and POINT (disc of width
-//   diameter); bars of several series stand side by side in the slot of a point, stacked = true stacks them
+//   AREA (the series color mixed 25 % into color_bg, down to the baseline), BAR and POINT (disc of width radius,
+//   0 is one pixel, so LINE | POINT of width 1 is a thin line with dots of 3 pixel); bars of several series stand
+//   side by side in the slot of a point, stacked = true stacks them
 // - the value NONE is not drawn and breaks the line, all values are NONE at the start
 // - mode affects push() only:
 //   shift: the new values enter at the right, all values move one point to the left (the plot is redrawn)
@@ -105,7 +106,7 @@ public:
   typedef struct tag_series_type {
     std::uint8_t            style;          // LINE | AREA | BAR | POINT
     color::value_type       color;          // series color
-    std::uint8_t            width;          // line pen width, point diameter (bars are sized by their slot)
+    std::uint8_t            width;          // line pen width, point radius (bars are sized by their slot)
   } series_type;
 
   // threshold line
@@ -584,14 +585,15 @@ private:
       inner_ = { static_cast<std::int16_t>(plot_.left + 1), static_cast<std::int16_t>(plot_.top + 1), static_cast<std::int16_t>(plot_.right - 1), static_cast<std::int16_t>(plot_.bottom - 1) };
     }
 
-    // halo: half the pen width / point diameter and one pixel for the anti aliased edges
-    std::uint8_t w = 1U;
+    // halo: half the pen width or the point radius and one pixel for the anti aliased edges
+    std::uint8_t w = 0U;
     bars_ = false;
     for (std::uint8_t s = 0U; s < config_.series_count; ++s) {
-      w = (config_.series[s].width > w) ? config_.series[s].width : w;
+      const std::uint8_t reach = static_cast<std::uint8_t>((config_.series[s].style & POINT) ? config_.series[s].width : config_.series[s].width / 2U);
+      w = (reach > w) ? reach : w;
       bars_ = bars_ || ((config_.mode != xy) && !!(config_.series[s].style & BAR));
     }
-    halo_ = static_cast<std::uint8_t>(w / 2U + 1U);
+    halo_ = static_cast<std::uint8_t>(w + 1U);
     area_ = inner_;
     if ((area_.width() > 2 * halo_) && (area_.height() > 2 * halo_)) {
       area_ = { static_cast<std::int16_t>(inner_.left + halo_),  static_cast<std::int16_t>(inner_.top + halo_),
@@ -800,7 +802,7 @@ private:
       for (std::uint16_t i = 0U; i < points_; ++i) {
         vertex_type v;
         if (point(s, i, v) && touch(clip, v, v)) {
-          dc_.disc(v, static_cast<std::uint16_t>(ser.width / 2U));
+          dc_.disc(v, ser.width);
         }
       }
     }
