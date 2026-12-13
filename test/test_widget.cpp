@@ -3076,6 +3076,7 @@ TEST_CASE(widget_editor)
   tap(key_q);
   CHECK(strcmp(field2.get_text(), "q") == 0);
   CHECK(strcmp(field.get_text(), "abq") == 0);
+  ed.set_field(nullptr);                                     // field2 is destroyed before the editor
 }
 
 
