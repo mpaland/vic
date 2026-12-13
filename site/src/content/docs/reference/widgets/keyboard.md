@@ -14,8 +14,6 @@ Numeric, decimal, hex, QWERTY, QWERTZ and symbol layouts are predefined, own lay
 it is operated by buttons, key by key with the [focus](/vic/reference/widgets/#focus-and-buttons), and it works on
 monochrome displays.
 
-![Keyboard demo](/vic/media/demo_keyboard.png)
-
 ## Header
 
 ```cpp
@@ -23,6 +21,8 @@ monochrome displays.
 ```
 
 ## Example
+
+![keyboard example](/vic/widgets/keyboard.png)
 
 ```cpp
 #include "widget/keyboard.h"
@@ -37,21 +37,25 @@ kb_type::config_type cfg = { { 112, 96, 314, 194 }, 3U, 3U, &font, layouts, 2U,
                              vic::color::white, vic::color::white, vic::color::gray04, vic::color::gray02,
                              vic::color::gray08, vic::color::black, vic::color::none };
 kb_type kb(_head, cfg);
-kb.init();
 
-// the editor types the keys into an edit field, see widget::editor
-vic::widget::editor::config_type ed_cfg = { &kb, &name };     // name is a widget::editfield
-vic::widget::editor ed(_head, ed_cfg);
-
-// or the application takes the keys itself
-kb.set_event_handler(on_key, nullptr);
-
+// the application takes the keys itself
 void on_key(vic::widget::base& w, vic::vertex_type v, vic::widget::event_type ev, void* arg)
 {
+  (void)v; (void)arg;
   if ((ev == vic::widget::event_tap) && (static_cast<kb_type&>(w).get_key() == kb_type::KEY_ENTER)) {
     // enter
   }
 }
+
+kb.init();
+kb.set_event_handler(on_key, nullptr);
+```
+
+Or the editor types the keys into an edit field, see [editor](/vic/reference/widgets/editor/):
+
+```cpp
+vic::widget::editor::config_type ed_cfg = { &kb, &name };     // name is a widget::editfield
+vic::widget::editor ed(_head, ed_cfg);
 ```
 
 ## Configuration

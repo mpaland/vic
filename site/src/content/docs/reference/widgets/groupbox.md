@@ -8,8 +8,6 @@ sidebar:
 `groupbox` is a (rounded) frame with a title cut into the top border. It is static, draw it before the widgets inside
 it.
 
-![Widget demo](/vic/media/demo_widget.gif)
-
 ## Header
 
 ```cpp
@@ -18,16 +16,25 @@ it.
 
 ## Example
 
+![groupbox example](/vic/widgets/groupbox.png)
+
 ```cpp
 #include "widget/groupbox.h"
+#include "widget/progress.h"
 #include "font/Montserrat_10_aa2.h"
 
 static vic::font::Montserrat_10_aa2 font;
 
-vic::widget::groupbox::config_type cfg = { { 2, 84, 150, 196 }, 4U, &font, "FUEL",
+vic::widget::groupbox::config_type cfg = { { 2, 2, 130, 44 }, 4U, &font, "FUEL",
                                            vic::color::gray, vic::color::white, vic::color::black };
 vic::widget::groupbox grp(_head, cfg);
 grp.init();   // first, then the widgets inside
+
+vic::widget::progress::config_type bar_cfg = { { 12, 22 }, 108U, 12U, vic::widget::progress::left_to_right,
+                                               0, 100, vic::color::green, vic::color::gray04, vic::color::none };
+vic::widget::progress level(_head, bar_cfg);
+level.init();
+level.set_pos(70);
 ```
 
 ## Configuration

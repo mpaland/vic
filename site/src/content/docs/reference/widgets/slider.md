@@ -8,8 +8,6 @@ sidebar:
 `slider` is a track with a knob. The value is set by tapping on the track, a touch driver which sends `event_down` on
 every move gives a dragging knob.
 
-![Input demo](/vic/media/demo_input.gif)
-
 ## Header
 
 ```cpp
@@ -17,6 +15,8 @@ every move gives a dragging knob.
 ```
 
 ## Example
+
+![slider example](/vic/widgets/slider.png)
 
 ```cpp
 #include "widget/slider.h"

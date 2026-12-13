@@ -9,8 +9,6 @@ sidebar:
 divided into discrete segments, like the LED ring of a rotary knob. A value change draws only the changed ring sector
 or the segments which change their state.
 
-![Widget demo](/vic/media/demo_widget.gif)
-
 ## Header
 
 ```cpp
@@ -18,6 +16,8 @@ or the segments which change their state.
 ```
 
 ## Example
+
+![arc example](/vic/widgets/arc.png)
 
 ```cpp
 #include "widget/arc.h"

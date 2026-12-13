@@ -19,6 +19,8 @@ show their color dimmed. A value change draws only the segments which change the
 
 ## Example
 
+![vumeter example](/vic/widgets/vumeter.png)
+
 ```cpp
 #include "widget/vumeter.h"
 

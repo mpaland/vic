@@ -9,8 +9,6 @@ sidebar:
 byte wise with the least significant byte first, so there are no alignment requirements. `imagebutton` uses it to
 render its icon.
 
-![Widget demo](/vic/media/demo_widget.gif)
-
 ## Header
 
 ```cpp
@@ -18,6 +16,8 @@ render its icon.
 ```
 
 ## Example
+
+![bitmap example](/vic/widgets/bitmap.png)
 
 ```cpp
 #include "widget/bitmap.h"

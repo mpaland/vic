@@ -13,8 +13,6 @@ The keyboard is just a keyboard and the edit field just displays a text and a cu
 The editor draws nothing and is not focusable. It works the same with touch and with buttons (NEXT and ENTER, or a
 rotary knob, see [focus and buttons](/vic/reference/widgets/#focus-and-buttons)).
 
-![Keyboard demo](/vic/media/demo_keyboard.png)
-
 ## Header
 
 ```cpp
@@ -23,19 +21,32 @@ rotary knob, see [focus and buttons](/vic/reference/widgets/#focus-and-buttons))
 
 ## Example
 
+![editor example](/vic/widgets/editor.png)
+
 ```cpp
 #include "widget/editor.h"
+#include "font/Montserrat_12_aa2.h"
+#include "font/Montserrat_16_aa4.h"
 
+static vic::font::Montserrat_16_aa4 font_text;
+static vic::font::Montserrat_12_aa2 font_keys;
+typedef vic::widget::keyboard kb_type;
+
+static const kb_type::layout_type* layouts[] = { &kb_type::layout_qwerty(), &kb_type::layout_symbols() };
+vic::widget::editfield::config_type field_cfg = { { 4, 4, 206, 30 }, &font_text, 20U, 0U,
+                                                  vic::color::white, vic::color::black,
+                                                  vic::color::cyan, vic::color::gray08 };
+kb_type::config_type kb_cfg = { { 4, 36, 206, 134 }, 3U, 3U, &font_keys, layouts, 2U,
+                                vic::color::white, vic::color::white, vic::color::gray04, vic::color::gray02,
+                                vic::color::gray08, vic::color::black, vic::color::none };
 vic::widget::editfield field(_head, field_cfg);
-vic::widget::keyboard  kb(_head, kb_cfg);
+kb_type kb(_head, kb_cfg);
 vic::widget::editor::config_type cfg = { &kb, &field };
 vic::widget::editor ed(_head, cfg);
-field.init();
-kb.init();
-ed.set_event_handler(on_edit, nullptr);
 
 void on_edit(vic::widget::base& w, vic::vertex_type v, vic::widget::event_type ev, void* arg)
 {
+  (void)w; (void)v; (void)arg;
   if (ev == vic::widget::event_tap) {
     // accepted: field.get_text() is the new text
   }
@@ -43,6 +54,11 @@ void on_edit(vic::widget::base& w, vic::vertex_type v, vic::widget::event_type e
     // cancelled: the field shows the text of the session start again
   }
 }
+
+field.init();
+kb.init();
+field.set_text("Hello");
+ed.set_event_handler(on_edit, nullptr);
 ```
 
 ## Configuration

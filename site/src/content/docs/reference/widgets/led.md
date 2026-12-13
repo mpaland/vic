@@ -7,8 +7,6 @@ sidebar:
 
 `led` is a round or square indicator with an on and an off color.
 
-![Widget demo](/vic/media/demo_widget.gif)
-
 ## Header
 
 ```cpp
@@ -17,16 +15,32 @@ sidebar:
 
 ## Example
 
+![led example](/vic/widgets/led.png)
+
 ```cpp
 #include "widget/led.h"
 
-vic::widget::led::config_type cfg = { { 20, 20 }, 6U, vic::widget::led::shape_round,
+// round and anti aliased: on
+vic::widget::led::config_type cfg = { { 10, 10 }, 6U, vic::widget::led::shape_round,
                                       vic::color::green, vic::color::darkgreen, vic::color::gray08 };
-vic::widget::led l(_head, cfg);
-l.anti_aliasing_enable();
-l.init();
-l.set_state(true);
-l.toggle();
+vic::widget::led run(_head, cfg);
+run.anti_aliasing_enable();
+run.init();
+run.set_state(true);
+
+// round: off
+vic::widget::led::config_type err_cfg = { { 30, 10 }, 6U, vic::widget::led::shape_round,
+                                          vic::color::red, vic::color::darkred, vic::color::gray08 };
+vic::widget::led err(_head, err_cfg);
+err.anti_aliasing_enable();
+err.init();
+
+// square: toggled on
+vic::widget::led::config_type warn_cfg = { { 50, 10 }, 6U, vic::widget::led::shape_square,
+                                           vic::color::orange, vic::color::darkorange, vic::color::gray08 };
+vic::widget::led warn(_head, warn_cfg);
+warn.init();
+warn.toggle();
 ```
 
 ## Configuration

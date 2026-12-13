@@ -12,8 +12,6 @@ state.
 The widget lives in `widget/switch.h`, the class is named `toggle` because `switch` is a C++ keyword.
 :::
 
-![Input demo](/vic/media/demo_input.gif)
-
 ## Header
 
 ```cpp
@@ -21,6 +19,8 @@ The widget lives in `widget/switch.h`, the class is named `toggle` because `swit
 ```
 
 ## Example
+
+![switch example](/vic/widgets/switch.png)
 
 ```cpp
 #include "widget/switch.h"

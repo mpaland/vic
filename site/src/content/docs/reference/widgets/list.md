@@ -11,8 +11,6 @@ rows can come from a const array, from a [menu](/vic/reference/widgets/menu/) or
 The list has no logic of its own, it shows a selection and reports taps and ENTER to its handler. It works with touch
 and with buttons, and on monochrome displays.
 
-![Widget demo](/vic/media/demo_widget.gif)
-
 ## Header
 
 ```cpp
@@ -21,6 +19,8 @@ and with buttons, and on monochrome displays.
 
 ## Example
 
+![list example](/vic/widgets/list.png)
+
 ```cpp
 #include "widget/list.h"
 #include "font/LCD_6x8.h"
@@ -28,20 +28,31 @@ and with buttons, and on monochrome displays.
 static vic::font::LCD_6x8 font;
 typedef vic::widget::list list_type;
 
-// rows from a const array
+// rows from a const array: text, value and mark
 static const list_type::row_type rows[] = {
-  { "Red",   nullptr, list_type::MARK_NONE },
-  { "Green", nullptr, list_type::MARK_NONE },
-  { "Blue",  nullptr, list_type::MARK_NONE }
+  { "Brightness", "80 %",  list_type::MARK_NONE },
+  { "Dark mode",  nullptr, list_type::MARK_CHECK_ON },
+  { "Sound",      nullptr, list_type::MARK_CHECK_OFF },
+  { "Blue",       nullptr, list_type::MARK_RADIO_ON },
+  { "Green",      nullptr, list_type::MARK_RADIO_OFF }
 };
 list_type::config_type cfg = { { 0, 0, 128, 64 }, &font, 0U, 3U,
                                vic::color::white, vic::color::black,      // color_text, color_bg
                                vic::color::black, vic::color::white,      // color_sel_text, color_sel_bg
                                vic::color::none };                        // color_border
 list_type lst(_head, cfg);
+
+void on_list(vic::widget::base& w, vic::vertex_type v, vic::widget::event_type ev, void* arg)
+{
+  (void)w; (void)v; (void)arg;
+  if (ev == vic::widget::event_tap) {
+    // lst.get_selected() is the tapped row
+  }
+}
+
 lst.init();
-lst.set_rows(rows, 3U);
-lst.set_event_handler(on_list, nullptr);    // on_list() reads lst.get_selected() on event_tap
+lst.set_rows(rows, 5U);
+lst.set_event_handler(on_list, nullptr);
 ```
 
 Rows from the application data, e.g. live sensor values:

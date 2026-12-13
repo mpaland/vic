@@ -7,8 +7,6 @@ sidebar:
 
 `checkbox` is a square box with a check mark and a caption at the right. A tap toggles the state.
 
-![Input demo](/vic/media/demo_input.gif)
-
 ## Header
 
 ```cpp
@@ -16,6 +14,8 @@ sidebar:
 ```
 
 ## Example
+
+![checkbox example](/vic/widgets/checkbox.png)
 
 ```cpp
 #include "widget/checkbox.h"

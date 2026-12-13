@@ -8,8 +8,6 @@ sidebar:
 `textbox` renders a multi line text in a fixed cell. The text is wrapped at spaces to the cell width, `'\n'` forces a
 line break, and the visible part can be scrolled line by line.
 
-![Widget demo](/vic/media/demo_widget.gif)
-
 ## Header
 
 ```cpp
@@ -17,6 +15,8 @@ line break, and the visible part can be scrolled line by line.
 ```
 
 ## Example
+
+![textbox example](/vic/widgets/textbox.png)
 
 ```cpp
 #include "widget/textbox.h"

@@ -23,6 +23,8 @@ whose text changed.
 
 ## Example
 
+![roller example](/vic/widgets/roller.png)
+
 ```cpp
 #include "widget/roller.h"
 #include "font/Montserrat_16_aa4.h"
@@ -37,10 +39,18 @@ roller_type::config_type cfg = { { 10, 24, 70, 146 }, &font, 24U, 5U,     // rec
                                  vic::color::white, vic::color::blue,     // color_sel_text, color_sel_bg
                                  vic::color::none };                      // color_border
 roller_type month(_head, cfg);
+
+void on_month(vic::widget::base& w, vic::vertex_type v, vic::widget::event_type ev, void* arg)
+{
+  (void)v; (void)ev; (void)arg;
+  const std::uint16_t m = static_cast<roller_type&>(w).get_selected();   // 0 = Jan
+  (void)m;
+}
+
 month.init();
 month.set_options(months, 12U);
 month.set_selected(11U);                       // Dec
-month.set_event_handler(on_month, nullptr);    // on_month() reads month.get_selected()
+month.set_event_handler(on_month, nullptr);
 ```
 
 A numeric range, the minutes "00" to "59" (`get_value()` returns the value), and a source callback:

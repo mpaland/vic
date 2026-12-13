@@ -39,6 +39,8 @@ into outlines. See [icon or micro profile](https://github.com/mpaland/svgin#icon
 
 ## Example
 
+![svg example](/vic/widgets/svg.png)
+
 ```cpp
 #include "widget/svg.h"
 

@@ -21,7 +21,10 @@ change: a sweep sample is a few columns, a changed bar only the difference.
 
 ## Example
 
+![chart example](/vic/widgets/chart.png)
+
 ```cpp
+#include <cmath>
 #include "widget/chart.h"
 #include "font/LCD_6x10.h"
 
@@ -45,8 +48,11 @@ vic::widget::chart<120U, 2U> temp(_head, cfg);   // 120 points of 2 series, 480 
 temp.init();
 temp.anti_aliasing_enable();
 
-const std::int16_t sample[2] = { 42, 67 };
-temp.push(sample, 2U);                           // one sample of both series
+for (int i = 0; i < 100; ++i) {
+  const std::int16_t sample[2] = { static_cast<std::int16_t>(40 + 25 * std::sin(i * 0.12)),
+                                   static_cast<std::int16_t>(65 + 20 * std::cos(i * 0.07)) };
+  temp.push(sample, 2U);                         // one sample of both series, the sweep wraps at 120
+}
 ```
 
 Bars with day labels, stacked:

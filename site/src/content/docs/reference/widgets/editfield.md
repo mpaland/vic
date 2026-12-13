@@ -12,8 +12,6 @@ inserts a char at the cursor, `erase()` deletes the char before it. A mask char 
 dots drawn in the middle of the line.
 A text wider than the field scrolls, so the cursor always stays visible.
 
-![Keyboard demo](/vic/media/demo_keyboard.png)
-
 ## Header
 
 ```cpp
@@ -21,6 +19,8 @@ A text wider than the field scrolls, so the cursor always stays visible.
 ```
 
 ## Example
+
+![editfield example](/vic/widgets/editfield.png)
 
 ```cpp
 #include "widget/editfield.h"

@@ -8,8 +8,6 @@ sidebar:
 `compass` is a heading up compass rose: the rose rotates below a fixed pointer at the top. It has ticks every 10
 degree (longer every 30, longest every 90) and the cardinal letters N E S W inside the ring.
 
-![Input demo](/vic/media/demo_input.gif)
-
 ## Header
 
 ```cpp
@@ -17,6 +15,8 @@ degree (longer every 30, longest every 90) and the cardinal letters N E S W insi
 ```
 
 ## Example
+
+![compass example](/vic/widgets/compass.png)
 
 ```cpp
 #include "widget/compass.h"

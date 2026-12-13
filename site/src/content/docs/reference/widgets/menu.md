@@ -15,8 +15,6 @@ The whole tree can be `static const`, in flash. Nothing is created at runtime: t
 application and to small descriptors. The menu is operated by touch or by NEXT and ENTER alone, e.g. with two buttons
 or a rotary knob (see [focus and buttons](/vic/reference/widgets/#focus-and-buttons)). It works on monochrome displays.
 
-![Widget demo](/vic/media/demo_widget.gif)
-
 ## Header
 
 ```cpp
@@ -24,6 +22,8 @@ or a rotary knob (see [focus and buttons](/vic/reference/widgets/#focus-and-butt
 ```
 
 ## Example
+
+![menu example](/vic/widgets/menu.png)
 
 ```cpp
 #include "widget/menu.h"
@@ -64,20 +64,22 @@ menu_type::config_type cfg = { { { 0, 0, 128, 64 }, &font, 0U, 3U,
                                  vic::color::white, vic::color::black, vic::color::black, vic::color::white,
                                  vic::color::none }, true };
 menu_type mnu(_head, cfg);
+
+void on_menu(vic::widget::base& w, vic::vertex_type v, vic::widget::event_type ev, void* arg)
+{
+  (void)v; (void)ev; (void)arg;
+  const menu_type::item_type* it = static_cast<menu_type&>(w).get_item();
+  switch (it->id) {
+    case ID_AUDIO_OK : /* save the settings */ break;    // event_tap
+    case ID_NAME :     /* show an editor page */ break;
+    default : break;
+  }
+}
+
 mnu.init();
 mnu.set_root(root);
 mnu.set_event_handler(on_menu, nullptr);
 vic::widget::base::focus(vic::widget::event_next);     // the menu takes the focus
-
-void on_menu(vic::widget::base& w, vic::vertex_type v, vic::widget::event_type ev, void* arg)
-{
-  const menu_type::item_type* it = static_cast<menu_type&>(w).get_item();
-  switch (it->id) {
-    case ID_AUDIO_OK : save_settings(); break;           // event_tap
-    case ID_NAME :     open_name_editor(); break;        // the application shows an editor page
-    default : break;
-  }
-}
 ```
 
 ## Configuration

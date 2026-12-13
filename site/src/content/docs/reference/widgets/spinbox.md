@@ -8,8 +8,6 @@ sidebar:
 `spinbox` shows a numeric value between a minus and a plus button. A tap on a button changes the value by `step`, a
 long tap by `10 * step`. The value is shown with a fixed number of decimal places, without floating point.
 
-![Input demo](/vic/media/demo_input.gif)
-
 ## Header
 
 ```cpp
@@ -17,6 +15,8 @@ long tap by `10 * step`. The value is shown with a fixed number of decimal place
 ```
 
 ## Example
+
+![spinbox example](/vic/widgets/spinbox.png)
 
 ```cpp
 #include "widget/spinbox.h"

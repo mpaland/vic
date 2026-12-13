@@ -8,8 +8,6 @@ sidebar:
 `gauge` is a round gauge: an arc scale with colored bands and major ticks and a needle. The needle is a canvas sprite
 which restores the background by itself, so a value change costs only the needle pixels.
 
-![Gauges demo](/vic/media/demo_gauges.gif)
-
 ## Header
 
 ```cpp
@@ -17,6 +15,8 @@ which restores the background by itself, so a value change costs only the needle
 ```
 
 ## Example
+
+![gauge example](/vic/widgets/gauge.png)
 
 ```cpp
 #include "widget/gauge.h"

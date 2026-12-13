@@ -8,8 +8,6 @@ sidebar:
 `bargauge` is a linear scale: a strip with colored bands and ticks, an optional fill bar (bar graph style) and up to two
 triangle markers (pointers) beside the strip. The markers are canvas sprites, moving a marker costs only its pixels.
 
-![Gauges demo](/vic/media/demo_gauges.gif)
-
 ## Header
 
 ```cpp
@@ -17,6 +15,8 @@ triangle markers (pointers) beside the strip. The markers are canvas sprites, mo
 ```
 
 ## Example
+
+![bargauge example](/vic/widgets/bargauge.png)
 
 ```cpp
 #include "widget/bargauge.h"

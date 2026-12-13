@@ -19,10 +19,12 @@ a bolt shows the charging state.
 
 ## Example
 
+![battery example](/vic/widgets/battery.png)
+
 ```cpp
 #include "widget/battery.h"
 
-vic::widget::battery::config_type cfg = { { 290, 4 }, 24U, 11U, vic::widget::battery::left_to_right,
+vic::widget::battery::config_type cfg = { { 4, 4 }, 40U, 18U, vic::widget::battery::left_to_right,
                                           0U,                    // continuous level bar
                                           20U,                   // low level up to 20 %
                                           vic::color::green,     // level
@@ -34,6 +36,22 @@ vic::widget::battery bat(_head, cfg);
 bat.init();
 bat.set_level(75U);         // 0 = empty, 100 = full
 bat.set_charging(true);
+
+// 15 % is below level_low: drawn in the low level color
+vic::widget::battery::config_type low_cfg = { { 54, 4 }, 40U, 18U, vic::widget::battery::left_to_right, 0U, 20U,
+                                              vic::color::green, vic::color::red, vic::color::white,
+                                              vic::color::white, vic::color::black };
+vic::widget::battery low(_head, low_cfg);
+low.init();
+low.set_level(15U);
+
+// upright with 4 level blocks
+vic::widget::battery::config_type blk_cfg = { { 104, 2 }, 14U, 22U, vic::widget::battery::bottom_to_top, 4U, 20U,
+                                              vic::color::cyan, vic::color::red, vic::color::white,
+                                              vic::color::white, vic::color::black };
+vic::widget::battery blk(_head, blk_cfg);
+blk.init();
+blk.set_level(60U);
 ```
 
 ## Configuration

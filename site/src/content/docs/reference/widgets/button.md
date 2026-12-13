@@ -8,8 +8,6 @@ sidebar:
 `button` is a push button with a centered caption. It shows the pressed look between `event_down` and `event_up`, the
 tap itself is reported to the event handler. The button has no state of its own.
 
-![Input demo](/vic/media/demo_input.gif)
-
 ## Header
 
 ```cpp
@@ -17,6 +15,8 @@ tap itself is reported to the event handler. The button has no state of its own.
 ```
 
 ## Example
+
+![button example](/vic/widgets/button.png)
 
 ```cpp
 #include "widget/button.h"

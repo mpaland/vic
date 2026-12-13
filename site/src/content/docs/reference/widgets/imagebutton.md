@@ -9,8 +9,6 @@ sidebar:
 between `event_down` and `event_up`. In addition it has an active (latched) look, for example for the selected page of
 a soft key bar.
 
-![Input demo](/vic/media/demo_input.gif)
-
 ## Header
 
 ```cpp
@@ -18,6 +16,8 @@ a soft key bar.
 ```
 
 ## Example
+
+![imagebutton example](/vic/widgets/imagebutton.png)
 
 ```cpp
 #include "widget/imagebutton.h"

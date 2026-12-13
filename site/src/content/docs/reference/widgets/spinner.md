@@ -8,8 +8,6 @@ sidebar:
 `spinner` is a ring segment which rotates by a fixed angle on every `step()`, a busy indicator. A step draws only the
 changed sectors.
 
-![Widget demo](/vic/media/demo_widget.gif)
-
 ## Header
 
 ```cpp
@@ -17,6 +15,8 @@ changed sectors.
 ```
 
 ## Example
+
+![spinner example](/vic/widgets/spinner.png)
 
 ```cpp
 #include "widget/spinner.h"

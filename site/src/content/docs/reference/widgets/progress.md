@@ -7,8 +7,6 @@ sidebar:
 
 `progress` is a progress bar in four orientations. A position change draws only the changed part of the bar.
 
-![Widget demo](/vic/media/demo_widget.gif)
-
 ## Header
 
 ```cpp
@@ -16,6 +14,8 @@ sidebar:
 ```
 
 ## Example
+
+![progress example](/vic/widgets/progress.png)
 
 ```cpp
 #include "widget/progress.h"

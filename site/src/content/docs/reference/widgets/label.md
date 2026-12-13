@@ -8,8 +8,6 @@ sidebar:
 `label` is a text or numeric readout in a fixed cell. The text is redrawn only when it changes, so `set_text()` and
 `set_value()` can be called every frame. Numbers are formatted without floating point.
 
-![Gauges demo](/vic/media/demo_gauges.gif)
-
 ## Header
 
 ```cpp
@@ -18,20 +16,32 @@ sidebar:
 
 ## Example
 
+![label example](/vic/widgets/label.png)
+
 ```cpp
 #include "widget/label.h"
 #include "font/Montserrat_16_aa4.h"
 
 static vic::font::Montserrat_16_aa4 font;
 
-vic::widget::label::config_type cfg = { { 10, 10 }, 60U, 20U, &font, vic::widget::label::align_center,
-                                        vic::color::white, vic::color::black, vic::color::none };
-vic::widget::label lbl(_head, cfg);
-lbl.init();
-lbl.set_text("RPM");
-lbl.set_value(2100);             // "2100"
-lbl.set_value(270, 1U, " PSI");  // "27.0 PSI"
-lbl.set_text("\aFF6060HOT");     // inline color escape
+vic::widget::label::config_type cfg = { { 10, 10 }, 90U, 20U, &font, vic::widget::label::align_center,
+                                        vic::color::white, vic::color::black, vic::color::gray08 };
+vic::widget::label rpm(_head, cfg);
+rpm.init();
+rpm.set_text("RPM");
+rpm.set_value(2100);                 // "2100", drawn only if the text changes
+
+vic::widget::label::config_type psi_cfg = { { 10, 34 }, 90U, 20U, &font, vic::widget::label::align_right,
+                                            vic::color::cyan, vic::color::black, vic::color::none };
+vic::widget::label psi(_head, psi_cfg);
+psi.init();
+psi.set_value(270, 1U, " PSI");      // "27.0 PSI"
+
+vic::widget::label::config_type oil_cfg = { { 10, 58 }, 90U, 20U, &font, vic::widget::label::align_left,
+                                            vic::color::white, vic::color::black, vic::color::none };
+vic::widget::label oil(_head, oil_cfg);
+oil.init();
+oil.set_text("Oil \aFF6060HOT");     // inline color escape
 ```
 
 ## Configuration

@@ -21,6 +21,8 @@ the modules which changed.
 
 ## Example
 
+![qrcode example](/vic/widgets/qrcode.png)
+
 ```cpp
 #include "widget/qrcode.h"
 
