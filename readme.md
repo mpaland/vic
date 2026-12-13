@@ -32,7 +32,7 @@
 - Platform and CPU independent code, NO dependencies, NO STL, NO new/delete, NO `float` - just clean and pure C++(11)
 - Platform independent low level driver design with I/O abstraction, **the very same low level display driver runs everywhere**
 - Simple widgets like bitmaps (raw and XPM), SVG icons, QR codes, gauges, checkboxes, progress bars, etc.
-- Text entry and menus: edit field, on-screen keyboard, list and a `static const` menu tree, by touch or with NEXT / ENTER
+- Text entry and menus: edit field, on-screen keyboard, list, roller and a `static const` menu tree, by touch or with NEXT / ENTER
 - Support of scaling vector fonts
 - Support of different font formats (proportional, monospace), ASCII/UTF-8 support and text/font rendering
 - Framebuffer, viewport and blitter support
@@ -83,7 +83,7 @@ How VIC compares to other popular embedded display libraries:
 | Anti aliased fonts | ✅ | ✅ | ✅ | ✅ | ❌ | - |
 | Scalable vector fonts | ✅ | optional (Tiny TTF, FreeType) | ❌ | ❌ | ❌ | ❌ |
 | UTF-8 | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
-| Widgets | 26 (gauges, sliders, buttons, keyboard, menu ...) | 30+ with layouts, styles, themes | one button | one button | one button | menus and dialogs |
+| Widgets | 27 (gauges, sliders, buttons, keyboard, menu ...) | 30+ with layouts, styles, themes | one button | one button | one button | menus and dialogs |
 | Input | touch event routing, focus with NEXT / ENTER or a rotary knob | touch, keypad, encoder | touch drivers | touch driver (XPT2046) | ❌ | buttons, encoder |
 | PC simulator | Windows, X11 | SDL, X11, Wayland, Windows | SDL, OpenCV, Linux framebuffer | ❌ | ❌ | SDL |
 | Unit tests on every commit | ✅ | ✅ | build checks | ❌ | one host test | build tests |
@@ -347,6 +347,8 @@ decimal, hex, QWERTY, QWERTZ and symbol layouts, and `widget::editor` glues them
 the cursor, enter accepts, cancel or a long enter restores the text. Menus: `widget::list` is a scrollable list with
 a selection, check / radio marks, values and a scrollbar, `widget::menu` puts a menu tree on it which is completely
 `static const` (submenus, check, radio and value items, OK / Cancel pages which restore their values on cancel).
+`widget::roller` is a vertical value wheel with the selection in the center slot (texts, a numeric range with leading
+zeros or a source callback, an infinite wheel, faded outer slots), a few of them make a date or time picker.
 `demo/demo_input.cpp` is a settings page operated by a simulated touch.
 Displays without a touch are operated by buttons: `widget::base::focus(widget::event_next)` moves the focus from
 widget to widget and inside a widget (the keys of the keyboard, the value of a slider or spinbox), ENTER events go to
@@ -357,7 +359,7 @@ There are no styles and no theme engine, full featured GUIs belong to a library 
 
 `demo/demo_widget.cpp` shows every widget with its specific features (orientations, border, bitmap formats,
 alignment, color escapes, bands, ticks, fill mode, dual markers, anti aliasing, the input widgets operated by
-a simulated touch, the level meters and the batteries, SVG icons, a weather station with multicolor icons, QR codes, the on-screen keyboard, a menu and a list) on nine pages, 90 s recording:
+a simulated touch, the level meters and the batteries, SVG icons, a weather station with multicolor icons, QR codes, the on-screen keyboard, a menu, a list and a date / time picker out of rollers) on ten pages, the 90 s recording shows the first nine:
 
 ![](doc/demo_widget.gif)
 
@@ -672,6 +674,7 @@ Every widget takes the head and a `config_type` struct, `init()` draws it.
 | `editor` | `set_field()`, `accept()`, `cancel()`, `get_key()`, handler: `event_tap` accepted, `event_long_tap` cancelled |
 | `list` | `set_source()`, `set_rows()`, `set_selected()`, `refresh()`, `set_edit()`, `row_at()` |
 | `menu` | `set_root()`, `get_node()`, `get_item()`, `back()`, `refresh()`, `event_enable()` |
+| `roller` | `set_options()`, `set_range()`, `set_source()`, `set_selected()`, `set_value()`, `refresh()` |
 
 Input routing:
 ```cpp

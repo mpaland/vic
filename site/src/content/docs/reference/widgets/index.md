@@ -39,7 +39,7 @@ prog.set_pos(50);                         // delta draw: only the changed part o
 - A widget draws within a `present_lock()` of its drawing context, so the head is presented once per change.
 - Setters draw as little as possible: `progress`, `arc`, `spinner`, `vumeter`, `battery`, the fill of `bargauge`,
   the typing and the cursor of `editfield` and a new text of the same version in `qrcode` are delta drawn, `keyboard` draws only the pressed key or the keys changed by shift,
-  `list` and `menu` draw only the changed rows,
+  `list` and `menu` draw only the changed rows, `roller` only the slots whose text changed,
   `label`, `checkbox`, `led`, `toggle`, `slider`, `spinbox`, `compass` and `svg` redraw only on a changed value.
 - Colors with `color::none` (for example `color_bg` or `color_border`) mean "don't draw this part", the background
   below is left untouched.
@@ -146,6 +146,7 @@ Widgets react to these events by themselves:
 | `editor` | Gets the keys of its keyboard: inserts and erases at the cursor of its `editfield`, enter accepts, cancel / long enter restores the text; a tap on the field places the cursor |
 | `list` | `event_down` selects the row under the finger (dragging scrolls), `event_tap` / `event_long_tap` select it |
 | `menu` | A tap acts on the item like ENTER, a long tap cancels / goes back, in value edit mode taps on the row halves step the value |
+| `roller` | Dragging (`event_down` at every move) selects one option per slot height, `event_tap` on an outer slot selects its option |
 | all others | no own reaction, the event handler is still called (a LED can act as a button) |
 
 The [input example](/vic/examples/input/) operates a complete settings page with a simulated touch.
@@ -189,6 +190,7 @@ if (enter_released) {
 | `keyboard` | The focused key is drawn pressed | Next / previous key, past the last / first key the focus moves on | Enters the focused key, the focus stays, enter and cancel move it on |
 | `list` | Frame in `color_text` | Next / previous row, past the last / first row the focus moves on (alone it wraps) | Reported to the handler, the focus stays |
 | `menu` | Its list | Next / previous item, in value edit mode the value up / down (wraps) | Opens, toggles, edits or accepts the item; long ENTER cancels / goes back |
+| `roller` | Frame in `color_text` | Next / previous option, NEXT wraps from the last to the first | Accepts: the handler gets the tap, the focus moves on |
 | all others | Not focusable | | |
 
 With NEXT wrapping around, two buttons reach every value of a slider or spinbox. A focus change redraws the two
@@ -228,6 +230,7 @@ on release `event_up` and `event_tap`, or `event_long_tap` after a long press.
 | [`menu`](/vic/reference/widgets/menu/) | `widget/menu.h` | Menu tree in flash with submenus, check / radio / value items and OK / Cancel pages |
 | [`progress`](/vic/reference/widgets/progress/) | `widget/progress.h` | Progress bar in four orientations |
 | [`qrcode`](/vic/reference/widgets/qrcode/) | `widget/qrcode.h` | QR code of a text, versions 1 to 40, all ECC levels, own encoder |
+| [`roller`](/vic/reference/widgets/roller/) | `widget/roller.h` | Vertical value wheel with the selection in the center slot, a date or time picker |
 | [`slider`](/vic/reference/widgets/slider/) | `widget/slider.h` | Track with a knob |
 | [`spinbox`](/vic/reference/widgets/spinbox/) | `widget/spinbox.h` | Numeric value with minus and plus buttons |
 | [`spinner`](/vic/reference/widgets/spinner/) | `widget/spinner.h` | Rotating ring segment, a busy indicator |
