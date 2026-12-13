@@ -30,6 +30,7 @@
 #include "widget/list.h"
 #include "widget/menu.h"
 #include "widget/roller.h"
+#include "widget/chart.h"
 #include "widget/qrcode.h"
 #include "font/LCD_6x8.h"
 #include "font/Montserrat_12_aa2.h"
@@ -3956,4 +3957,344 @@ TEST_CASE(widget_roller_mono)
     }
   }
   CHECK_EQ(count_in(m, { 1, 1, 39, 13 }, color::white), 0U);     // empty space above the slots
+}
+
+
+///////////////////////////////////////////////////////////////////////////////
+// C H A R T
+//
+
+namespace {
+
+typedef widget::chart<> chart_t;    // the types of all charts
+
+// deterministic pseudo random numbers of the chart tests
+struct chart_rng
+{
+  std::uint32_t s;
+  std::uint32_t next() { s = s * 1103515245U + 12345U; return (s >> 16) & 0x7FFFU; }
+  std::int16_t  value(std::int16_t lower, std::int16_t upper)
+  {
+    // 1 / 8 NONE, some values outside the range
+    if ((next() % 8U) == 0U) {
+      return chart_t::NONE;
+    }
+    return static_cast<std::int16_t>(lower - 5 + static_cast<std::int32_t>(next() % static_cast<std::uint32_t>(upper - lower + 11)));
+  }
+};
+
+typedef head::memory<64, 40> chart_head;
+
+enum chart_op { chart_push, chart_set_value, chart_set_values };
+
+// apply random changes to a chart (delta drawn) and its twin (redrawn after every step), both must be identical
+template <std::uint16_t Points, std::uint8_t Series>
+void chart_delta_check(const chart_t::config_type& cfg, chart_op op, bool aa, std::uint32_t seed, int steps)
+{
+  chart_head a, b;
+  widget::chart<Points, Series> ca(a, cfg), cb(b, cfg);
+  ca.anti_aliasing_enable(aa);
+  cb.anti_aliasing_enable(aa);
+  ca.init();
+  cb.init();
+  chart_rng rng = { seed };
+  for (int n = 0; n < steps; ++n) {
+    std::int16_t vals[Points];
+    for (std::uint16_t i = 0U; i < Points; ++i) {
+      vals[i] = rng.value(cfg.range_lower, cfg.range_upper);
+    }
+    const std::uint8_t series = static_cast<std::uint8_t>(rng.next() % cfg.series_count);
+    switch (op) {
+      case chart_push :
+        ca.push(vals, cfg.series_count);
+        cb.push(vals, cfg.series_count);
+        break;
+      case chart_set_value : {
+        const std::uint16_t index = static_cast<std::uint16_t>(rng.next() % Points);
+        ca.set_value(series, index, vals[0]);
+        cb.set_value(series, index, vals[0]);
+        break;
+      }
+      default : {
+        // keep most values, change a few runs
+        for (std::uint16_t i = 0U; i < Points; ++i) {
+          if ((rng.next() % 3U) != 0U) {
+            vals[i] = cb.get_value(series, i);
+          }
+        }
+        ca.set_values(series, vals, Points);
+        cb.set_values(series, vals, Points);
+        break;
+      }
+    }
+    for (std::uint16_t i = 0U; i < Points; ++i) {
+      CHECK_EQ(ca.get_value(series, i), cb.get_value(series, i));
+    }
+    cb.redraw();
+    if (!CHECK_SAME_BUFFER(a, b)) {
+      std::printf("    step %d, op %d, aa %d\n", n, static_cast<int>(op), aa ? 1 : 0);
+      return;
+    }
+  }
+}
+
+const chart_t::series_type chart_lines[] = {
+  { chart_t::LINE | chart_t::AREA,  color::cyan,   1U },
+  { chart_t::LINE | chart_t::POINT, color::yellow, 3U }
+};
+
+const chart_t::series_type chart_bars[] = {
+  { chart_t::BAR,                   color::red,    0U },
+  { chart_t::BAR | chart_t::LINE,   color::green,  2U },
+  { chart_t::BAR,                   color::blue,   0U }
+};
+
+const chart_t::series_type chart_xy[] = {
+  { 0U,                             color::none,   0U },    // x values
+  { chart_t::LINE | chart_t::POINT, color::cyan,   1U },
+  { chart_t::POINT,                 color::yellow, 4U }
+};
+
+const chart_t::threshold_type chart_limits[] = { { 30, color::red }, { 80, color::orange } };
+
+const char* const chart_days[] = { "a", "b", "c" };
+
+chart_t::config_type chart_config(chart_t::mode_type mode, const chart_t::series_type* series, std::uint8_t series_count, bool stacked,
+                                  std::int16_t lower, std::int16_t upper, const font::font_type* font = nullptr)
+{
+  const chart_t::config_type cfg = { { 2, 1, 62, 38 }, mode, lower, upper, 0, 100, series, series_count, stacked, 3U, 2U,
+                                     chart_limits, 2U, font, 1U, chart_days, 3U,
+                                     color::gray04, color::white, color::black, color::gray08 };
+  return cfg;
+}
+
+} // namespace
+
+
+TEST_CASE(widget_chart_bars_grid_threshold)
+{
+  head::memory<12, 8> h;
+  static const chart_t::series_type series[] = { { chart_t::BAR, color::red, 0U } };
+  static const chart_t::threshold_type limits[] = { { 4, color::yellow } };
+  const chart_t::config_type cfg = { { 0, 0, 12, 8 }, chart_t::sweep, 0, 5, 0, 0, series, 1U, false, 0U, 1U,
+                                     limits, 1U, nullptr, 0U, nullptr, 0U, color::gray04, color::white, color::darkgray, color::none };
+  const vic_test::palette pal = { { { 'B', color::red }, { 'G', color::darkgray }, { 'g', color::gray04 }, { 'T', color::yellow } }, 4U, color::none };
+  widget::chart<4U, 1U> c(h, cfg);
+  c.init();
+  CHECK_EQ(c.get_value(0U, 0U), chart_t::NONE);
+  static const std::int16_t v[] = { 5, 2, 0, 3 };
+  c.set_values(0U, v, 4U);
+  // slots of 2, 3, 2, 3 pixel, bars of 3/4 slot, the zero bar is one pixel on the baseline
+  CHECK_RASTER(h, pal,
+    "GGGGGGGGGGGG",
+    "GBGGGGGGGGGG",
+    "TBTTTTTTTTTT",
+    "gBggggggBBgg",
+    "GBGBBGGGBBGG",
+    "GBGBBGGGBBGG",
+    "GBGBBGBGBBGG",
+    "GGGGGGGGGGGG");
+
+  // only the changed part of the slot is drawn: background, grid, threshold and bar of 3 x 3 pixel
+  h.reset_counters();
+  c.set_value(0U, 1U, 4);
+  CHECK_EQ(c.get_value(0U, 1U), 4);
+  CHECK_EQ(h.pixel_set_count(), 21U);
+  CHECK_RASTER(h, pal,
+    "GGGGGGGGGGGG",
+    "GBGGGGGGGGGG",
+    "TBTBBTTTTTTT",
+    "gBgBBgggBBgg",
+    "GBGBBGGGBBGG",
+    "GBGBBGGGBBGG",
+    "GBGBBGBGBBGG",
+    "GGGGGGGGGGGG");
+
+  // same value: nothing is drawn, invalid indexes are ignored
+  h.reset_counters();
+  c.set_value(0U, 1U, 4);
+  c.set_value(0U, 4U, 1);
+  c.set_value(1U, 0U, 1);
+  CHECK_EQ(h.pixel_set_count(), 0U);
+  CHECK_EQ(c.get_value(0U, 4U), chart_t::NONE);
+  CHECK_EQ(c.get_value(1U, 0U), chart_t::NONE);
+
+  // clear() removes all bars
+  c.clear();
+  CHECK_EQ(vic_test::count_pixels(h, color::red), 0U);
+  CHECK(c.find({ 11, 7 }) == &c);
+  CHECK(c.find({ 12, 7 }) == nullptr);
+}
+
+
+TEST_CASE(widget_chart_stacked)
+{
+  head::memory<8, 8> h;
+  static const chart_t::series_type series[] = { { chart_t::BAR, color::red, 0U }, { chart_t::BAR, color::green, 0U } };
+  const chart_t::config_type cfg = { { 0, 0, 8, 8 }, chart_t::sweep, 0, 5, 0, 0, series, 2U, true, 0U, 0U,
+                                     nullptr, 0U, nullptr, 0U, nullptr, 0U, color::none, color::white, color::black, color::none };
+  const vic_test::palette pal = { { { 'R', color::red }, { 'N', color::green }, { 'K', color::black } }, 3U, color::none };
+  widget::chart<2U, 2U> c(h, cfg);
+  c.init();
+  static const std::int16_t s0[] = { 2, 1 };
+  static const std::int16_t s1[] = { 3, chart_t::NONE };
+  c.set_values(0U, s0, 2U);
+  c.set_values(1U, s1, 2U);
+  CHECK_RASTER(h, pal,
+    "KKKKKKKK",
+    "KNNKKKKK",
+    "KNNKKKKK",
+    "KNNKKKKK",
+    "KNNKKKKK",
+    "KRRKRRKK",
+    "KRRKRRKK",
+    "KKKKKKKK");
+  // the lower bar grows, the upper one moves up and is clamped at the range
+  c.set_value(0U, 0U, 3);
+  CHECK_RASTER(h, pal,
+    "KKKKKKKK",
+    "KNNKKKKK",
+    "KNNKKKKK",
+    "KNNKKKKK",
+    "KRRKKKKK",
+    "KRRKRRKK",
+    "KRRKRRKK",
+    "KKKKKKKK");
+}
+
+
+TEST_CASE(widget_chart_line_gap)
+{
+  // 5 points over an area of 11 x 5 pixel (one pixel halo): x = 1, 4, 6, 9, 11 and y = 5 - value
+  head::memory<13, 7> h;
+  static const chart_t::series_type series[] = { { chart_t::LINE, color::white, 1U } };
+  const chart_t::config_type cfg = { { 0, 0, 13, 7 }, chart_t::sweep, 0, 4, 0, 0, series, 1U, false, 0U, 0U,
+                                     nullptr, 0U, nullptr, 0U, nullptr, 0U, color::none, color::white, color::black, color::none };
+  widget::chart<5U, 1U> c(h, cfg);
+  c.init();
+  static const std::int16_t v[] = { 0, 4, 2, 2, chart_t::NONE };
+  c.set_values(0U, v, 5U);
+  CHECK_PIXELS(h, { { 1, 5 }, color::white }, { { 4, 1 }, color::white }, { { 6, 3 }, color::white }, { { 7, 3 }, color::white },
+                  { { 9, 3 }, color::white }, { { 10, 3 }, color::black }, { { 11, 1 }, color::black }, { { 0, 5 }, color::black });
+  // the last point closes the gap
+  c.set_value(0U, 4U, 4);
+  CHECK_PIXELS(h, { { 9, 3 }, color::white }, { { 11, 1 }, color::white });
+  // NONE in the middle breaks the line in two
+  c.set_value(0U, 2U, chart_t::NONE);
+  CHECK_PIXELS(h, { { 6, 3 }, color::black }, { { 7, 3 }, color::black }, { { 4, 1 }, color::white }, { { 9, 3 }, color::white });
+}
+
+
+TEST_CASE(widget_chart_sweep_and_shift)
+{
+  head::memory<13, 7> h;
+  static const chart_t::series_type series[] = { { chart_t::POINT, color::white, 1U } };
+  chart_t::config_type cfg = { { 0, 0, 13, 7 }, chart_t::sweep, 0, 4, 0, 0, series, 1U, false, 0U, 0U,
+                               nullptr, 0U, nullptr, 0U, nullptr, 0U, color::none, color::white, color::black, color::none };
+  {
+    // sweep: written from left to right, the point after the newest one is the gap
+    widget::chart<5U, 1U> c(h, cfg);
+    c.init();
+    for (std::int16_t n = 0; n < 7; ++n) {
+      c.push(n);
+    }
+    // 0 1 2 3 4 5 6 -> slots 5 6 NONE 3 4
+    CHECK_EQ(c.get_value(0U, 0U), 5);
+    CHECK_EQ(c.get_value(0U, 1U), 6);
+    CHECK_EQ(c.get_value(0U, 2U), chart_t::NONE);
+    CHECK_EQ(c.get_value(0U, 3U), 3);
+    CHECK_EQ(c.get_value(0U, 4U), 4);
+    CHECK_EQ(vic_test::count_pixels(h, color::white), 4U);
+  }
+  {
+    // shift: the newest value is the right one
+    cfg.mode = chart_t::shift;
+    widget::chart<5U, 1U> c(h, cfg);
+    c.init();
+    for (std::int16_t n = 0; n < 7; ++n) {
+      c.push(n);
+    }
+    CHECK_EQ(c.get_value(0U, 0U), 2);
+    CHECK_EQ(c.get_value(0U, 4U), 6);
+    CHECK_PIXELS(h, { { 1, 3 }, color::white }, { { 11, 1 }, color::white });   // 2 and 6 (clamped to 4)
+  }
+}
+
+
+TEST_CASE(widget_chart_xy)
+{
+  // series 0 holds the x values, the oldest point drops
+  head::memory<13, 7> h;
+  static const chart_t::series_type series[] = { { 0U, color::none, 0U }, { chart_t::POINT, color::white, 1U } };
+  const chart_t::config_type cfg = { { 0, 0, 13, 7 }, chart_t::xy, 0, 4, 0, 10, series, 2U, false, 0U, 0U,
+                                     nullptr, 0U, nullptr, 0U, nullptr, 0U, color::none, color::white, color::black, color::none };
+  widget::chart<3U, 2U> c(h, cfg);
+  c.init();
+  const std::int16_t p0[] = { 0, 0 }, p1[] = { 10, 4 }, p2[] = { 5, 2 }, p3[] = { 10, 0 };
+  c.push(p0, 2U);
+  c.push(p1, 2U);
+  c.push(p2, 2U);
+  CHECK_PIXELS(h, { { 1, 5 }, color::white }, { { 11, 1 }, color::white }, { { 6, 3 }, color::white });
+  c.push(p3, 2U);
+  CHECK_EQ(c.get_value(0U, 0U), 10);
+  CHECK_EQ(c.get_value(1U, 0U), 4);
+  CHECK_PIXELS(h, { { 1, 5 }, color::black }, { { 11, 1 }, color::white }, { { 6, 3 }, color::white }, { { 11, 5 }, color::white });
+}
+
+
+TEST_CASE(widget_chart_labels)
+{
+  // value labels left of the plot, x labels below, the plot starts right of the widest value label
+  chart_head h;
+  chart_t::config_type cfg = chart_config(chart_t::sweep, chart_lines, 2U, false, 0, 100, &test_font);
+  widget::chart<16U, 2U> c(h, cfg);
+  c.init();
+  // "10.0" is 4 chars of 6 pixel, 2 pixel gap: the frame is at x = 2 + 24 + 2
+  CHECK_PIXELS(h, { { 28, 1 }, color::gray08 }, { { 61, 1 }, color::gray08 }, { { 28, 28 }, color::gray08 }, { { 28, 5 }, color::gray08 });
+  CHECK(vic_test::count_pixels(h, color::white) > 0U);
+  // a new range changes the labels and the layout
+  c.set_range(0, 5);
+  CHECK_PIXELS(h, { { 28, 5 }, color::black }, { { 22, 5 }, color::gray08 });
+}
+
+
+TEST_CASE(widget_chart_delta_equals_redraw)
+{
+  for (int aa = 0; aa < 2; ++aa) {
+    // line, area and wide lines with points, labels
+    chart_delta_check<16U, 2U>(chart_config(chart_t::sweep, chart_lines, 2U, false, 0, 100, &test_font), chart_push,       aa != 0, 1U, 40);
+    chart_delta_check<16U, 2U>(chart_config(chart_t::sweep, chart_lines, 2U, false, 0, 100),             chart_set_value,  aa != 0, 2U, 40);
+    chart_delta_check<16U, 2U>(chart_config(chart_t::sweep, chart_lines, 2U, false, -50, 50),            chart_set_values, aa != 0, 3U, 20);
+    chart_delta_check<16U, 2U>(chart_config(chart_t::shift, chart_lines, 2U, false, 0, 100),             chart_push,       aa != 0, 4U, 20);
+    // bars side by side with a line on the bars, negative values
+    chart_delta_check<8U, 3U>(chart_config(chart_t::sweep, chart_bars, 3U, false, -40, 60),              chart_push,       aa != 0, 5U, 30);
+    chart_delta_check<8U, 3U>(chart_config(chart_t::sweep, chart_bars, 3U, false, -40, 60),              chart_set_value,  aa != 0, 6U, 40);
+    // stacked bars
+    chart_delta_check<8U, 3U>(chart_config(chart_t::sweep, chart_bars, 3U, true, -40, 60),               chart_set_value,  aa != 0, 7U, 40);
+    chart_delta_check<8U, 3U>(chart_config(chart_t::sweep, chart_bars, 3U, true, -40, 60),               chart_set_values, aa != 0, 8U, 20);
+    // xy plot
+    chart_delta_check<12U, 3U>(chart_config(chart_t::xy, chart_xy, 3U, false, 0, 100),                   chart_push,       aa != 0, 9U, 40);
+    chart_delta_check<12U, 3U>(chart_config(chart_t::xy, chart_xy, 3U, false, 0, 100),                   chart_set_value,  aa != 0, 10U, 40);
+  }
+}
+
+
+TEST_CASE(widget_chart_delta_pixels)
+{
+  // a sweep push draws only the region of the changed points, not the plot
+  chart_head h;
+  widget::chart<16U, 2U> c(h, chart_config(chart_t::sweep, chart_lines, 2U, false, 0, 100));
+  c.init();
+  for (std::int16_t n = 0; n < 10; ++n) {
+    const std::int16_t v[2] = { static_cast<std::int16_t>(40 + n), static_cast<std::int16_t>(60 - n) };
+    c.push(v, 2U);
+  }
+  h.reset_counters();
+  c.redraw();
+  const std::size_t full = h.pixel_set_count();
+  h.reset_counters();
+  const std::int16_t v[2] = { 52, 47 };
+  c.push(v, 2U);
+  CHECK(h.pixel_set_count() > 0U);
+  CHECK(h.pixel_set_count() < full / 3U);
 }
