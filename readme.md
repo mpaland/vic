@@ -32,6 +32,7 @@
 - Platform and CPU independent code, NO dependencies, NO STL, NO new/delete, NO `float` - just clean and pure C++(11)
 - Platform independent low level driver design with I/O abstraction, **the very same low level display driver runs everywhere**
 - Simple widgets like bitmaps (raw and XPM), SVG icons, QR codes, gauges, checkboxes, progress bars, etc.
+- Text entry and menus: edit field, on-screen keyboard, list and a `static const` menu tree, by touch or with NEXT / ENTER
 - Support of scaling vector fonts
 - Support of different font formats (proportional, monospace), ASCII/UTF-8 support and text/font rendering
 - Framebuffer, viewport and blitter support
@@ -82,8 +83,8 @@ How VIC compares to other popular embedded display libraries:
 | Anti aliased fonts | ✅ | ✅ | ✅ | ✅ | ❌ | - |
 | Scalable vector fonts | ✅ | optional (Tiny TTF, FreeType) | ❌ | ❌ | ❌ | ❌ |
 | UTF-8 | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
-| Widgets | 20 (gauges, sliders, buttons ...) | 30+ with layouts, styles, themes | one button | one button | one button | menus and dialogs |
-| Input | touch event routing | touch, keypad, encoder | touch drivers | touch driver (XPT2046) | ❌ | buttons, encoder |
+| Widgets | 26 (gauges, sliders, buttons, keyboard, menu ...) | 30+ with layouts, styles, themes | one button | one button | one button | menus and dialogs |
+| Input | touch event routing, focus with NEXT / ENTER or a rotary knob | touch, keypad, encoder | touch drivers | touch driver (XPT2046) | ❌ | buttons, encoder |
 | PC simulator | Windows, X11 | SDL, X11, Wayland, Windows | SDL, OpenCV, Linux framebuffer | ❌ | ❌ | SDL |
 | Unit tests on every commit | ✅ | ✅ | build checks | ❌ | one host test | build tests |
 
@@ -180,7 +181,7 @@ The Text Renderer is responsible for rendering text fonts on graphic displays. I
 
 Fonts are header files in `src/font/`, a font is a class with one `info()` method which returns the glyph data
 (`font::font_type`, see `src/font.h`). Available fonts:
-- `LCD_6x8`, `LCD_6x10`, `LCD_8x8`: monospaced 1 bit pixel fonts for small displays
+- `LCD_6x8`, `LCD_6x10`, `LCD_8x8`: monospaced 1 bit pixel fonts for small displays, ASCII + Latin-1
 - `Montserrat_10_aa2`, `Montserrat_12_aa2`, `Montserrat_16_aa4`, `Montserrat_24_aa4`: proportional, anti aliased,
   ASCII + Latin-1, generated from the Montserrat TTF (OFL)
 - `Montserrat_fixed_14_aa4`: monospaced Montserrat (9 pixel cell, wide glyphs condensed), anti aliased, ASCII + Latin-1
@@ -192,7 +193,8 @@ Fonts are header files in `src/font/`, a font is a class with one `info()` metho
 - `Arial_std_12_aa2`, `Arial_num_16x24_aa4`: legacy fonts
 
 Vector (outline) fonts scale to any size, one header serves all sizes: `set_font(font, size)`, size is the line
-height in pixel. Stems, bars and dot rows are hinted to whole pixels, so they stay crisp at every size:
+height in pixel. Stems, bars and dot rows are hinted to whole pixels, so they stay crisp at every size, the umlaut
+dots keep a 1 pixel gap to the letter and to each other:
 - `Montserrat_vec` (27 KB), `Michroma_vec` (32 KB): proportional, ASCII + Latin-1 (OFL)
 - `Orbitron_vec` (23 KB): proportional, geometric, ASCII and most of Latin-1 (OFL)
 - `Doto_vec` (26 KB, the dots are stored as moves of one dot): dot matrix with round dots, the look of an LED display, ASCII + Latin-1
@@ -697,7 +699,8 @@ rotation and anti aliasing), the anti aliasing comparison (`demo_aa.cpp`), a fon
 through all fonts with a pangram, digits and Latin-1 samples), the widget demo (`demo_widget.cpp`, every widget
 with its features), the gauge demo (`demo_gauges.cpp`, an aircraft engine page), the input demo
 (`demo_input.cpp`, a settings page operated by a simulated touch), the keyboard demo (`demo_keyboard.cpp`, text
-entry with the on-screen keyboards) and the fill demo (`demo_fill.cpp`, the flood fill
+entry with the on-screen keyboards), the focus demo (`demo_focus.cpp`, a menu on a 128 x 64 monochrome display
+operated by a rotary knob) and the fill demo (`demo_fill.cpp`, the flood fill
 in slow motion on a RGB565 framebuffer).
 
 `demo/heads/` holds one small portable program per head (`vic_head_<name>`): it instantiates the head for a common

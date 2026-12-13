@@ -85,9 +85,11 @@ The Windows `main.cpp` contains a multihead variant too, see [Multiple heads](/v
 | `demo_sprite.cpp` | Sheet and canvas sprites, rotation, z-order, alpha blending, collision detection |
 | `demo_gauges.cpp` | An aircraft engine page with round gauges, bar gauges, labels and group boxes |
 | `demo_input.cpp` | A settings page with input widgets and a compass, operated by a simulated touch |
+| `demo_keyboard.cpp` | A PIN and a name entered with the on-screen keyboards, operated by a simulated touch |
+| `demo_focus.cpp` | A menu with editor pages on a 128 x 64 monochrome display, operated by a rotary knob (mouse wheel and click) |
 | `demo_aa.cpp` | The same scene without and with anti aliasing side by side, with a magnifier |
 | `demo_clock.cpp` | An analog clock with gradient face and sprite hands drawn with a brush |
-| `demo_widget.cpp` | Every widget with its features on six alternating pages, the last two with SVG icons |
+| `demo_widget.cpp` | Every widget with its features on nine alternating pages, with SVG icons, a weather station, QR codes, the on-screen keyboard, a menu and a list |
 
 `demo/heads/` holds one small portable program per head (`vic_head_<name>`) which draws a test scene and dumps the
 command / data stream of the head to stdout, see [Heads](/vic/heads/).

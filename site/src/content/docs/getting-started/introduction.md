@@ -27,7 +27,8 @@ uses no heap, no STL and no floating point.
   displays into one big screen.
 - Platform independent [head drivers](/vic/heads/) with an I/O abstraction: the very same display driver runs
   everywhere.
-- [Widgets](/vic/reference/widgets/) like bitmaps (raw and XPM), QR codes, gauges, labels, checkboxes, progress bars, sliders.
+- [Widgets](/vic/reference/widgets/) like bitmaps (raw and XPM), QR codes, gauges, labels, checkboxes, progress bars, sliders,
+  an on-screen keyboard with edit field, a list and a `static const` menu tree, by touch or with NEXT / ENTER.
 - Bitmap and scaling [vector fonts](/vic/reference/fonts/), proportional and monospaced, ASCII / UTF-8.
 - Framebuffer, viewport and blitter support.
 - Clean C++, lint and `/W4` warning free, unit tested with MSVC, GCC, Clang and sanitizers on every commit.
