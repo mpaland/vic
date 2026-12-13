@@ -367,6 +367,10 @@ a simulated touch, the level meters and the batteries, SVG icons, a weather stat
 
 ![](doc/demo_widget.gif)
 
+The tenth page shows the roller widget, a date picker operated by touch and a time picker operated by a knob:
+
+![](doc/demo_widget_page10.png)
+
 The eleventh page shows the chart widget: a sweep with area and alarm threshold, an xy plot, stacked bars with
 day labels and a scrolling line:
 
