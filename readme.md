@@ -218,7 +218,9 @@ python tools/fontgen.py src/font/ttf/Montserrat-Regular.ttf --size 12 --bpp 2
 python tools/fontgen.py myfont.ttf --size 20 --bpp 4 --ranges 20-7E --name MyFont_20 --preview myfont.png
 ```
 The glyphs are hinted with the FreeType auto hinter and stems thinner than a pixel are darkened, so a stem is one
-solid pixel column instead of two gray ones (`--darken`, automatic by default).
+solid pixel column instead of two gray ones (`--darken`, automatic by default). The anti aliased glyphs are sharpened:
+faint thin strokes get the full intensity, the gray pixels beside straight stems are rounded to whole pixels and the
+umlauts get solid dots with a gap to the letter (`--no-sharpen`).
 `tools/gen_fonts.cmd` regenerates all fonts above. Rule of thumb for the flash size: about
 `glyphs * (height * width * bpp / 8 + 8)` byte, e.g. 190 glyphs of a 12 px 2 bit font take about 5 KB, a 24 px
 4 bit font about 30 KB. Restrict the ranges (`--ranges 30-39` for digits) if a display only shows numbers.

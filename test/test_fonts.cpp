@@ -156,14 +156,14 @@ TEST_CASE(fonts_render)
     CHECK_MSG(t.char_height() == fonts[f].size, fonts[f].name);
     CHECK_MSG(t.char_width() > 0U, fonts[f].name);
 
-    // "Age" renders inside its extent (the round 'e' has anti aliased pixels in every font, the straight strokes of
+    // "Aga" renders inside its extent (the round 'a' has anti aliased pixels in every font, the straight strokes of
     // 'A' and 'g' of a geometric font like Orbitron may be all solid)
     rect_type r;
-    CHECK_EQ(t.get_extend(r, (const std::uint8_t*)"Age"), 3U);
+    CHECK_EQ(t.get_extend(r, (const std::uint8_t*)"Aga"), 3U);
     CHECK_MSG(r.bottom == fonts[f].size, fonts[f].name);
     CHECK_MSG(r.right > 0 && r.right < 60, fonts[f].name);
     t.set_pos({ 4, 4 });
-    t.out((const std::uint8_t*)"Age");
+    t.out((const std::uint8_t*)"Aga");
     CHECK_MSG(vic_test::count_pixels_not(h, color::none) > 10U, fonts[f].name);
     bool inside = true, has_partial = false, has_full = false;
     for (std::int16_t y = 0; y < 40; ++y) {

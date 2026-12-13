@@ -184,89 +184,32 @@ public:
       return;
     }
 
-    // font color depth: 1, 2, 4 or 8 bit per pixel
-    const std::uint8_t color_depth = (font_->attr & font::AA_MASK);
-    const std::uint8_t color_mask  = static_cast<std::uint8_t>((1U << color_depth) - 1U);
-    const std::uint8_t color_shift = static_cast<std::uint8_t>(8U - color_depth);
-    // alpha of the pen color, the pixel intensity of anti aliased fonts is multiplied with it
-    const std::uint16_t color_alpha = color::get_alpha(color_);
-
-    // The intensity of a pixel is extracted with:  (data[d + ((x * color_depth) >> 3)] >> ((8 - (x + 1) * color_depth) % 8)) & color_mask
-    // The shift expression relies on unsigned wrap around for x > 8 / color_depth, e.g. 2 bpp, x = 4: (8 - 10) mod 2^32 % 8 = 6
-    // The intensity is expanded to 8 bit with: ((intensity + 1) << color_shift) - 1, so the max intensity is always 255
-
     if ((font_->attr & font::ENCODING_MASK) == font::ENCODING_UNICODE) {
       // extended (UNICODE) font
-      const font::prop_ext_type* font_prop_ext = font_->family.prop_ext;
-      do {
-        if (ch >= font_prop_ext->first && ch <= font_prop_ext->last) {
-          // found char
-          const font::charinfo_ext_type* info = &font_prop_ext->char_info_ext[ch - font_prop_ext->first];
-          for (std::uint_fast8_t y = 0U; y < info->ysize; ++y) {
-            std::uint16_t d = static_cast<std::uint16_t>((1U + ((info->xsize - 1U) * color_depth / 8U)) * y);
-            for (std::uint_fast8_t x = 0U; x < info->xsize; ++x) {
-              std::uint16_t intensity = (info->data[d + ((x * color_depth) >> 3U)] >> ((8U - (x + 1U) * color_depth) % 8U)) & color_mask;
-              if (intensity) {
-                intensity = static_cast<std::uint16_t>(((intensity + 1U) << color_shift) - 1U);
-                pixel_set({ static_cast<std::int16_t>(x_act_ + info->xpos + (std::int16_t)x), static_cast<std::int16_t>(y_act_ + info->ypos + (std::int16_t)y) },
-                          color::set_alpha(color_, static_cast<std::uint8_t>(color_alpha * intensity / 255U)));
-              }
-            }
-          }
-          x_act_ = static_cast<std::int16_t>(x_act_ + info->xdist);
+      for (const font::prop_ext_type* p = font_->family.prop_ext; p; p = p->next) {
+        if (ch >= p->first && ch <= p->last) {
+          const font::charinfo_ext_type& info = p->char_info_ext[ch - p->first];
+          bitmap_out(info.data, info.xsize, info.ysize, 0U, info.xpos, info.ypos, info.xdist);
           return;
         }
-        font_prop_ext = font_prop_ext->next;
-      } while (font_prop_ext);
-      // char not found
-      return;
+      }
+    }
+    else if ((font_->attr & font::TYPE_MASK) == font::TYPE_PROP) {
+      // normal (ASCII) prop font
+      for (const font::prop_type* p = font_->family.prop; p; p = p->next) {
+        if (ch >= p->first && ch <= p->last) {
+          const font::charinfo_type& info = p->char_info[ch - p->first];
+          bitmap_out(info.data, info.xsize, font_->ysize, 0U, 0, 0, info.xdist);
+          return;
+        }
+      }
     }
     else {
-      // normal (ASCII) font
-      if ((font_->attr & font::TYPE_MASK) == font::TYPE_PROP) {
-        // prop font
-        const font::prop_type* font_prop = font_->family.prop;
-        do {
-          if (ch >= font_prop->first && ch <= font_prop->last) {
-            // found char
-            const font::charinfo_type* info = &font_prop->char_info[ch - font_prop->first];
-            for (std::uint_fast8_t y = 0U; y < font_->ysize; ++y) {
-              std::uint16_t d = static_cast<std::uint16_t>((1U + ((info->xsize - 1U) * color_depth / 8U)) * y);
-              for (std::uint_fast8_t x = 0U; x < info->xsize; ++x) {
-                std::uint16_t intensity = (info->data[d + ((x * color_depth) >> 3U)] >> ((8U - (x + 1U) * color_depth) % 8U)) & color_mask;
-                if (intensity) {
-                  intensity = static_cast<std::uint16_t>(((intensity + 1U) << color_shift) - 1U);
-                  pixel_set({ static_cast<std::int16_t>(x_act_ + (std::int16_t)x), static_cast<std::int16_t>(y_act_ + (std::int16_t)y) },
-                            color::set_alpha(color_, static_cast<std::uint8_t>(color_alpha * intensity / 255U)));
-                }
-              }
-            }
-            x_act_ = static_cast<std::int16_t>(x_act_ + info->xdist);
-            return;
-          }
-          font_prop = font_prop->next;
-        } while (font_prop);
-        // char not found
-        return;
-      }
-      else {
-        // mono font
-        const font::mono_type* font_mono = font_->family.mono;
-        if (ch >= font_mono->first && ch <= font_mono->last) {
-          for (std::uint_fast8_t y = 0U; y < font_->ysize; ++y) {
-            std::uint16_t d = static_cast<std::uint16_t>(static_cast<std::uint32_t>(ch - font_mono->first) * font_->ysize * font_mono->bytes_per_line + y * font_mono->bytes_per_line);
-            for (std::uint_fast8_t x = 0U; x < font_mono->xsize; ++x) {
-              std::uint16_t intensity = (font_mono->data[d + ((x * color_depth) >> 3U)] >> ((8U - (x + 1U) * color_depth) % 8U)) & color_mask;
-              if (intensity) {
-                intensity = static_cast<std::uint16_t>(((intensity + 1U) << color_shift) - 1U);
-                pixel_set({ static_cast<std::int16_t>(x_act_ + (std::int16_t)x), static_cast<std::int16_t>(y_act_ + (std::int16_t)y) },
-                          color::set_alpha(color_, static_cast<std::uint8_t>(color_alpha * intensity / 255U)));
-              }
-            }
-          }
-          x_act_ = static_cast<std::int16_t>(x_act_ + font_mono->xsize);
-          return;
-        }
+      // mono font
+      const font::mono_type* m = font_->family.mono;
+      if (ch >= m->first && ch <= m->last) {
+        bitmap_out(m->data + static_cast<std::uint32_t>(ch - m->first) * font_->ysize * m->bytes_per_line,
+                   m->xsize, font_->ysize, m->bytes_per_line, 0, 0, m->xsize);
       }
     }
   }
@@ -427,6 +370,45 @@ private:
   // non copyable
   const txr& operator=(const txr& rhs)
   { return rhs; }
+
+
+  /**
+   * Render a bitmap glyph at the cursor position and move the cursor
+   * \param data Glyph data, the rows are byte aligned
+   * \param xsize Glyph width in pixel
+   * \param ysize Glyph height in pixel
+   * \param bpr Bytes per row, 0 = the minimum (1 + (xsize - 1) * bpp / 8)
+   * \param xpos Glyph x offset to the cursor
+   * \param ypos Glyph y offset to the cursor
+   * \param xdist Cursor movement
+   */
+  void bitmap_out(const std::uint8_t* data, std::uint_fast8_t xsize, std::uint_fast8_t ysize, std::uint16_t bpr,
+                  std::int16_t xpos, std::int16_t ypos, std::uint8_t xdist)
+  {
+    // font color depth: 1, 2, 4 or 8 bit per pixel
+    const std::uint8_t color_depth = (font_->attr & font::AA_MASK);
+    const std::uint8_t color_mask  = static_cast<std::uint8_t>((1U << color_depth) - 1U);
+    const std::uint8_t color_shift = static_cast<std::uint8_t>(8U - color_depth);
+    // alpha of the pen color, the pixel intensity of anti aliased fonts is multiplied with it
+    const std::uint16_t color_alpha = color::get_alpha(color_);
+    bpr = bpr ? bpr : static_cast<std::uint16_t>(1U + ((xsize - 1U) * color_depth / 8U));
+
+    // The intensity of a pixel is extracted with:  (data[d + ((x * color_depth) >> 3)] >> ((8 - (x + 1) * color_depth) % 8)) & color_mask
+    // The shift expression relies on unsigned wrap around for x > 8 / color_depth, e.g. 2 bpp, x = 4: (8 - 10) mod 2^32 % 8 = 6
+    // The intensity is expanded to 8 bit with: ((intensity + 1) << color_shift) - 1, so the max intensity is always 255
+    std::uint16_t d = 0U;
+    for (std::uint_fast8_t y = 0U; y < ysize; ++y, d = static_cast<std::uint16_t>(d + bpr)) {
+      for (std::uint_fast8_t x = 0U; x < xsize; ++x) {
+        std::uint16_t intensity = (data[d + ((x * color_depth) >> 3U)] >> ((8U - (x + 1U) * color_depth) % 8U)) & color_mask;
+        if (intensity) {
+          intensity = static_cast<std::uint16_t>(((intensity + 1U) << color_shift) - 1U);
+          pixel_set({ static_cast<std::int16_t>(x_act_ + xpos + (std::int16_t)x), static_cast<std::int16_t>(y_act_ + ypos + (std::int16_t)y) },
+                    color::set_alpha(color_, static_cast<std::uint8_t>(color_alpha * intensity / 255U)));
+        }
+      }
+    }
+    x_act_ = static_cast<std::int16_t>(x_act_ + xdist);
+  }
 
 
   /**
@@ -624,39 +606,70 @@ private:
 
 
   // the hints of an axis to knots: edges are snapped to whole pixels, stems get a whole pixel thickness,
-  // zones: the entries have zone words (vertical hints), returns the end of the hints
+  // zones: the entries have zone words (vertical hints), returns the end of the hints.
+  // A dot (a stem stored top edge first, with the zone of its top first: the dots of an umlaut, an 'i', a dot
+  // matrix font): the second dot of a pair keeps a 1 pixel gap to the first (the first moves back if it has room),
+  // vertically a dot keeps a 1 pixel gap to the letter below it. The dots of a dot matrix (more than 2 dots) are
+  // rounded down to whole pixels, so the gaps between them don't vanish
   static const std::int16_t* vec_hints(vec_knots_type& k, std::int32_t scale, const std::int16_t* h, bool zones)
   {
     const std::int16_t* const end = h + 1 + h[0];
     const std::int32_t w = zones ? 2 : 1;   // words of an edge
+    std::int32_t gap = -0x40000000;         // min. position of the next dot
+    bool dot = false;                       // the last entry is a dot
+    std::int32_t dots = 0;                  // number of dots
+    for (const std::int16_t* p = h + 1; p < end; p += (p[0] & 1) ? 2 * w : w) {
+      dots += ((p[0] & 1) && (p[w] < (p[0] - 1) / 2)) ? 1 : 0;
+    }
     k.n = 0;
     for (++h; h < end; ) {
-      const std::int32_t b  = (h[0] - (h[0] & 1)) / 2;
-      const std::int32_t zb = zones ? h[1] : -32768;
+      std::int32_t b  = (h[0] - (h[0] & 1)) / 2;
+      std::int32_t zb = zones ? h[1] : -32768;
+      const bool prev = dot;
       if (!(h[0] & 1)) {
         // edge
         vec_knot(k, b, vec_snap(k, scale, b, zb));
+        dot = false;
         h += w;
-        continue;
-      }
-      // stem: anchored at its zone edge or centered
-      const std::int32_t e  = h[w];
-      const std::int32_t ze = zones ? h[w + 1] : -32768;
-      std::int32_t t = vec_round((e - b) * scale);
-      t = (t < 1 ? 1 : t) * 64;
-      std::int32_t db;
-      if (zb != -32768) {
-        db = vec_snap(k, scale, b, zb);
-      }
-      else if (ze != -32768) {
-        db = vec_snap(k, scale, e, ze) - t;
       }
       else {
-        db = vec_round((b + e) * scale / 2 - t * 512 + k.o * 1024) * 64;
+        // stem: anchored at its zone edge or centered
+        std::int32_t e  = h[w];
+        std::int32_t ze = zones ? h[w + 1] : -32768;
+        dot = e < b;
+        if (dot) {
+          e  = b;
+          b  = h[w];
+          ze = zb;
+          zb = zones ? h[w + 1] : -32768;
+        }
+        std::int32_t t = vec_round((e - b) * scale - ((dot && (dots > 2)) ? 28672 : 0));   // matrix dot: rounded down
+        t = (t < 1 ? 1 : t) * 64;
+        std::int32_t db;
+        if (zb != -32768) {
+          db = vec_snap(k, scale, b, zb);
+        }
+        else if (ze != -32768) {
+          db = vec_snap(k, scale, e, ze) - t;
+        }
+        else {
+          db = vec_round((b + e) * scale / 2 - t * 512 + k.o * 1024) * 64;
+          const std::int32_t m = gap - db;
+          if (dot && (m > 0) && (zones != prev)) {
+            if (prev && (k.n > 1) && (k.d[k.n - 2] - m >= (k.n > 2 ? k.d[k.n - 3] : -0x4000))) {
+              k.d[k.n - 2] = static_cast<std::int16_t>(k.d[k.n - 2] - m);
+              k.d[k.n - 1] = static_cast<std::int16_t>(k.d[k.n - 1] - m);
+            }
+            else {
+              db = gap;
+            }
+          }
+        }
+        vec_knot(k, b, db);
+        vec_knot(k, e, k.d[k.n - 1] + t);   // the thickness is kept if the bottom moved behind the previous knot
+        h += 2 * w;
       }
-      vec_knot(k, b, db);
-      vec_knot(k, e, k.d[k.n - 1] + t);   // the thickness is kept if the bottom moved behind the previous knot
-      h += 2 * w;
+      gap = (zones || (dot && !prev)) ? k.d[k.n - 1] + 64 : -0x40000000;
     }
     return end;
   }

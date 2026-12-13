@@ -41,6 +41,12 @@
 # not, snapping them distorts small round glyphs, they stay anti-aliased. There
 # are no zones in x, the entries are: 0 = edge (x << 1), 1 = stem
 # ((x_left << 1) | 1, x_right), sorted by x.
+# Dots (the small contours of a glyph with a body: the dots of an umlaut, an
+# 'i') are stems without zones in both directions, also the round sides of a
+# dot in x, stored top edge first: ((y_top << 1) | 1, zone, y_bottom, zone)
+# and ((x_right << 1) | 1, x_left). The renderer keeps a dot 1 pixel apart from
+# the dot before it and from the letter below it, so the dots of a small 'ä'
+# are two dots and don't merge into a bar or with the letter.
 #
 # The line box is the ink box of the whole charset (like tools/fontgen.py
 # does), so a vector font at size N has the glyph size of the N pixel bitmap
@@ -160,8 +166,8 @@ NO_ZONE = -32768
 
 
 class Edge(object):
-    def __init__(self, y, top, x0, x1):
-        self.y, self.top, self.x0, self.x1 = y, top, x0, x1
+    def __init__(self, y, top, x0, x1, dot=False):
+        self.y, self.top, self.x0, self.x1, self.dot = y, top, x0, x1, dot
 
 
 def segments(pts):
@@ -219,8 +225,10 @@ def horizontal(dx, dy):
     return dx != 0 and abs(dy) <= 0.05 * abs(dx)
 
 
-def glyph_edges(contours, em, extrema=True):
-    """the horizontal edges of a glyph: straight lines and (extrema) curve extrema with a horizontal tangent"""
+def glyph_edges(contours, em, extrema=True, dots=None):
+    """the horizontal edges of a glyph: straight lines and (extrema) curve extrema with a horizontal tangent,
+    extrema can be a function of a contour: the contours whose curve extrema are edges, dots: a function of a
+    contour, its edges are the edges of a dot"""
     # TrueType: outer contours are clockwise, the fill is right of the direction of travel
     area = 0.0
     for pts in contours:
@@ -232,21 +240,23 @@ def glyph_edges(contours, em, extrema=True):
     edges = []
     for pts in contours:
         segs = segments(pts)
+        dot = bool(dots and dots(pts))
         for sg in segs:
             if sg[0] == 'L':
                 (x0, y0), (x1, y1) = sg[1], sg[2]
                 if abs(x1 - x0) >= 0.02 * em and horizontal(x1 - x0, y1 - y0):
-                    edges.append(Edge((y0 + y1) / 2.0, (x1 > x0) != flip, min(x0, x1), max(x0, x1)))
+                    edges.append(Edge((y0 + y1) / 2.0, (x1 > x0) != flip, min(x0, x1), max(x0, x1), dot))
+        ext = extrema(pts) if callable(extrema) else extrema
         for k in range(len(segs)):
             a, b = segs[k], segs[(k + 1) % len(segs)]
-            if not extrema or (a[0] == 'L' and b[0] == 'L'):
+            if not ext or (a[0] == 'L' and b[0] == 'L'):
                 continue
             p = a[-1]
             pin = a[2] if a[0] == 'Q' else a[1]     # control point (or start) before p
             pout = b[2]                             # control point (or end) after p
             tin, tout = (p[0] - pin[0], p[1] - pin[1]), (pout[0] - p[0], pout[1] - p[1])
             if horizontal(*tin) and horizontal(*tout) and tin[0] * tout[0] > 0:
-                edges.append(Edge(p[1], (tin[0] > 0) != flip, p[0] - 0.05 * em, p[0] + 0.05 * em))
+                edges.append(Edge(p[1], (tin[0] > 0) != flip, p[0] - 0.05 * em, p[0] + 0.05 * em, dot))
     # merge edges at about the same height and side (a stem side with a kink), the longer one gives the height
     merged = []
     for e in sorted(edges, key=lambda e: (e.top, e.y)):
@@ -254,6 +264,7 @@ def glyph_edges(contours, em, extrema=True):
         if m and m.top == e.top and abs(m.y - e.y) <= 0.01 * em:
             m.y = m.y if m.x1 - m.x0 >= e.x1 - e.x0 else e.y
             m.x0, m.x1 = min(m.x0, e.x0), max(m.x1, e.x1)
+            m.dot = m.dot and e.dot
         else:
             merged.append(e)
     # drop the edges inside the fill of overlapping contours (the hidden ends of the crossbar of an 'H'): no empty side
@@ -289,9 +300,9 @@ def zone_of(e, zones, em):
     return min(near, key=lambda z: abs(e.y - z)) if near else NO_ZONE
 
 
-def glyph_stems(contours, em, extrema=True):
+def glyph_stems(contours, em, extrema=True, dots=None):
     """the stems (bottom edge, top edge) and the unpaired edges of a glyph"""
-    edges = glyph_edges(contours, em, extrema)
+    edges = glyph_edges(contours, em, extrema, dots)
     # stems: a bottom edge (filled above) with the nearest top edge (filled below) above it, overlapping in x
     pairs = []
     for b in edges:
@@ -306,24 +317,40 @@ def glyph_stems(contours, em, extrema=True):
     return stems, [e for e in edges if id(e) not in used]
 
 
+def small(pts, em):
+    """a small contour: a dot of an umlaut, an 'i', a period"""
+    return max(p[0] for p in pts) - min(p[0] for p in pts) <= 0.15 * em and \
+           max(p[1] for p in pts) - min(p[1] for p in pts) <= 0.15 * em
+
+
 def glyph_hints(contours, em, zones):
-    """the vertical hint words of a glyph, zones None: no zone words and no curve extrema (the x hints)"""
+    """the vertical hint words of a glyph, zones None: no zone words and no curve extrema of the letter (the x hints).
+    The dots (the small contours of a glyph with a body, not the dots of a dot matrix font or a period) are stems
+    without zones stored top edge first, the renderer keeps them apart from each other and from the letter, in x
+    their round sides are hinted too. The round dots of a dot matrix font are dots in both directions, the rows
+    keep their zones (stored with their edge: top zone first), every dot is a crisp pixel with a gap to the next"""
     def zone(e):
         return zone_of(e, zones, em)
 
-    stems, edges = glyph_stems(contours, em, zones is not None)
+    matrix = all(small(pts, em) for pts in contours)        # a glyph of a dot matrix font: every dot is hinted
+    dot = lambda pts: small(pts, em)
+    stems, edges = glyph_stems(contours, em, True if (zones is not None) or matrix else (dot or False), dot)
     # entries without overlaps (the renderer needs increasing y): the zone edges first, then the longest edges
     # (the stem of an 'i' wins over the extrema of its wider dot)
-    entries = [(int(round(b.y)), int(round(t.y)), zone(b), zone(t), min(b.x1 - b.x0, t.x1 - t.x0)) for b, t in stems]
-    entries += [(int(round(e.y)), int(round(e.y)), zone(e), None, e.x1 - e.x0) for e in edges]
+    free = lambda b, t: b.dot and t.dot and not matrix       # the dots over a letter have no zones
+    entries = [(int(round(b.y)), int(round(t.y)), NO_ZONE if free(b, t) else zone(b),
+                NO_ZONE if free(b, t) else zone(t), min(b.x1 - b.x0, t.x1 - t.x0), b.dot and t.dot) for b, t in stems]
+    entries += [(int(round(e.y)), int(round(e.y)), zone(e), None, e.x1 - e.x0, False) for e in edges]
     kept = []
     for en in sorted(entries, key=lambda en: (en[2] == NO_ZONE and en[3] in (None, NO_ZONE), -en[4])):
         if all(en[1] < k[0] or en[0] > k[1] for k in kept):
             kept.append(en)
     words = []
-    for yb, yt, zb, zt, _ in sorted(kept):
+    for yb, yt, zb, zt, _, d in sorted(kept):
         if zt is None and yt == yb:
             words += [yb << 1, zb] if zones else [yb << 1]
+        elif d:
+            words += [(yt << 1) | 1, zt, yb, zb] if zones else [(yt << 1) | 1, yb]
         else:
             words += [(yb << 1) | 1, zb, yt, zt] if zones else [(yb << 1) | 1, yt]
     return words
@@ -588,6 +615,12 @@ def selftest():
     # x hints: the vertical stems of the square sides are too far apart, the round sides of the ring are no stems
     assert glyph_xhints(square, em) == [0 << 1, 500 << 1], glyph_xhints(square, em)
     assert glyph_xhints(o, em) == [], glyph_xhints(o, em)
+    # the round dot over a body is a dot stem (top edge first) in x and y, a dot alone is not
+    udot = [ring(50, 300, 800, False)]
+    assert glyph_xhints(o + udot, em) == [(350 << 1) | 1, 250], glyph_xhints(o + udot, em)
+    assert glyph_xhints(udot, em) == [(350 << 1) | 1, 250], glyph_xhints(udot, em)   # a dot matrix glyph
+    assert glyph_hints(o + udot, em, ([525, 700], [0]))[-4:] == [(850 << 1) | 1, NO_ZONE, 750, NO_ZONE], \
+        glyph_hints(o + udot, em, ([525, 700], [0]))
     # an 'H' of overlapping rectangles: the hidden ends of the crossbar are no edges
     h = [[(100, 0, True), (100, 700, True), (180, 700, True), (180, 0, True)],
          [(420, 0, True), (420, 700, True), (500, 700, True), (500, 0, True)],

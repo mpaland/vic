@@ -263,7 +263,7 @@ void copy(char* dst, std::size_t size, const char* src)
   dst[n] = 0;
 }
 
-// the name page: edit field and QWERTY keyboard (LCD_6x8 has no umlauts), enter accepts, cancel / long enter cancels
+// the name page: edit field and QWERTY keyboard, enter accepts, cancel / long enter cancels
 bool edit_name(vic::drv& oled)
 {
   vic::dc d(oled);

@@ -40,9 +40,9 @@ tc.out({ 0, 30 }, (const std::uint8_t*)"23.5");
 
 | Class | Header | Type | Height | Bit per pixel | Chars |
 |---|---|---|---|---|---|
-| `LCD_6x8` | `font/LCD_6x8.h` | Monospaced, 6 x 8 | 8 | 1 | `0x20` - `0xFE` |
-| `LCD_6x10` | `font/LCD_6x10.h` | Monospaced, 6 x 10 | 10 | 1 | `0x20` - `0xFE` |
-| `LCD_8x8` | `font/LCD_8x8.h` | Monospaced, 8 x 8 | 8 | 1 | `0x20` - `0xFE` |
+| `LCD_6x8` | `font/LCD_6x8.h` | Monospaced, 6 x 8 | 8 | 1 | ASCII + Latin-1 |
+| `LCD_6x10` | `font/LCD_6x10.h` | Monospaced, 6 x 10 | 10 | 1 | ASCII + Latin-1 |
+| `LCD_8x8` | `font/LCD_8x8.h` | Monospaced, 8 x 8 | 8 | 1 | ASCII + Latin-1 |
 | `Montserrat_10_aa2` | `font/Montserrat_10_aa2.h` | Proportional, UNICODE | 10 | 2 | ASCII + Latin-1 |
 | `Montserrat_12_aa2` | `font/Montserrat_12_aa2.h` | Proportional, UNICODE | 12 | 2 | ASCII + Latin-1 |
 | `Montserrat_16_aa4` | `font/Montserrat_16_aa4.h` | Proportional, UNICODE | 16 | 4 | ASCII + Latin-1 |
@@ -120,7 +120,9 @@ needs alpha blending (a head which reads back, `dc::set_bg_color()` or a canvas 
 `e`, the baseline, x-height and cap height zones) and for the straight vertical stems (the stems of an `H`). The
 renderer snaps them to whole pixel rows and columns and rounds the stem thickness to whole pixels (at least 1), the
 points in between are interpolated. So stems, bars and dot rows stay crisp at every size, round sides stay anti
-aliased. The cursor keeps the sub pixel part of the advance and every glyph is hinted at its sub pixel position, so
+aliased. The dots of the umlauts and of an `i` are hinted in both directions and keep a 1 pixel gap to each other and
+to the letter, so a small `ä` shows two dots instead of a gray bar. The dots of a dot matrix font (`Doto_vec`) are
+hinted in both directions too and are separate dots from about 20 pixel. The cursor keeps the sub pixel part of the advance and every glyph is hinted at its sub pixel position, so
 no rounding error adds up along a line.
 
 **Limits**: a glyph is at most `VIC_TXR_VECTOR_MAX_WIDTH` pixels wide (default 128), wider glyphs are clipped.
@@ -212,7 +214,10 @@ Montserrat, Michroma, Orbitron, DSEG and vector fonts of the repository.
 
 Rasterizes a TrueType/OpenType font with FreeType into a proportional UNICODE font header (`prop_ext_type`, 1, 2
 or 4 bit per pixel). The glyphs are hinted with the FreeType auto hinter, so a one pixel stem is one solid pixel
-column and not two gray ones, stems thinner than a pixel are darkened. The largest FreeType pixel size whose
+column and not two gray ones, stems thinner than a pixel are darkened. The anti aliased glyphs are sharpened after
+the quantization: faint thin strokes get the full intensity, a stroke split over two pixels is merged into one, the
+gray pixels beside straight stems are rounded to whole pixels (curves stay anti aliased) and the umlauts get solid
+dots with a 1 pixel gap to the letter. The largest FreeType pixel size whose
 ascent + descent fits into the line height is used, glyphs the font doesn't contain are skipped.
 
 ```
@@ -230,6 +235,7 @@ python tools/fontgen.py font.ttf --size 16 --bpp 4 --preview font16.png
 | `--name NAME` | `<Family>_<size>_aa<bpp>` | Class name |
 | `--out FILE` | `src/font/<name>.h` | Output header |
 | `--darken F` | `auto` | Stem darkening: `auto` (stems become solid pixels), `1` = off, or a factor like `1.5` |
+| `--no-sharpen` | | Keeps the plain anti aliased glyphs: no solid thin strokes and umlaut dots |
 | `--preview FILE` | | Writes a PNG preview sheet of the generated glyphs (needs Pillow) |
 | `--selftest` | | Runs the pack/unpack self test |
 

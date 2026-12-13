@@ -24,6 +24,7 @@
 // THE SOFTWARE.
 //
 // \brief Standard font, Arial like, 12 pixel, proportional, UNICODE
+// The glyph data is hand-tuned (thin strokes, stem edges and umlaut dots sharpened like tools/fontgen.py does).
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -57,7 +58,7 @@ class Arial_std_12_aa2 final : public font_type
 
     static const std::uint8_t Arial_std_12_aa2_0022[  2] = { /* code 0022, QUOTATION MARK */
       0xCC,
-      0xC8
+      0xCC
     };
 
     static const std::uint8_t Arial_std_12_aa2_0023[  7] = { /* code 0023, NUMBER SIGN */
@@ -73,8 +74,8 @@ class Arial_std_12_aa2 final : public font_type
     static const std::uint8_t Arial_std_12_aa2_0024[ 16] = { /* code 0024, DOLLAR SIGN */
       0x7F, 0x40,
       0xDD, 0xC0,
-      0xEC, 0x00,
-      0x1F, 0x40,
+      0xFC, 0x00,
+      0x0F, 0x40,
       0x0C, 0xC0,
       0xDD, 0xC0,
       0x7F, 0x40,
@@ -88,17 +89,17 @@ class Arial_std_12_aa2 final : public font_type
       0x03, 0x00,
       0x0A, 0xD0,
       0x0F, 0xF0,
-      0x19, 0xD0
+      0x1D, 0xD0
     };
 
     static const std::uint8_t Arial_std_12_aa2_0026[ 14] = { /* code 0026, AMPERSAND */
       0x1F, 0x40,
       0x30, 0xC0,
-      0x26, 0x80,
+      0x37, 0x80,
       0x2D, 0x00,
-      0xC3, 0x60,
+      0xC3, 0x70,
       0xD2, 0xC0,
-      0x7E, 0xA0
+      0x7E, 0xB0
     };
 
     static const std::uint8_t Arial_std_12_aa2_0027[  2] = { /* code 0027, APOSTROPHE */
@@ -107,31 +108,31 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_0028[  9] = { /* code 0028, LEFT PARENTHESIS */
-      0x18,
+      0x1C,
       0x30,
-      0x90,
+      0xD0,
       0xC0,
       0xC0,
       0xC0,
-      0x90,
+      0xD0,
       0x30,
-      0x18
+      0x1C
     };
 
     static const std::uint8_t Arial_std_12_aa2_0029[  9] = { /* code 0029, RIGHT PARENTHESIS */
-      0x90,
+      0xD0,
       0x30,
-      0x18,
+      0x1C,
       0x0C,
       0x0C,
       0x0C,
-      0x18,
+      0x1C,
       0x30,
-      0x90
+      0xD0
     };
 
     static const std::uint8_t Arial_std_12_aa2_002A[  3] = { /* code 002A, ASTERISK */
-      0xB8,
+      0xFC,
       0x74,
       0x44
     };
@@ -159,11 +160,11 @@ class Arial_std_12_aa2 final : public font_type
 
     static const std::uint8_t Arial_std_12_aa2_002F[  7] = { /* code 002F, SOLIDUS */
       0x0C,
-      0x18,
-      0x24,
+      0x1C,
+      0x34,
       0x30,
-      0x60,
-      0x90,
+      0x70,
+      0xD0,
       0xC0
     };
 
@@ -179,7 +180,7 @@ class Arial_std_12_aa2 final : public font_type
 
     static const std::uint8_t Arial_std_12_aa2_0031[  7] = { /* code 0031, DIGIT ONE */
       0x30,
-      0xB0,
+      0xF0,
       0x30,
       0x30,
       0x30,
@@ -192,8 +193,8 @@ class Arial_std_12_aa2 final : public font_type
       0xC3,
       0x03,
       0x05,
-      0x08,
-      0x60,
+      0x0C,
+      0x70,
       0xFF
     };
 
@@ -211,7 +212,7 @@ class Arial_std_12_aa2 final : public font_type
       0x07, 0x00,
       0x0F, 0x00,
       0x33, 0x00,
-      0x93, 0x00,
+      0xD3, 0x00,
       0xFF, 0xC0,
       0x03, 0x00,
       0x03, 0x00
@@ -219,19 +220,19 @@ class Arial_std_12_aa2 final : public font_type
 
     static const std::uint8_t Arial_std_12_aa2_0035[  7] = { /* code 0035, DIGIT FIVE */
       0x3F,
-      0x60,
+      0x70,
       0xBD,
       0xC3,
       0x03,
-      0xC2,
+      0xC3,
       0x7C
     };
 
     static const std::uint8_t Arial_std_12_aa2_0036[  7] = { /* code 0036, DIGIT SIX */
       0x3D,
-      0x83,
-      0xED,
-      0xD3,
+      0xC3,
+      0xFD,
+      0xC3,
       0xC3,
       0xC3,
       0x3D
@@ -239,10 +240,10 @@ class Arial_std_12_aa2 final : public font_type
 
     static const std::uint8_t Arial_std_12_aa2_0037[  7] = { /* code 0037, DIGIT SEVEN */
       0xFF,
-      0x06,
+      0x07,
       0x0C,
-      0x18,
-      0x24,
+      0x1C,
+      0x34,
       0x30,
       0x30
     };
@@ -261,9 +262,9 @@ class Arial_std_12_aa2 final : public font_type
       0x7C,
       0xC3,
       0xC3,
-      0xC7,
-      0x7B,
-      0xC2,
+      0xC3,
+      0x7F,
+      0xC3,
       0x7C
     };
 
@@ -285,11 +286,11 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_003C[  5] = { /* code 003C, LESS-THAN SIGN */
-      0x08,
+      0x0C,
       0x74,
       0xD0,
       0x74,
-      0x08
+      0x0C
     };
 
     static const std::uint8_t Arial_std_12_aa2_003D[  3] = { /* code 003D, EQUALS SIGN */
@@ -299,49 +300,49 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_003E[  5] = { /* code 003E, GREATER-THAN SIGN */
-      0x80,
+      0xC0,
       0x74,
       0x1C,
       0x74,
-      0x80
+      0xC0
     };
 
     static const std::uint8_t Arial_std_12_aa2_003F[ 14] = { /* code 003F, QUESTION MARK */
       0x3F, 0x40,
-      0xD1, 0xC0,
-      0x01, 0xC0,
-      0x06, 0x00,
+      0xD0, 0xC0,
+      0x00, 0xC0,
+      0x07, 0x00,
       0x0C, 0x00,
       0x00, 0x00,
       0x0C, 0x00
     };
 
     static const std::uint8_t Arial_std_12_aa2_0040[ 18] = { /* code 0040, COMMERCIAL AT */
-      0x0B, 0xF4,
+      0x0F, 0xF4,
       0x34, 0x1D,
       0x57, 0xB7,
       0xCD, 0xE3,
       0xCC, 0xD3,
       0xCD, 0xCD,
-      0x9B, 0xF4,
-      0x34, 0x0A,
-      0x0B, 0xF4
+      0xDB, 0xF4,
+      0x34, 0x0F,
+      0x0F, 0xF4
     };
 
     static const std::uint8_t Arial_std_12_aa2_0041[ 14] = { /* code 0041, LATIN CAPITAL LETTER A */
       0x07, 0x40,
       0x0A, 0x80,
       0x0C, 0xC0,
-      0x24, 0x60,
+      0x34, 0x70,
       0x3F, 0xF0,
-      0x60, 0x24,
+      0x70, 0x34,
       0xC0, 0x0C
     };
 
     static const std::uint8_t Arial_std_12_aa2_0042[  7] = { /* code 0042, LATIN CAPITAL LETTER B */
       0xFC,
       0xC3,
-      0xC2,
+      0xC3,
       0xFE,
       0xC3,
       0xC3,
@@ -349,13 +350,13 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_0043[ 14] = { /* code 0043, LATIN CAPITAL LETTER C */
-      0x2F, 0x00,
-      0x91, 0xC0,
+      0x3F, 0x00,
+      0xD1, 0xC0,
       0xC0, 0x00,
       0xC0, 0x00,
       0xC0, 0x40,
-      0x91, 0x80,
-      0x2F, 0x00
+      0xD1, 0xC0,
+      0x3F, 0x00
     };
 
     static const std::uint8_t Arial_std_12_aa2_0044[ 14] = { /* code 0044, LATIN CAPITAL LETTER D */
@@ -429,13 +430,13 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_004B[ 14] = { /* code 004B, LATIN CAPITAL LETTER K */
-      0xC1, 0x80,
-      0xC2, 0x00,
+      0xC1, 0xC0,
+      0xC3, 0x00,
       0xCC, 0x00,
-      0xE8, 0x00,
+      0xF8, 0x00,
       0xDC, 0x00,
       0xC3, 0x00,
-      0xC1, 0x80
+      0xC1, 0xC0
     };
 
     static const std::uint8_t Arial_std_12_aa2_004C[  7] = { /* code 004C, LATIN CAPITAL LETTER L */
@@ -451,8 +452,8 @@ class Arial_std_12_aa2 final : public font_type
     static const std::uint8_t Arial_std_12_aa2_004D[ 14] = { /* code 004D, LATIN CAPITAL LETTER M */
       0xC0, 0x0C,
       0xD0, 0x1C,
-      0xE0, 0x2C,
-      0xD8, 0x9C,
+      0xF0, 0x3C,
+      0xDC, 0xDC,
       0xCD, 0xCC,
       0xCB, 0x8C,
       0xC7, 0x4C
@@ -469,13 +470,13 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_004F[ 14] = { /* code 004F, LATIN CAPITAL LETTER O */
-      0x2E, 0x00,
-      0x91, 0x80,
+      0x3F, 0x00,
+      0xD1, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
-      0x91, 0x80,
-      0x2E, 0x00
+      0xD1, 0xC0,
+      0x3F, 0x00
     };
 
     static const std::uint8_t Arial_std_12_aa2_0050[  7] = { /* code 0050, LATIN CAPITAL LETTER P */
@@ -489,12 +490,12 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_0051[ 16] = { /* code 0051, LATIN CAPITAL LETTER Q */
-      0x2E, 0x00,
-      0x91, 0x80,
+      0x3F, 0x00,
+      0xD1, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
-      0x96, 0x40,
+      0xC3, 0x40,
       0x3F, 0xC0,
       0x00, 0x00
     };
@@ -504,8 +505,8 @@ class Arial_std_12_aa2 final : public font_type
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xFF, 0x40,
-      0xC2, 0x00,
-      0xC1, 0x80,
+      0xC3, 0x00,
+      0xC1, 0xC0,
       0xC0, 0xC0
     };
 
@@ -513,7 +514,7 @@ class Arial_std_12_aa2 final : public font_type
       0x7D,
       0xC3,
       0xD0,
-      0x2D,
+      0x3D,
       0x03,
       0xC3,
       0x7D
@@ -540,39 +541,39 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_0056[ 21] = { /* code 0056, LATIN CAPITAL LETTER V */
-      0x20, 0x02, 0x00,
-      0x20, 0x02, 0x00,
-      0x08, 0x08, 0x00,
-      0x08, 0x08, 0x00,
-      0x06, 0x24, 0x00,
+      0x30, 0x03, 0x00,
+      0x30, 0x03, 0x00,
+      0x0C, 0x0C, 0x00,
+      0x0C, 0x0C, 0x00,
+      0x07, 0x34, 0x00,
       0x03, 0x70, 0x00,
       0x01, 0xD0, 0x00
     };
 
     static const std::uint8_t Arial_std_12_aa2_0057[ 21] = { /* code 0057, LATIN CAPITAL LETTER W */
       0xC1, 0xD0, 0xC0,
-      0x92, 0xA1, 0x80,
-      0x63, 0x72, 0x40,
+      0xD2, 0xA1, 0xC0,
+      0x73, 0x73, 0x40,
       0x33, 0x33, 0x00,
-      0x37, 0x27, 0x00,
+      0x37, 0x37, 0x00,
       0x2E, 0x2E, 0x00,
       0x1D, 0x1D, 0x00
     };
 
     static const std::uint8_t Arial_std_12_aa2_0058[ 14] = { /* code 0058, LATIN CAPITAL LETTER X */
-      0x91, 0x80,
+      0xD1, 0xC0,
       0x33, 0x00,
       0x2E, 0x00,
       0x0C, 0x00,
       0x2E, 0x00,
       0x33, 0x00,
-      0x91, 0x80
+      0xD1, 0xC0
     };
 
     static const std::uint8_t Arial_std_12_aa2_0059[ 14] = { /* code 0059, LATIN CAPITAL LETTER Y */
-      0x80, 0x80,
-      0x22, 0x00,
-      0x26, 0x00,
+      0xC0, 0xC0,
+      0x33, 0x00,
+      0x37, 0x00,
       0x0C, 0x00,
       0x0C, 0x00,
       0x0C, 0x00,
@@ -582,10 +583,10 @@ class Arial_std_12_aa2 final : public font_type
     static const std::uint8_t Arial_std_12_aa2_005A[ 14] = { /* code 005A, LATIN CAPITAL LETTER Z */
       0xFF, 0xF0,
       0x00, 0x50,
-      0x02, 0x40,
-      0x09, 0x00,
-      0x24, 0x00,
-      0x90, 0x00,
+      0x03, 0x40,
+      0x0D, 0x00,
+      0x34, 0x00,
+      0xD0, 0x00,
       0xFF, 0xF0
     };
 
@@ -603,11 +604,11 @@ class Arial_std_12_aa2 final : public font_type
 
     static const std::uint8_t Arial_std_12_aa2_005C[  7] = { /* code 005C, REVERSE SOLIDUS */
       0xC0,
-      0x90,
-      0x60,
+      0xD0,
+      0x70,
       0x30,
-      0x24,
-      0x18,
+      0x34,
+      0x1C,
       0x0C
     };
 
@@ -634,26 +635,26 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_0060[  2] = { /* code 0060, GRAVE ACCENT */
-      0x80,
-      0x20
+      0xC0,
+      0x30
     };
 
     static const std::uint8_t Arial_std_12_aa2_0061[  5] = { /* code 0061, LATIN SMALL LETTER A */
-      0xBE,
+      0xFE,
       0x03,
-      0x6F,
+      0x7F,
       0xD7,
-      0xBB
+      0xBF
     };
 
     static const std::uint8_t Arial_std_12_aa2_0062[  7] = { /* code 0062, LATIN SMALL LETTER B */
       0xC0,
       0xC0,
-      0xED,
-      0xD7,
+      0xFD,
       0xC3,
-      0xD7,
-      0xED
+      0xC3,
+      0xC3,
+      0xFD
     };
 
     static const std::uint8_t Arial_std_12_aa2_0063[  5] = { /* code 0063, LATIN SMALL LETTER C */
@@ -667,11 +668,11 @@ class Arial_std_12_aa2 final : public font_type
     static const std::uint8_t Arial_std_12_aa2_0064[  7] = { /* code 0064, LATIN SMALL LETTER D */
       0x03,
       0x03,
-      0x7B,
-      0xD7,
+      0x7F,
       0xC3,
-      0xD7,
-      0x7B
+      0xC3,
+      0xC3,
+      0x7F
     };
 
     static const std::uint8_t Arial_std_12_aa2_0065[  5] = { /* code 0065, LATIN SMALL LETTER E */
@@ -679,7 +680,7 @@ class Arial_std_12_aa2 final : public font_type
       0xC3,
       0xFF,
       0xC0,
-      0x7E
+      0x7F
     };
 
     static const std::uint8_t Arial_std_12_aa2_0066[  7] = { /* code 0066, LATIN SMALL LETTER F */
@@ -693,11 +694,11 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_0067[  7] = { /* code 0067, LATIN SMALL LETTER G */
-      0x7B,
-      0xD7,
+      0x7F,
       0xC3,
-      0xD7,
-      0x7B,
+      0xC3,
+      0xC3,
+      0x7F,
       0xC7,
       0x7D
     };
@@ -705,8 +706,8 @@ class Arial_std_12_aa2 final : public font_type
     static const std::uint8_t Arial_std_12_aa2_0068[  7] = { /* code 0068, LATIN SMALL LETTER H */
       0xC0,
       0xC0,
-      0xED,
-      0xD7,
+      0xFD,
+      0xC3,
       0xC3,
       0xC3,
       0xC3
@@ -731,17 +732,17 @@ class Arial_std_12_aa2 final : public font_type
       0x30,
       0x30,
       0x70,
-      0x90
+      0xD0
     };
 
     static const std::uint8_t Arial_std_12_aa2_006B[  7] = { /* code 006B, LATIN SMALL LETTER K */
       0xC0,
       0xC0,
-      0xC6,
-      0xD8,
+      0xC7,
+      0xDC,
       0xFC,
-      0xC9,
-      0xC2
+      0xCD,
+      0xC3
     };
 
     static const std::uint8_t Arial_std_12_aa2_006C[  7] = { /* code 006C, LATIN SMALL LETTER L */
@@ -755,16 +756,16 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_006D[ 10] = { /* code 006D, LATIN SMALL LETTER M */
-      0xED, 0xB4,
-      0xD3, 0x5C,
+      0xFD, 0xF4,
+      0xC3, 0x0C,
       0xC3, 0x0C,
       0xC3, 0x0C,
       0xC3, 0x0C
     };
 
     static const std::uint8_t Arial_std_12_aa2_006E[  5] = { /* code 006E, LATIN SMALL LETTER N */
-      0xED,
-      0xD7,
+      0xFD,
+      0xC3,
       0xC3,
       0xC3,
       0xC3
@@ -772,46 +773,46 @@ class Arial_std_12_aa2 final : public font_type
 
     static const std::uint8_t Arial_std_12_aa2_006F[  5] = { /* code 006F, LATIN SMALL LETTER O */
       0x7D,
-      0xD7,
       0xC3,
-      0xD7,
+      0xC3,
+      0xC3,
       0x7D
     };
 
     static const std::uint8_t Arial_std_12_aa2_0070[  7] = { /* code 0070, LATIN SMALL LETTER P */
-      0xED,
-      0xD7,
+      0xFD,
       0xC3,
-      0xD7,
-      0xED,
+      0xC3,
+      0xC3,
+      0xFD,
       0xC0,
       0xC0
     };
 
     static const std::uint8_t Arial_std_12_aa2_0071[  7] = { /* code 0071, LATIN SMALL LETTER Q */
-      0x7B,
-      0xD7,
+      0x7F,
       0xC3,
-      0xD7,
-      0x7B,
+      0xC3,
+      0xC3,
+      0x7F,
       0x03,
       0x03
     };
 
     static const std::uint8_t Arial_std_12_aa2_0072[  5] = { /* code 0072, LATIN SMALL LETTER R */
-      0xEC,
-      0xD0,
+      0xFC,
+      0xC0,
       0xC0,
       0xC0,
       0xC0
     };
 
     static const std::uint8_t Arial_std_12_aa2_0073[  5] = { /* code 0073, LATIN SMALL LETTER S */
-      0x7E,
+      0x7F,
       0xE0,
       0x3C,
       0x0B,
-      0xBD
+      0xFD
     };
 
     static const std::uint8_t Arial_std_12_aa2_0074[  7] = { /* code 0074, LATIN SMALL LETTER T */
@@ -828,13 +829,13 @@ class Arial_std_12_aa2 final : public font_type
       0xC3,
       0xC3,
       0xC3,
-      0xD7,
-      0x7B
+      0xC3,
+      0x7F
     };
 
     static const std::uint8_t Arial_std_12_aa2_0076[ 10] = { /* code 0076, LATIN SMALL LETTER V */
       0xC0, 0xC0,
-      0x62, 0x40,
+      0x73, 0x40,
       0x33, 0x00,
       0x2A, 0x00,
       0x1D, 0x00
@@ -849,16 +850,16 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_0078[  5] = { /* code 0078, LATIN SMALL LETTER X */
-      0x96,
+      0xC3,
       0x3C,
-      0x28,
+      0x34,
       0x3C,
-      0x96
+      0xC3
     };
 
     static const std::uint8_t Arial_std_12_aa2_0079[ 14] = { /* code 0079, LATIN SMALL LETTER Y */
       0xC0, 0xC0,
-      0x62, 0x40,
+      0x73, 0x40,
       0x33, 0x00,
       0x2E, 0x00,
       0x0C, 0x00,
@@ -868,9 +869,9 @@ class Arial_std_12_aa2 final : public font_type
 
     static const std::uint8_t Arial_std_12_aa2_007A[  5] = { /* code 007A, LATIN SMALL LETTER Z */
       0xFC,
-      0x18,
+      0x1C,
       0x30,
-      0x90,
+      0xD0,
       0xFC
     };
 
@@ -911,7 +912,7 @@ class Arial_std_12_aa2 final : public font_type
 
     static const std::uint8_t Arial_std_12_aa2_007E[  3] = { /* code 007E, TILDE */
       0x00,
-      0xB2,
+      0xF3,
       0x4E
     };
 
@@ -922,8 +923,8 @@ class Arial_std_12_aa2 final : public font_type
       0x30, 0x00,
       0xFC, 0x00,
       0x30, 0x00,
-      0x60, 0x40,
-      0xBF, 0x80
+      0x70, 0x40,
+      0xFF, 0xC0
     };
 
     static const std::uint8_t Arial_std_12_aa2_00A4[  4] = { /* code 00A4, CURRENCY SIGN */
@@ -934,9 +935,9 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_00A5[ 14] = { /* code 00A5, YEN SIGN */
-      0x80, 0x80,
-      0x22, 0x00,
-      0x26, 0x00,
+      0xC0, 0xC0,
+      0x33, 0x00,
+      0x37, 0x00,
       0xFF, 0xC0,
       0x0C, 0x00,
       0xFF, 0xC0,
@@ -957,11 +958,11 @@ class Arial_std_12_aa2 final : public font_type
     static const std::uint8_t Arial_std_12_aa2_00A7[  9] = { /* code 00A7, SECTION SIGN */
       0x7D,
       0xC3,
-      0x60,
-      0xD8,
+      0x70,
+      0xDC,
       0xC3,
-      0x26,
-      0x09,
+      0x37,
+      0x0D,
       0xC3,
       0x7D
     };
@@ -973,15 +974,15 @@ class Arial_std_12_aa2 final : public font_type
     static const std::uint8_t Arial_std_12_aa2_00A9[ 14] = { /* code 00A9, COPYRIGHT SIGN */
       0x7F, 0xF4,
       0xD0, 0x1C,
-      0xC7, 0x8C,
+      0xC7, 0xCC,
       0xCE, 0x0C,
-      0xC7, 0x8C,
+      0xC7, 0xCC,
       0xD0, 0x1C,
       0x7F, 0xF4
     };
 
     static const std::uint8_t Arial_std_12_aa2_00AA[  3] = { /* code 00AA, FEMININE ORDINAL INDICATOR */
-      0xBC,
+      0xFC,
       0x5C,
       0xFC
     };
@@ -1002,28 +1003,28 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_00B2[  3] = { /* code 00B2, SUPERSCRIPT TWO */
-      0xBC,
+      0xFC,
       0x04,
-      0xBC
+      0xFC
     };
 
     static const std::uint8_t Arial_std_12_aa2_00B3[  3] = { /* code 00B3, SUPERSCRIPT THREE */
-      0xBC,
+      0xFC,
       0x38,
-      0xBC
+      0xFC
     };
 
     static const std::uint8_t Arial_std_12_aa2_00B4[  2] = { /* code 00B4, ACUTE ACCENT */
-      0x20,
-      0x80
+      0x30,
+      0xC0
     };
 
     static const std::uint8_t Arial_std_12_aa2_00B5[  7] = { /* code 00B5, MICRO SIGN */
       0xC3,
       0xC3,
       0xC3,
-      0xC7,
-      0xFB,
+      0xC3,
+      0xFF,
       0xC0,
       0xC0
     };
@@ -1051,7 +1052,7 @@ class Arial_std_12_aa2 final : public font_type
 
     static const std::uint8_t Arial_std_12_aa2_00B9[  3] = { /* code 00B9, SUPERSCRIPT ONE */
       0x70,
-      0xB0,
+      0xF0,
       0x30
     };
 
@@ -1062,108 +1063,109 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_00BB[  8] = { /* code 00BB, RIGHT-POINTING DOUBLE ANGLE QUOTATION MARK */
-      0x99, 0x00,
-      0x12, 0x40,
-      0x12, 0x40,
-      0x99, 0x00
+      0xDD, 0x00,
+      0x13, 0x00,
+      0x13, 0x00,
+      0xDD, 0x00
     };
 
     static const std::uint8_t Arial_std_12_aa2_00BC[ 14] = { /* code 00BC, VULGAR FRACTION ONE QUARTER */
-      0x1C, 0x18,
-      0x2C, 0x30,
-      0x0C, 0x80,
+      0x1C, 0x1C,
+      0x3C, 0x30,
+      0x0C, 0xC0,
       0x01, 0x40,
-      0x02, 0x1C,
+      0x03, 0x1C,
       0x0C, 0x3C,
-      0x24, 0x0C
+      0x34, 0x0C
     };
 
     static const std::uint8_t Arial_std_12_aa2_00BD[ 14] = { /* code 00BD, VULGAR FRACTION ONE HALF */
       0x70, 0x30,
-      0xB0, 0xC0,
-      0x32, 0x40,
-      0x06, 0x00,
-      0x0C, 0xBC,
+      0xF0, 0xC0,
+      0x33, 0x40,
+      0x07, 0x00,
+      0x0C, 0xFC,
       0x30, 0x04,
-      0x90, 0x7C
+      0xD0, 0x7C
     };
 
     static const std::uint8_t Arial_std_12_aa2_00BE[ 14] = { /* code 00BE, VULGAR FRACTION THREE QUARTERS */
-      0xBC, 0x0C,
-      0x38, 0x20,
-      0xBC, 0x50,
-      0x00, 0x80,
+      0xFC, 0x0C,
+      0x38, 0x30,
+      0xFC, 0x50,
+      0x00, 0xC0,
       0x03, 0x0C,
-      0x09, 0x3C,
-      0x18, 0x0C
+      0x0D, 0x3C,
+      0x1C, 0x0C
     };
 
     static const std::uint8_t Arial_std_12_aa2_00BF[  7] = { /* code 00BF, INVERTED QUESTION MARK */
       0x0C,
       0x00,
       0x0C,
-      0x24,
+      0x34,
       0xD0,
       0xC3,
       0x7D
     };
 
     static const std::uint8_t Arial_std_12_aa2_00C0[ 18] = { /* code 00C0, LATIN CAPITAL LETTER A WITH GRAVE */
-      0x02, 0x00,
-      0x00, 0x80,
+      0x03, 0x00,
+      0x00, 0xC0,
       0x07, 0x40,
       0x0A, 0x80,
       0x0C, 0xC0,
-      0x24, 0x60,
+      0x34, 0x70,
       0x3F, 0xF0,
-      0x60, 0x24,
+      0x70, 0x34,
       0xC0, 0x0C
     };
 
     static const std::uint8_t Arial_std_12_aa2_00C1[ 18] = { /* code 00C1, LATIN CAPITAL LETTER A WITH ACUTE */
-      0x00, 0x80,
-      0x02, 0x00,
+      0x00, 0xC0,
+      0x03, 0x00,
       0x07, 0x40,
       0x0A, 0x80,
       0x0C, 0xC0,
-      0x24, 0x60,
+      0x34, 0x70,
       0x3F, 0xF0,
-      0x60, 0x24,
+      0x70, 0x34,
       0xC0, 0x0C
     };
 
     static const std::uint8_t Arial_std_12_aa2_00C2[ 18] = { /* code 00C2, LATIN CAPITAL LETTER A WITH CIRCUMFLEX */
       0x07, 0x40,
-      0x0D, 0x80,
+      0x0D, 0xC0,
       0x07, 0x40,
       0x0A, 0x80,
       0x0C, 0xC0,
-      0x24, 0x60,
+      0x34, 0x70,
       0x3F, 0xF0,
-      0x60, 0x24,
+      0x70, 0x34,
       0xC0, 0x0C
     };
 
     static const std::uint8_t Arial_std_12_aa2_00C3[ 18] = { /* code 00C3, LATIN CAPITAL LETTER A WITH TILDE */
       0x1D, 0xC0,
-      0x37, 0x40,
-      0x07, 0x40,
+      0x37, 0x00,
+      0x07, 0x00,
       0x0A, 0x80,
       0x0C, 0xC0,
-      0x24, 0x60,
+      0x34, 0x70,
       0x3F, 0xF0,
-      0x60, 0x24,
+      0x70, 0x34,
       0xC0, 0x0C
     };
 
-    static const std::uint8_t Arial_std_12_aa2_00C4[ 16] = { /* code 00C4, LATIN CAPITAL LETTER A WITH DIAERESIS */
+    static const std::uint8_t Arial_std_12_aa2_00C4[ 18] = { /* code 00C4, LATIN CAPITAL LETTER A WITH DIAERESIS */
       0x0C, 0xC0,
+      0x00, 0x00,
       0x07, 0x40,
       0x0A, 0x80,
       0x0C, 0xC0,
-      0x24, 0x60,
+      0x34, 0x70,
       0x3F, 0xF0,
-      0x60, 0x24,
+      0x70, 0x34,
       0xC0, 0x0C
     };
 
@@ -1173,38 +1175,38 @@ class Arial_std_12_aa2 final : public font_type
       0x0B, 0x80,
       0x0A, 0x80,
       0x0C, 0xC0,
-      0x24, 0x60,
+      0x34, 0x70,
       0x3F, 0xF0,
-      0x60, 0x24,
+      0x70, 0x34,
       0xC0, 0x0C
     };
 
     static const std::uint8_t Arial_std_12_aa2_00C6[ 21] = { /* code 00C6, LATIN CAPITAL LETTER AE */
       0x01, 0xFF, 0xF0,
       0x03, 0x30, 0x00,
-      0x06, 0x30, 0x00,
+      0x07, 0x30, 0x00,
       0x0C, 0x3F, 0xF0,
       0x1F, 0xF0, 0x00,
       0x30, 0x30, 0x00,
-      0x60, 0x3F, 0xF0
+      0x70, 0x3F, 0xF0
     };
 
     static const std::uint8_t Arial_std_12_aa2_00C7[ 20] = { /* code 00C7, LATIN CAPITAL LETTER C WITH CEDILLA */
-      0x2F, 0x00,
-      0x91, 0xC0,
+      0x3F, 0x00,
+      0xD1, 0xC0,
       0xC0, 0x00,
       0xC0, 0x00,
       0xC0, 0x40,
-      0x91, 0x80,
-      0x2F, 0x00,
+      0xD1, 0xC0,
+      0x3F, 0x00,
       0x03, 0x00,
       0x03, 0x00,
       0x0E, 0x00
     };
 
     static const std::uint8_t Arial_std_12_aa2_00C8[ 18] = { /* code 00C8, LATIN CAPITAL LETTER E WITH GRAVE */
-      0x08, 0x00,
-      0x02, 0x00,
+      0x0C, 0x00,
+      0x03, 0x00,
       0xFF, 0xC0,
       0xC0, 0x00,
       0xC0, 0x00,
@@ -1215,8 +1217,8 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_00C9[ 18] = { /* code 00C9, LATIN CAPITAL LETTER E WITH ACUTE */
-      0x02, 0x00,
-      0x08, 0x00,
+      0x03, 0x00,
+      0x0C, 0x00,
       0xFF, 0xC0,
       0xC0, 0x00,
       0xC0, 0x00,
@@ -1228,7 +1230,7 @@ class Arial_std_12_aa2 final : public font_type
 
     static const std::uint8_t Arial_std_12_aa2_00CA[ 18] = { /* code 00CA, LATIN CAPITAL LETTER E WITH CIRCUMFLEX */
       0x1D, 0x00,
-      0x36, 0x00,
+      0x37, 0x00,
       0xFF, 0xC0,
       0xC0, 0x00,
       0xC0, 0x00,
@@ -1250,8 +1252,8 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_00CC[  9] = { /* code 00CC, LATIN CAPITAL LETTER I WITH GRAVE */
-      0x80,
-      0x20,
+      0xC0,
+      0x30,
       0xC0,
       0xC0,
       0xC0,
@@ -1262,8 +1264,8 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_00CD[  9] = { /* code 00CD, LATIN CAPITAL LETTER I WITH ACUTE */
-      0x20,
-      0x80,
+      0x30,
+      0xC0,
       0x30,
       0x30,
       0x30,
@@ -1275,7 +1277,7 @@ class Arial_std_12_aa2 final : public font_type
 
     static const std::uint8_t Arial_std_12_aa2_00CE[ 18] = { /* code 00CE, LATIN CAPITAL LETTER I WITH CIRCUMFLEX */
       0x1D, 0x00,
-      0x36, 0x00,
+      0x37, 0x00,
       0x03, 0x00,
       0x03, 0x00,
       0x03, 0x00,
@@ -1319,86 +1321,87 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_00D2[ 18] = { /* code 00D2, LATIN CAPITAL LETTER O WITH GRAVE */
-      0x08, 0x00,
-      0x02, 0x00,
-      0x2E, 0x00,
-      0x91, 0x80,
+      0x0C, 0x00,
+      0x03, 0x00,
+      0x3E, 0x00,
+      0xD1, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
-      0x91, 0x80,
-      0x2E, 0x00
+      0xD1, 0xC0,
+      0x3F, 0x00
     };
 
     static const std::uint8_t Arial_std_12_aa2_00D3[ 18] = { /* code 00D3, LATIN CAPITAL LETTER O WITH ACUTE */
-      0x02, 0x00,
-      0x08, 0x00,
-      0x2E, 0x00,
-      0x91, 0x80,
+      0x03, 0x00,
+      0x0C, 0x00,
+      0x3F, 0x00,
+      0xD1, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
-      0x91, 0x80,
-      0x2E, 0x00
+      0xD1, 0xC0,
+      0x3F, 0x00
     };
 
     static const std::uint8_t Arial_std_12_aa2_00D4[ 18] = { /* code 00D4, LATIN CAPITAL LETTER O WITH CIRCUMFLEX */
       0x1D, 0x00,
-      0x36, 0x00,
+      0x37, 0x00,
       0x2E, 0x00,
-      0x91, 0x80,
+      0xD1, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
-      0x91, 0x80,
-      0x2E, 0x00
+      0xD1, 0xC0,
+      0x3F, 0x00
     };
 
     static const std::uint8_t Arial_std_12_aa2_00D5[ 18] = { /* code 00D5, LATIN CAPITAL LETTER O WITH TILDE */
       0x77, 0x00,
       0xDD, 0x00,
-      0x2E, 0x00,
-      0x91, 0x80,
+      0x3F, 0x00,
+      0xD1, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
-      0x91, 0x80,
-      0x2E, 0x00
+      0xD1, 0xC0,
+      0x3F, 0x00
     };
 
-    static const std::uint8_t Arial_std_12_aa2_00D6[ 16] = { /* code 00D6, LATIN CAPITAL LETTER O WITH DIAERESIS */
+    static const std::uint8_t Arial_std_12_aa2_00D6[ 18] = { /* code 00D6, LATIN CAPITAL LETTER O WITH DIAERESIS */
       0x33, 0x00,
+      0x00, 0x00,
       0x2E, 0x00,
-      0x91, 0x80,
+      0xD1, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
-      0x91, 0x80,
-      0x2E, 0x00
+      0xD1, 0xC0,
+      0x3F, 0x00
     };
 
     static const std::uint8_t Arial_std_12_aa2_00D7[ 10] = { /* code 00D7, MULTIPLICATION SIGN */
-      0x91, 0xC0,
+      0xD1, 0xC0,
       0x7B, 0x00,
       0x2D, 0x00,
       0x7B, 0x00,
-      0x91, 0xC0
+      0xD1, 0xC0
     };
 
     static const std::uint8_t Arial_std_12_aa2_00D8[ 16] = { /* code 00D8, LATIN CAPITAL LETTER O WITH STROKE */
       0x3E, 0x40,
-      0x93, 0x00,
+      0xD3, 0x00,
       0xC6, 0xC0,
       0xCC, 0xC0,
       0xE4, 0xC0,
-      0xB1, 0x80,
-      0xBF, 0x00,
+      0xF1, 0xC0,
+      0xFF, 0x00,
       0x00, 0x00
     };
 
     static const std::uint8_t Arial_std_12_aa2_00D9[ 18] = { /* code 00D9, LATIN CAPITAL LETTER U WITH GRAVE */
-      0x20, 0x00,
-      0x08, 0x00,
+      0x30, 0x00,
+      0x0C, 0x00,
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
@@ -1409,8 +1412,8 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_00DA[ 18] = { /* code 00DA, LATIN CAPITAL LETTER U WITH ACUTE */
-      0x08, 0x00,
-      0x20, 0x00,
+      0x0C, 0x00,
+      0x30, 0x00,
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
@@ -1422,7 +1425,7 @@ class Arial_std_12_aa2 final : public font_type
 
     static const std::uint8_t Arial_std_12_aa2_00DB[ 18] = { /* code 00DB, LATIN CAPITAL LETTER U WITH CIRCUMFLEX */
       0x1D, 0x00,
-      0x36, 0x00,
+      0x37, 0x00,
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
@@ -1432,8 +1435,9 @@ class Arial_std_12_aa2 final : public font_type
       0x3F, 0x00
     };
 
-    static const std::uint8_t Arial_std_12_aa2_00DC[ 16] = { /* code 00DC, LATIN CAPITAL LETTER U WITH DIAERESIS */
+    static const std::uint8_t Arial_std_12_aa2_00DC[ 18] = { /* code 00DC, LATIN CAPITAL LETTER U WITH DIAERESIS */
       0x33, 0x00,
+      0x00, 0x00,
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
@@ -1444,11 +1448,11 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_00DD[ 18] = { /* code 00DD, LATIN CAPITAL LETTER Y WITH ACUTE */
-      0x02, 0x00,
-      0x08, 0x00,
-      0x80, 0x80,
-      0x22, 0x00,
-      0x26, 0x00,
+      0x03, 0x00,
+      0x0C, 0x00,
+      0xC0, 0xC0,
+      0x33, 0x00,
+      0x37, 0x00,
       0x0C, 0x00,
       0x0C, 0x00,
       0x0C, 0x00,
@@ -1468,7 +1472,7 @@ class Arial_std_12_aa2 final : public font_type
     static const std::uint8_t Arial_std_12_aa2_00DF[  7] = { /* code 00DF, LATIN SMALL LETTER SHARP S */
       0x74,
       0xEC,
-      0xD8,
+      0xDC,
       0xF0,
       0xCE,
       0xDB,
@@ -1476,57 +1480,57 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_00E0[  8] = { /* code 00E0, LATIN SMALL LETTER A WITH GRAVE */
-      0x20,
-      0x08,
+      0x30,
+      0x0C,
       0x00,
-      0xBE,
+      0xFE,
       0x03,
-      0x6F,
+      0x7F,
       0xD7,
-      0xBB
+      0xBF
     };
 
     static const std::uint8_t Arial_std_12_aa2_00E1[  8] = { /* code 00E1, LATIN SMALL LETTER A WITH ACUTE */
-      0x08,
-      0x20,
+      0x0C,
+      0x30,
       0x00,
-      0xBE,
+      0xFE,
       0x03,
-      0x6F,
+      0x7F,
       0xD7,
-      0xBB
+      0xBF
     };
 
     static const std::uint8_t Arial_std_12_aa2_00E2[ 16] = { /* code 00E2, LATIN SMALL LETTER A WITH CIRCUMFLEX */
       0x1D, 0x00,
-      0x36, 0x00,
+      0x37, 0x00,
       0x00, 0x00,
-      0xBE, 0x00,
+      0xFE, 0x00,
       0x03, 0x00,
-      0x6F, 0x00,
+      0x7F, 0x00,
       0xD7, 0x00,
-      0xBB, 0x00
+      0xBF, 0x00
     };
 
     static const std::uint8_t Arial_std_12_aa2_00E3[  8] = { /* code 00E3, LATIN SMALL LETTER A WITH TILDE */
       0x77,
       0xDD,
       0x00,
-      0xBE,
+      0xFE,
       0x03,
-      0x6F,
+      0x7F,
       0xD7,
-      0xBB
+      0xBF
     };
 
     static const std::uint8_t Arial_std_12_aa2_00E4[  7] = { /* code 00E4, LATIN SMALL LETTER A WITH DIAERESIS */
-      0x33,
+      0xC3,
       0x00,
-      0xBE,
+      0xFE,
       0x03,
-      0x6F,
+      0x7F,
       0xD7,
-      0xBB
+      0xBF
     };
 
     static const std::uint8_t Arial_std_12_aa2_00E5[  9] = { /* code 00E5, LATIN SMALL LETTER A WITH RING ABOVE */
@@ -1534,19 +1538,19 @@ class Arial_std_12_aa2 final : public font_type
       0x33,
       0x2E,
       0x00,
-      0xBE,
+      0xFE,
       0x03,
-      0x6F,
+      0x7F,
       0xD7,
-      0xBB
+      0xBF
     };
 
     static const std::uint8_t Arial_std_12_aa2_00E6[ 10] = { /* code 00E6, LATIN SMALL LETTER AE */
-      0xBE, 0xF0,
+      0xFE, 0xF0,
       0x03, 0x0C,
-      0x6F, 0xFC,
+      0x7F, 0xFC,
       0xD7, 0x00,
-      0xBD, 0xF8
+      0xBD, 0xFC
     };
 
     static const std::uint8_t Arial_std_12_aa2_00E7[  8] = { /* code 00E7, LATIN SMALL LETTER C WITH CEDILLA */
@@ -1561,36 +1565,36 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_00E8[  8] = { /* code 00E8, LATIN SMALL LETTER E WITH GRAVE */
-      0x20,
-      0x08,
+      0x30,
+      0x0C,
       0x00,
       0x7C,
       0xC3,
       0xFF,
       0xC0,
-      0x7E
+      0x7F
     };
 
     static const std::uint8_t Arial_std_12_aa2_00E9[  8] = { /* code 00E9, LATIN SMALL LETTER E WITH ACUTE */
-      0x08,
-      0x20,
+      0x0C,
+      0x30,
       0x00,
       0x7C,
       0xC3,
       0xFF,
       0xC0,
-      0x7E
+      0x7F
     };
 
     static const std::uint8_t Arial_std_12_aa2_00EA[ 16] = { /* code 00EA, LATIN SMALL LETTER E WITH CIRCUMFLEX */
       0x1D, 0x00,
-      0x36, 0x00,
+      0x37, 0x00,
       0x00, 0x00,
       0x7C, 0x00,
       0xC3, 0x00,
       0xFF, 0x00,
       0xC0, 0x00,
-      0x7E, 0x00
+      0x7F, 0x00
     };
 
     static const std::uint8_t Arial_std_12_aa2_00EB[  7] = { /* code 00EB, LATIN SMALL LETTER E WITH DIAERESIS */
@@ -1600,12 +1604,12 @@ class Arial_std_12_aa2 final : public font_type
       0xC3,
       0xFF,
       0xC0,
-      0x7E
+      0x7F
     };
 
     static const std::uint8_t Arial_std_12_aa2_00EC[  8] = { /* code 00EC, LATIN SMALL LETTER I WITH GRAVE */
-      0x80,
-      0x20,
+      0xC0,
+      0x30,
       0x00,
       0xC0,
       0xC0,
@@ -1615,8 +1619,8 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_00ED[  8] = { /* code 00ED, LATIN SMALL LETTER I WITH ACUTE */
-      0x20,
-      0x80,
+      0x30,
+      0xC0,
       0x00,
       0x30,
       0x30,
@@ -1627,7 +1631,7 @@ class Arial_std_12_aa2 final : public font_type
 
     static const std::uint8_t Arial_std_12_aa2_00EE[ 16] = { /* code 00EE, LATIN SMALL LETTER I WITH CIRCUMFLEX */
       0x1D, 0x00,
-      0x36, 0x00,
+      0x37, 0x00,
       0x00, 0x00,
       0x30, 0x00,
       0x30, 0x00,
@@ -1647,12 +1651,12 @@ class Arial_std_12_aa2 final : public font_type
     };
 
     static const std::uint8_t Arial_std_12_aa2_00F0[  7] = { /* code 00F0, LATIN SMALL LETTER ETH */
-      0x28,
-      0x08,
+      0x38,
+      0x0C,
       0x7E,
-      0xD7,
       0xC3,
-      0xD7,
+      0xC3,
+      0xC3,
       0x7D
     };
 
@@ -1660,43 +1664,43 @@ class Arial_std_12_aa2 final : public font_type
       0x77,
       0xDD,
       0x00,
-      0xED,
-      0xD7,
+      0xFD,
+      0xC3,
       0xC3,
       0xC3,
       0xC3
     };
 
     static const std::uint8_t Arial_std_12_aa2_00F2[  8] = { /* code 00F2, LATIN SMALL LETTER O WITH GRAVE */
-      0x20,
-      0x08,
+      0x30,
+      0x0C,
       0x00,
       0x7D,
-      0xD7,
       0xC3,
-      0xD7,
+      0xC3,
+      0xC3,
       0x7D
     };
 
     static const std::uint8_t Arial_std_12_aa2_00F3[  8] = { /* code 00F3, LATIN SMALL LETTER O WITH ACUTE */
-      0x08,
-      0x20,
+      0x0C,
+      0x30,
       0x00,
       0x7D,
-      0xD7,
       0xC3,
-      0xD7,
+      0xC3,
+      0xC3,
       0x7D
     };
 
     static const std::uint8_t Arial_std_12_aa2_00F4[ 16] = { /* code 00F4, LATIN SMALL LETTER O WITH CIRCUMFLEX */
       0x1D, 0x00,
-      0x36, 0x00,
+      0x37, 0x00,
       0x00, 0x00,
       0x7D, 0x00,
-      0xD7, 0x00,
       0xC3, 0x00,
-      0xD7, 0x00,
+      0xC3, 0x00,
+      0xC3, 0x00,
       0x7D, 0x00
     };
 
@@ -1705,19 +1709,19 @@ class Arial_std_12_aa2 final : public font_type
       0xDD,
       0x00,
       0x7D,
-      0xD7,
       0xC3,
-      0xD7,
+      0xC3,
+      0xC3,
       0x7D
     };
 
     static const std::uint8_t Arial_std_12_aa2_00F6[  7] = { /* code 00F6, LATIN SMALL LETTER O WITH DIAERESIS */
-      0xCC,
+      0xC3,
       0x00,
       0x7D,
-      0xD7,
       0xC3,
-      0xD7,
+      0xC3,
+      0xC3,
       0x7D
     };
 
@@ -1733,60 +1737,60 @@ class Arial_std_12_aa2 final : public font_type
       0x00, 0x00,
       0x1E, 0x80,
       0x37, 0x80,
-      0x39, 0xC0,
-      0x39, 0xC0,
-      0x2B, 0x40
+      0x3D, 0xC0,
+      0x3D, 0xC0,
+      0x3F, 0x40
     };
 
     static const std::uint8_t Arial_std_12_aa2_00F9[  8] = { /* code 00F9, LATIN SMALL LETTER U WITH GRAVE */
-      0x20,
-      0x08,
+      0x30,
+      0x0C,
       0x00,
       0xC3,
       0xC3,
       0xC3,
-      0xD7,
-      0x7B
+      0xC3,
+      0x7F
     };
 
     static const std::uint8_t Arial_std_12_aa2_00FA[  8] = { /* code 00FA, LATIN SMALL LETTER U WITH ACUTE */
-      0x08,
-      0x20,
+      0x0C,
+      0x30,
       0x00,
       0xC3,
       0xC3,
       0xC3,
-      0xD7,
-      0x7B
+      0xC3,
+      0x7F
     };
 
     static const std::uint8_t Arial_std_12_aa2_00FB[ 16] = { /* code 00FB, LATIN SMALL LETTER U WITH CIRCUMFLEX */
       0x1D, 0x00,
-      0x36, 0x00,
+      0x37, 0x00,
       0x00, 0x00,
       0x30, 0xC0,
       0x30, 0xC0,
       0x30, 0xC0,
-      0x35, 0xC0,
-      0x1E, 0xC0
+      0x30, 0xC0,
+      0x1F, 0xC0
     };
 
     static const std::uint8_t Arial_std_12_aa2_00FC[  7] = { /* code 00FC, LATIN SMALL LETTER U WITH DIAERESIS */
-      0x33,
+      0xC3,
       0x00,
       0xC3,
       0xC3,
       0xC3,
-      0xD7,
-      0x7B
+      0xC3,
+      0x7F
     };
 
     static const std::uint8_t Arial_std_12_aa2_00FD[ 20] = { /* code 00FD, LATIN SMALL LETTER Y WITH ACUTE */
-      0x02, 0x00,
-      0x08, 0x00,
+      0x03, 0x00,
+      0x0C, 0x00,
       0x00, 0x00,
       0xC0, 0xC0,
-      0x62, 0x40,
+      0x73, 0x40,
       0x33, 0x00,
       0x2E, 0x00,
       0x0C, 0x00,
@@ -1797,11 +1801,11 @@ class Arial_std_12_aa2 final : public font_type
     static const std::uint8_t Arial_std_12_aa2_00FE[  9] = { /* code 00FE, LATIN SMALL LETTER THORN */
       0xC0,
       0xC0,
-      0xED,
+      0xFD,
       0xC7,
       0xC3,
       0xC7,
-      0xED,
+      0xFD,
       0xC0,
       0xC0
     };
@@ -1810,7 +1814,7 @@ class Arial_std_12_aa2 final : public font_type
       0x33, 0x00,
       0x00, 0x00,
       0xC0, 0xC0,
-      0x62, 0x40,
+      0x73, 0x40,
       0x33, 0x00,
       0x2E, 0x00,
       0x0C, 0x00,
@@ -1942,7 +1946,7 @@ class Arial_std_12_aa2 final : public font_type
       ,{   7,   9,   0,   0,   6, Arial_std_12_aa2_00C1 } /* code 00C1, LATIN CAPITAL LETTER A WITH ACUTE */
       ,{   7,   9,   0,   0,   6, Arial_std_12_aa2_00C2 } /* code 00C2, LATIN CAPITAL LETTER A WITH CIRCUMFLEX */
       ,{   7,   9,   0,   0,   6, Arial_std_12_aa2_00C3 } /* code 00C3, LATIN CAPITAL LETTER A WITH TILDE */
-      ,{   7,   8,   0,   1,   6, Arial_std_12_aa2_00C4 } /* code 00C4, LATIN CAPITAL LETTER A WITH DIAERESIS */
+      ,{   7,   9,   0,   0,   6, Arial_std_12_aa2_00C4 } /* code 00C4, LATIN CAPITAL LETTER A WITH DIAERESIS */
       ,{   7,   9,   0,   0,   6, Arial_std_12_aa2_00C5 } /* code 00C5, LATIN CAPITAL LETTER A WITH RING ABOVE */
       ,{  10,   7,  -1,   2,   9, Arial_std_12_aa2_00C6 } /* code 00C6, LATIN CAPITAL LETTER AE */
       ,{   5,  10,   1,   2,   6, Arial_std_12_aa2_00C7 } /* code 00C7, LATIN CAPITAL LETTER C WITH CEDILLA */
@@ -1960,13 +1964,13 @@ class Arial_std_12_aa2 final : public font_type
       ,{   5,   9,   1,   0,   7, Arial_std_12_aa2_00D3 } /* code 00D3, LATIN CAPITAL LETTER O WITH ACUTE */
       ,{   5,   9,   1,   0,   7, Arial_std_12_aa2_00D4 } /* code 00D4, LATIN CAPITAL LETTER O WITH CIRCUMFLEX */
       ,{   5,   9,   1,   0,   7, Arial_std_12_aa2_00D5 } /* code 00D5, LATIN CAPITAL LETTER O WITH TILDE */
-      ,{   5,   8,   1,   1,   7, Arial_std_12_aa2_00D6 } /* code 00D6, LATIN CAPITAL LETTER O WITH DIAERESIS */
+      ,{   5,   9,   1,   0,   7, Arial_std_12_aa2_00D6 } /* code 00D6, LATIN CAPITAL LETTER O WITH DIAERESIS */
       ,{   6,   5,   0,   3,   5, Arial_std_12_aa2_00D7 } /* code 00D7, MULTIPLICATION SIGN */
       ,{   5,   8,   1,   2,   7, Arial_std_12_aa2_00D8 } /* code 00D8, LATIN CAPITAL LETTER O WITH STROKE */
       ,{   5,   9,   1,   0,   6, Arial_std_12_aa2_00D9 } /* code 00D9, LATIN CAPITAL LETTER U WITH GRAVE */
       ,{   5,   9,   1,   0,   6, Arial_std_12_aa2_00DA } /* code 00DA, LATIN CAPITAL LETTER U WITH ACUTE */
       ,{   5,   9,   1,   0,   6, Arial_std_12_aa2_00DB } /* code 00DB, LATIN CAPITAL LETTER U WITH CIRCUMFLEX */
-      ,{   5,   8,   1,   1,   6, Arial_std_12_aa2_00DC } /* code 00DC, LATIN CAPITAL LETTER U WITH DIAERESIS */
+      ,{   5,   9,   1,   0,   6, Arial_std_12_aa2_00DC } /* code 00DC, LATIN CAPITAL LETTER U WITH DIAERESIS */
       ,{   5,   9,   1,   0,   6, Arial_std_12_aa2_00DD } /* code 00DD, LATIN CAPITAL LETTER Y WITH ACUTE */
       ,{   5,   7,   1,   2,   6, Arial_std_12_aa2_00DE } /* code 00DE, LATIN CAPITAL LETTER THORN */
       ,{   4,   7,   1,   2,   6, Arial_std_12_aa2_00DF } /* code 00DF, LATIN SMALL LETTER SHARP S */

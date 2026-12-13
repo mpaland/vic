@@ -312,6 +312,68 @@ TEST_CASE(fonts_vector_hint_xstem)
 }
 
 
+TEST_CASE(fonts_vector_hint_dots)
+{
+  // two dots of 30 units 5 units apart at 32 pixel (1/32 pixel per unit): centered on 9.84 and 10.94 pixel
+  // they snap to the adjacent columns 9 and 10, as dots (stored top edge first) they keep a 1 pixel gap:
+  // the first dot moves back to column 8
+  static const std::int16_t stems[] = { 0, 4, (300 * 2) | 1, 330, (335 * 2) | 1, 365,
+    4, on(300), 0, on(300), 512, on(330), 512, on(330), 0, 4, on(335), 0, on(335), 512, on(365), 512, on(365), 0 };
+  static const std::int16_t dots[] = { 0, 4, (330 * 2) | 1, 300, (365 * 2) | 1, 335,
+    4, on(300), 0, on(300), 512, on(330), 512, on(330), 0, 4, on(335), 0, on(335), 512, on(365), 512, on(365), 0 };
+  {
+    test_font f(stems, sizeof(stems) / sizeof(stems[0]), 1024U);
+    head_type h;
+    render(h, f, 32U);
+    CHECK_EQ(alpha(h, 4 + 9, 4 + 16), 255U);
+    CHECK_EQ(alpha(h, 4 + 10, 4 + 16), 255U);
+    CHECK_EQ(vic_test::count_pixels(h, color::white), 16U * 2U);
+  }
+  {
+    test_font f(dots, sizeof(dots) / sizeof(dots[0]), 1024U);
+    head_type h;
+    render(h, f, 32U);
+    CHECK_EQ(alpha(h, 4 + 8, 4 + 16), 255U);
+    CHECK_EQ(alpha(h, 4 + 9, 4 + 16), 0U);
+    CHECK_EQ(alpha(h, 4 + 10, 4 + 16), 255U);
+    CHECK_EQ(vic_test::count_pixels(h, color::white), 16U * 2U);
+    CHECK_EQ(vic_test::count_pixels_not(h, color::none), 16U * 2U);
+  }
+}
+
+
+TEST_CASE(fonts_vector_umlaut_dots)
+{
+  // the dots of the umlauts are two separate dots in the top row of the glyph, with an empty row below them
+  font::Montserrat_vec montserrat;
+  font::Michroma_vec   michroma;
+  font::Orbitron_vec   orbitron;
+  const font::font_type* fonts[] = { &montserrat, &michroma, &orbitron };
+  const std::uint16_t umlauts[] = { 0x00C4U, 0x00D6U, 0x00DCU, 0x00E4U, 0x00F6U, 0x00FCU };
+  for (std::size_t f = 0U; f < sizeof(fonts) / sizeof(fonts[0]); ++f) {
+    for (std::uint8_t size = 10U; size <= 16U; size = static_cast<std::uint8_t>(size + 2U)) {
+      for (std::size_t u = 0U; u < sizeof(umlauts) / sizeof(umlauts[0]); ++u) {
+        head_type h;
+        dc d(h);
+        tc t(d);
+        t.set_font(*fonts[f], size);
+        t.set_color(color::white);
+        t.set_pos({ 4, 4 });
+        t.out(umlauts[u]);
+        const rect_type r = ink_box(h);
+        int runs = 0, below = 0;
+        for (int x = r.left; x <= r.right + 1; ++x) {
+          runs  += (alpha(h, x, r.top) > 0U) && (alpha(h, x - 1, r.top) == 0U) ? 1 : 0;
+          below += alpha(h, x, r.top + 1) > 0U ? 1 : 0;
+        }
+        CHECK_EQ(runs, 2);
+        CHECK_EQ(below, 0);
+      }
+    }
+  }
+}
+
+
 TEST_CASE(fonts_vector_subpixel_cursor)
 {
   // a 2 pixel stem with an advance of 10.25 pixel at 32 pixel: the cursor keeps the sub-pixels, every stem is
@@ -516,7 +578,7 @@ TEST_CASE(fonts_vector_consistency)
         CHECK(g.data != nullptr);
         CHECK((g.xdist > 0U) || (fonts[f].segment && (c == '.')));
         // the hints: y edges and stems (2 words per edge: position, zone), x edges and stems (1 word),
-        // each with increasing position, at most 24 knots (VEC_KNOTS of txr.h) per axis
+        // each with increasing position (a dot is stored top edge first), at most 24 knots (VEC_KNOTS of txr.h) per axis
         std::uint32_t k = 0U;
         for (std::uint32_t w = 2U; (w > 0U) && (g.size > 0U); --w) {
           const std::uint32_t end = k + 1U + static_cast<std::uint32_t>(g.data[k]);
@@ -524,10 +586,11 @@ TEST_CASE(fonts_vector_consistency)
           std::uint32_t knots = 0U;
           bool ordered = true;
           for (++k; k < end; ) {
-            const std::int32_t u = (g.data[k] - (g.data[k] & 1)) / 2;
+            const std::int32_t u0 = (g.data[k] - (g.data[k] & 1)) / 2;
             const bool stem = (g.data[k] & 1) != 0;
-            const std::int32_t e = stem ? g.data[k + w] : u;
-            ordered = ordered && (u > last) && (e >= u);
+            const std::int32_t e0 = stem ? g.data[k + w] : u0;
+            const std::int32_t u = e0 < u0 ? e0 : u0, e = e0 < u0 ? u0 : e0;
+            ordered = ordered && (u > last) && (!stem || (e0 != u0));
             last = e;
             knots += stem ? 2U : 1U;
             k += stem ? 2U * w : w;

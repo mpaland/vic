@@ -49,7 +49,7 @@ class Montserrat_10_aa2 final : public font_type
       0x30,
       0x30,
       0x30,
-      0x20,
+      0x30,
       0x50
     };
 
@@ -59,37 +59,37 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_0023[10] = { /* code 0023, NUMBER SIGN */
-      0x15, 0x80,
+      0x00, 0xC0,
       0x7F, 0xD0,
-      0x22, 0x00,
-      0xBB, 0x80,
-      0x22, 0x00
+      0x33, 0x00,
+      0xFF, 0xC0,
+      0x33, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_0024[14] = { /* code 0024, DOLLAR SIGN */
-      0x08, 0x00,
+      0x0C, 0x00,
       0xBF, 0x40,
       0xE8, 0x00,
       0x7F, 0x40,
       0x0A, 0xC0,
-      0xBF, 0x80,
-      0x08, 0x00
+      0xFF, 0x80,
+      0x0C, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_0025[10] = { /* code 0025, PERCENT SIGN */
-      0xA8, 0x90,
-      0x89, 0x80,
-      0x67, 0xA4,
-      0x0E, 0x08,
-      0x21, 0xA4
+      0xB8, 0xD0,
+      0xCD, 0xC0,
+      0x77, 0xB4,
+      0x0E, 0x0C,
+      0x31, 0xF4
     };
 
     static const std::uint8_t Montserrat_10_aa2_0026[12] = { /* code 0026, AMPERSAND */
-      0x7E, 0x00,
-      0x69, 0x00,
-      0x78, 0x40,
-      0xCB, 0x80,
-      0xFB, 0x80,
+      0x3F, 0x00,
+      0x35, 0x00,
+      0x38, 0x40,
+      0xCB, 0xC0,
+      0xFB, 0x40,
       0x00, 0x40
     };
 
@@ -99,42 +99,42 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_0028[7] = { /* code 0028, LEFT PARENTHESIS */
-      0x60,
+      0x70,
       0xC0,
       0xC0,
       0xC0,
       0xC0,
       0xC0,
-      0x60
+      0x70
     };
 
     static const std::uint8_t Montserrat_10_aa2_0029[7] = { /* code 0029, RIGHT PARENTHESIS */
-      0x90,
+      0xD0,
       0x30,
       0x30,
       0x30,
       0x30,
       0x30,
-      0x90
+      0xD0
     };
 
     static const std::uint8_t Montserrat_10_aa2_002A[3] = { /* code 002A, ASTERISK */
-      0x64,
-      0xB8,
+      0x74,
+      0xFC,
       0x10
     };
 
     static const std::uint8_t Montserrat_10_aa2_002B[10] = { /* code 002B, PLUS SIGN */
       0x04, 0x00,
       0x0C, 0x00,
-      0x6E, 0x40,
+      0x7F, 0x40,
       0x0C, 0x00,
       0x04, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_002C[3] = { /* code 002C, COMMA */
-      0x90,
-      0x80,
+      0xD0,
+      0xC0,
       0x00
     };
 
@@ -143,17 +143,17 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_002E[1] = { /* code 002E, FULL STOP */
-      0x90
+      0xD0
     };
 
     static const std::uint8_t Montserrat_10_aa2_002F[7] = { /* code 002F, SOLIDUS */
       0x03,
-      0x06,
-      0x08,
+      0x07,
+      0x0C,
       0x0C,
       0x14,
       0x30,
-      0x20
+      0x30
     };
 
     static const std::uint8_t Montserrat_10_aa2_0030[10] = { /* code 0030, DIGIT ZERO */
@@ -173,9 +173,9 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_0032[10] = { /* code 0032, DIGIT TWO */
-      0xBE, 0x00,
+      0xFE, 0x00,
       0x03, 0x00,
-      0x09, 0x00,
+      0x0D, 0x00,
       0x34, 0x00,
       0xFF, 0x00
     };
@@ -189,10 +189,10 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_0034[10] = { /* code 0034, DIGIT FOUR */
-      0x09, 0x00,
-      0x18, 0x00,
+      0x0D, 0x00,
+      0x1C, 0x00,
       0x73, 0x00,
-      0xFF, 0x80,
+      0xFF, 0xC0,
       0x03, 0x00
     };
 
@@ -214,14 +214,14 @@ class Montserrat_10_aa2 final : public font_type
 
     static const std::uint8_t Montserrat_10_aa2_0037[10] = { /* code 0037, DIGIT SEVEN */
       0xFF, 0x40,
-      0x83, 0x00,
-      0x09, 0x00,
+      0xC3, 0x00,
+      0x0D, 0x00,
       0x0C, 0x00,
-      0x24, 0x00
+      0x34, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_0038[10] = { /* code 0038, DIGIT EIGHT */
-      0xBB, 0x80,
+      0xBF, 0x80,
       0xC0, 0xC0,
       0x7F, 0x80,
       0xC0, 0xC0,
@@ -231,45 +231,45 @@ class Montserrat_10_aa2 final : public font_type
     static const std::uint8_t Montserrat_10_aa2_0039[10] = { /* code 0039, DIGIT NINE */
       0xBF, 0x40,
       0xC3, 0xC0,
-      0x6A, 0xC0,
+      0x7E, 0xC0,
       0x00, 0xC0,
       0x7F, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_003A[4] = { /* code 003A, COLON */
-      0x90,
+      0xD0,
       0x00,
       0x00,
-      0x90
+      0xD0
     };
 
     static const std::uint8_t Montserrat_10_aa2_003B[6] = { /* code 003B, SEMICOLON */
-      0x90,
+      0xD0,
       0x00,
       0x00,
-      0x90,
-      0x80,
+      0xD0,
+      0xC0,
       0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_003C[4] = { /* code 003C, LESS-THAN SIGN */
       0x00,
-      0x69,
-      0xE0,
-      0x19
+      0x7D,
+      0xD0,
+      0x1D
     };
 
     static const std::uint8_t Montserrat_10_aa2_003D[6] = { /* code 003D, EQUALS SIGN */
-      0x6A, 0x00,
+      0x7F, 0x00,
       0x00, 0x00,
-      0x6A, 0x00
+      0x7F, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_003E[4] = { /* code 003E, GREATER-THAN SIGN */
       0x00,
-      0xA4,
-      0x1E,
-      0xE0
+      0xF4,
+      0x1F,
+      0xF0
     };
 
     static const std::uint8_t Montserrat_10_aa2_003F[10] = { /* code 003F, QUESTION MARK */
@@ -277,30 +277,30 @@ class Montserrat_10_aa2 final : public font_type
       0x00, 0xC0,
       0x03, 0x40,
       0x05, 0x00,
-      0x06, 0x00
+      0x07, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_0040[12] = { /* code 0040, COMMERCIAL AT */
-      0x1A, 0xA4,
-      0x57, 0xB9,
-      0x8C, 0x32,
-      0x8C, 0x32,
-      0x57, 0xB9,
-      0x1A, 0x90
+      0x1E, 0xE4,
+      0x57, 0x7D,
+      0xCC, 0x33,
+      0xCC, 0x33,
+      0x57, 0xFD,
+      0x1E, 0x50
     };
 
     static const std::uint8_t Montserrat_10_aa2_0041[10] = { /* code 0041, LATIN CAPITAL LETTER A */
       0x0E, 0x00,
       0x1B, 0x00,
-      0x31, 0x80,
-      0x7A, 0xC0,
-      0xC0, 0x60
+      0x31, 0xC0,
+      0x7F, 0xC0,
+      0xC0, 0x70
     };
 
     static const std::uint8_t Montserrat_10_aa2_0042[10] = { /* code 0042, LATIN CAPITAL LETTER B */
       0xFF, 0x80,
       0xC0, 0xC0,
-      0xEB, 0x80,
+      0xFF, 0x80,
       0xC0, 0xC0,
       0xFF, 0x80
     };
@@ -324,7 +324,7 @@ class Montserrat_10_aa2 final : public font_type
     static const std::uint8_t Montserrat_10_aa2_0045[10] = { /* code 0045, LATIN CAPITAL LETTER E */
       0xFF, 0x00,
       0xC0, 0x00,
-      0xFE, 0x00,
+      0xFF, 0x00,
       0xC0, 0x00,
       0xFF, 0x00
     };
@@ -332,15 +332,15 @@ class Montserrat_10_aa2 final : public font_type
     static const std::uint8_t Montserrat_10_aa2_0046[10] = { /* code 0046, LATIN CAPITAL LETTER F */
       0xFF, 0x00,
       0xC0, 0x00,
-      0xFE, 0x00,
+      0xFF, 0x00,
       0xC0, 0x00,
       0xC0, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_0047[10] = { /* code 0047, LATIN CAPITAL LETTER G */
-      0x3F, 0x80,
+      0x3F, 0xC0,
       0xD0, 0x00,
-      0xC0, 0x80,
+      0xC0, 0xC0,
       0xD0, 0xC0,
       0x3F, 0x80
     };
@@ -362,7 +362,7 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_004A[5] = { /* code 004A, LATIN CAPITAL LETTER J */
-      0x2F,
+      0x3F,
       0x03,
       0x03,
       0x03,
@@ -370,11 +370,11 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_004B[10] = { /* code 004B, LATIN CAPITAL LETTER K */
-      0xC2, 0x40,
-      0xC9, 0x00,
+      0xC3, 0x40,
+      0xCD, 0x00,
       0xFC, 0x00,
-      0xD7, 0x00,
-      0xC2, 0x80
+      0xC3, 0x00,
+      0xC2, 0xC0
     };
 
     static const std::uint8_t Montserrat_10_aa2_004C[5] = { /* code 004C, LATIN CAPITAL LETTER L */
@@ -382,22 +382,22 @@ class Montserrat_10_aa2 final : public font_type
       0xC0,
       0xC0,
       0xC0,
-      0xFE
+      0xFF
     };
 
     static const std::uint8_t Montserrat_10_aa2_004D[10] = { /* code 004D, LATIN CAPITAL LETTER M */
       0xD0, 0x30,
-      0xE0, 0xB0,
-      0xD9, 0x70,
+      0xF0, 0xF0,
+      0xDD, 0x70,
       0xCF, 0x30,
       0xC0, 0x30
     };
 
     static const std::uint8_t Montserrat_10_aa2_004E[10] = { /* code 004E, LATIN CAPITAL LETTER N */
       0xD0, 0xC0,
-      0xE0, 0xC0,
-      0xC8, 0xC0,
-      0xC2, 0xC0,
+      0xF0, 0xC0,
+      0xCC, 0xC0,
+      0xC3, 0xC0,
       0xC1, 0xC0
     };
 
@@ -423,7 +423,7 @@ class Montserrat_10_aa2 final : public font_type
       0xC0, 0x30,
       0xD0, 0x70,
       0x3F, 0xC0,
-      0x02, 0xA0
+      0x03, 0xF0
     };
 
     static const std::uint8_t Montserrat_10_aa2_0052[10] = { /* code 0052, LATIN CAPITAL LETTER R */
@@ -431,19 +431,19 @@ class Montserrat_10_aa2 final : public font_type
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xFF, 0x00,
-      0xC2, 0x80
+      0xC2, 0xC0
     };
 
     static const std::uint8_t Montserrat_10_aa2_0053[10] = { /* code 0053, LATIN CAPITAL LETTER S */
-      0x3F, 0x80,
+      0x3F, 0xC0,
       0x30, 0x00,
-      0x1A, 0x40,
+      0x1F, 0x40,
       0x00, 0xC0,
       0x3F, 0x80
     };
 
     static const std::uint8_t Montserrat_10_aa2_0054[10] = { /* code 0054, LATIN CAPITAL LETTER T */
-      0xBF, 0x80,
+      0xFF, 0xC0,
       0x0C, 0x00,
       0x0C, 0x00,
       0x0C, 0x00,
@@ -459,27 +459,27 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_0056[10] = { /* code 0056, LATIN CAPITAL LETTER V */
-      0xC0, 0xA0,
-      0x60, 0xC0,
-      0x32, 0x80,
+      0xC0, 0xB0,
+      0x70, 0xC0,
+      0x33, 0x40,
       0x1B, 0x00,
       0x0E, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_0057[15] = { /* code 0057, LATIN CAPITAL LETTER W */
-      0xD0, 0xC1, 0x80,
-      0x62, 0xA3, 0x00,
+      0xD0, 0xC1, 0xC0,
+      0x72, 0xA3, 0x00,
       0x33, 0x33, 0x00,
       0x2A, 0x2A, 0x00,
       0x0C, 0x1C, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_0058[10] = { /* code 0058, LATIN CAPITAL LETTER X */
-      0xA1, 0xC0,
+      0xE1, 0xC0,
       0x37, 0x00,
       0x0D, 0x00,
       0x37, 0x00,
-      0x91, 0xC0
+      0xD1, 0xC0
     };
 
     static const std::uint8_t Montserrat_10_aa2_0059[10] = { /* code 0059, LATIN CAPITAL LETTER Y */
@@ -491,71 +491,71 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_005A[10] = { /* code 005A, LATIN CAPITAL LETTER Z */
-      0xBF, 0x80,
+      0xFF, 0xC0,
       0x07, 0x00,
       0x1C, 0x00,
       0x70, 0x00,
-      0xFF, 0x80
+      0xFF, 0xC0
     };
 
     static const std::uint8_t Montserrat_10_aa2_005B[7] = { /* code 005B, LEFT SQUARE BRACKET */
-      0xE0,
+      0xF0,
       0xC0,
       0xC0,
       0xC0,
       0xC0,
       0xC0,
-      0xE0
+      0xF0
     };
 
     static const std::uint8_t Montserrat_10_aa2_005C[7] = { /* code 005C, REVERSE SOLIDUS */
-      0x60,
+      0x70,
       0x30,
-      0x24,
+      0x34,
       0x0C,
       0x0C,
-      0x06,
+      0x07,
       0x03
     };
 
     static const std::uint8_t Montserrat_10_aa2_005D[7] = { /* code 005D, RIGHT SQUARE BRACKET */
-      0xB0,
+      0xF0,
       0x30,
       0x30,
       0x30,
       0x30,
       0x30,
-      0xB0
+      0xF0
     };
 
     static const std::uint8_t Montserrat_10_aa2_005E[3] = { /* code 005E, CIRCUMFLEX ACCENT */
       0x1C,
-      0x25,
-      0x62
+      0x35,
+      0x73
     };
 
     static const std::uint8_t Montserrat_10_aa2_005F[1] = { /* code 005F, LOW LINE */
-      0xAA
+      0xFF
     };
 
     static const std::uint8_t Montserrat_10_aa2_0060[1] = { /* code 0060, GRAVE ACCENT */
-      0xA0
+      0xF0
     };
 
     static const std::uint8_t Montserrat_10_aa2_0061[4] = { /* code 0061, LATIN SMALL LETTER A */
-      0x6E,
-      0x6B,
+      0x7E,
+      0x5B,
       0xC3,
-      0xAB
+      0xBF
     };
 
     static const std::uint8_t Montserrat_10_aa2_0062[12] = { /* code 0062, LATIN SMALL LETTER B */
-      0x80, 0x00,
-      0x80, 0x00,
+      0xC0, 0x00,
+      0xC0, 0x00,
       0xFF, 0x40,
       0xC0, 0xC0,
       0xC0, 0xC0,
-      0xFB, 0x40
+      0xFF, 0x40
     };
 
     static const std::uint8_t Montserrat_10_aa2_0063[8] = { /* code 0063, LATIN SMALL LETTER C */
@@ -575,8 +575,8 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_0065[8] = { /* code 0065, LATIN SMALL LETTER E */
-      0x7B, 0x00,
-      0xEB, 0x40,
+      0x7F, 0x00,
+      0xE7, 0x40,
       0xC0, 0x00,
       0x7F, 0x00
     };
@@ -584,18 +584,18 @@ class Montserrat_10_aa2 final : public font_type
     static const std::uint8_t Montserrat_10_aa2_0066[6] = { /* code 0066, LATIN SMALL LETTER F */
       0x2D,
       0x30,
-      0x78,
+      0x7C,
       0x30,
       0x30,
       0x30
     };
 
     static const std::uint8_t Montserrat_10_aa2_0067[10] = { /* code 0067, LATIN SMALL LETTER G */
-      0x7B, 0xC0,
-      0xC0, 0xC0,
-      0xC0, 0xC0,
       0x7F, 0xC0,
-      0x6B, 0x40
+      0xC0, 0xC0,
+      0xC0, 0xC0,
+      0x3F, 0xC0,
+      0x3F, 0x40
     };
 
     static const std::uint8_t Montserrat_10_aa2_0068[6] = { /* code 0068, LATIN SMALL LETTER H */
@@ -608,7 +608,7 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_0069[6] = { /* code 0069, LATIN SMALL LETTER I */
-      0x60,
+      0x70,
       0x00,
       0x30,
       0x30,
@@ -617,7 +617,7 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_006A[7] = { /* code 006A, LATIN SMALL LETTER J */
-      0x18,
+      0x1C,
       0x00,
       0x0C,
       0x0C,
@@ -629,9 +629,9 @@ class Montserrat_10_aa2 final : public font_type
     static const std::uint8_t Montserrat_10_aa2_006B[12] = { /* code 006B, LATIN SMALL LETTER K */
       0xC0, 0x00,
       0xC0, 0x00,
-      0xCA, 0x00,
-      0xEC, 0x00,
-      0xEC, 0x00,
+      0xCB, 0x00,
+      0xFC, 0x00,
+      0xDC, 0x00,
       0xC3, 0x00
     };
 
@@ -645,7 +645,7 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_006D[8] = { /* code 006D, LATIN SMALL LETTER M */
-      0xEF, 0xF8,
+      0xFF, 0xF8,
       0xC3, 0x0C,
       0xC3, 0x0C,
       0xC3, 0x0C
@@ -669,8 +669,8 @@ class Montserrat_10_aa2 final : public font_type
       0xFF, 0x40,
       0xC0, 0xC0,
       0xC0, 0xC0,
-      0xFB, 0x40,
-      0x80, 0x00
+      0xFF, 0x40,
+      0xC0, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_0071[10] = { /* code 0071, LATIN SMALL LETTER Q */
@@ -691,13 +691,13 @@ class Montserrat_10_aa2 final : public font_type
     static const std::uint8_t Montserrat_10_aa2_0073[8] = { /* code 0073, LATIN SMALL LETTER S */
       0x3F, 0x40,
       0x38, 0x00,
-      0x07, 0x80,
+      0x07, 0xC0,
       0x3F, 0x40
     };
 
     static const std::uint8_t Montserrat_10_aa2_0074[5] = { /* code 0074, LATIN SMALL LETTER T */
       0x30,
-      0x78,
+      0x7C,
       0x30,
       0x30,
       0x3D
@@ -711,49 +711,49 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_0076[8] = { /* code 0076, LATIN SMALL LETTER V */
-      0xC2, 0x40,
-      0xA3, 0x00,
+      0xC3, 0x40,
+      0xD3, 0x00,
       0x39, 0x00,
       0x2C, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_0077[8] = { /* code 0077, LATIN SMALL LETTER W */
       0xC3, 0x0C,
-      0x9A, 0x98,
+      0xDA, 0x9C,
       0x3C, 0xF0,
       0x38, 0xB0
     };
 
     static const std::uint8_t Montserrat_10_aa2_0078[8] = { /* code 0078, LATIN SMALL LETTER X */
-      0xA7, 0x00,
+      0xE7, 0x00,
       0x3C, 0x00,
       0x3C, 0x00,
-      0x93, 0x00
+      0xD3, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_0079[10] = { /* code 0079, LATIN SMALL LETTER Y */
-      0x30, 0x90,
-      0x18, 0xC0,
+      0x30, 0xD0,
+      0x1C, 0xC0,
       0x0E, 0x00,
       0x0B, 0x00,
       0x3C, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_007A[4] = { /* code 007A, LATIN SMALL LETTER Z */
-      0xAE,
+      0xFF,
       0x1C,
       0x70,
-      0xF9
+      0xFD
     };
 
     static const std::uint8_t Montserrat_10_aa2_007B[7] = { /* code 007B, LEFT CURLY BRACKET */
-      0x38,
+      0x3C,
       0x30,
       0x30,
       0x70,
       0x30,
       0x30,
-      0x38
+      0x3C
     };
 
     static const std::uint8_t Montserrat_10_aa2_007C[7] = { /* code 007C, VERTICAL LINE */
@@ -777,146 +777,146 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_007E[4] = { /* code 007E, TILDE */
-      0x65, 0x00,
-      0x4A, 0x00
+      0x70, 0x00,
+      0x4F, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_00A1[5] = { /* code 00A1, INVERTED EXCLAMATION MARK */
       0x50,
-      0x20,
+      0x30,
       0x30,
       0x30,
       0x30
     };
 
     static const std::uint8_t Montserrat_10_aa2_00A2[12] = { /* code 00A2, CENT SIGN */
-      0x08, 0x00,
+      0x0C, 0x00,
       0x7F, 0x00,
-      0xC8, 0x00,
-      0xC8, 0x00,
+      0xCC, 0x00,
+      0xCC, 0x00,
       0x7F, 0x00,
-      0x08, 0x00
+      0x0C, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_00A3[10] = { /* code 00A3, POUND SIGN */
       0x1F, 0xC0,
       0x30, 0x00,
-      0x7A, 0x00,
+      0x7F, 0x00,
       0x30, 0x00,
-      0xBF, 0x80
+      0xFF, 0xC0
     };
 
     static const std::uint8_t Montserrat_10_aa2_00A4[14] = { /* code 00A4, CURRENCY SIGN */
       0x00, 0x00,
-      0x3A, 0xB0,
-      0x24, 0x60,
+      0x3F, 0xF0,
       0x30, 0x30,
-      0x24, 0x60,
-      0x3A, 0xB0,
+      0x30, 0x30,
+      0x30, 0x30,
+      0x3F, 0xF0,
       0x00, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_00A5[10] = { /* code 00A5, YEN SIGN */
       0x30, 0x30,
       0x0D, 0xC0,
-      0x1B, 0x90,
-      0x1B, 0x90,
+      0x0F, 0xC0,
+      0x0F, 0xC0,
       0x03, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_00A6[7] = { /* code 00A6, BROKEN BAR */
       0xC0,
       0xC0,
-      0x80,
+      0xC0,
       0x00,
-      0x80,
+      0xC0,
       0xC0,
       0xC0
     };
 
     static const std::uint8_t Montserrat_10_aa2_00A7[12] = { /* code 00A7, SECTION SIGN */
-      0x3B, 0x40,
+      0x3F, 0x40,
       0x34, 0x00,
-      0x27, 0x40,
-      0x2B, 0x40,
+      0x37, 0x00,
+      0x2F, 0x00,
       0x03, 0x00,
-      0x2A, 0x00
+      0x3E, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_00A8[1] = { /* code 00A8, DIAERESIS */
-      0x94
+      0xD4
     };
 
     static const std::uint8_t Montserrat_10_aa2_00A9[12] = { /* code 00A9, COPYRIGHT SIGN */
-      0x1A, 0x40,
-      0x6A, 0x50,
-      0xA0, 0x20,
-      0xA0, 0x20,
-      0x6A, 0x50,
-      0x15, 0x40
+      0x1F, 0x40,
+      0x60, 0x50,
+      0xE0, 0x30,
+      0x30, 0x30,
+      0x6F, 0x50,
+      0x10, 0x40
     };
 
     static const std::uint8_t Montserrat_10_aa2_00AA[3] = { /* code 00AA, FEMININE ORDINAL INDICATOR */
-      0x68,
+      0x78,
       0x5C,
-      0x58
+      0x5C
     };
 
     static const std::uint8_t Montserrat_10_aa2_00AB[3] = { /* code 00AB, LEFT-POINTING DOUBLE ANGLE QUOTATION MARK */
-      0x29,
-      0x9C,
+      0x39,
+      0xDC,
       0x39
     };
 
     static const std::uint8_t Montserrat_10_aa2_00AC[3] = { /* code 00AC, NOT SIGN */
-      0xAB,
+      0xFF,
       0x03,
       0x01
     };
 
     static const std::uint8_t Montserrat_10_aa2_00AE[12] = { /* code 00AE, REGISTERED SIGN */
-      0x1A, 0x40,
-      0x5A, 0x90,
-      0x88, 0xA0,
-      0x8E, 0xA0,
-      0x54, 0x90,
+      0x1B, 0x40,
+      0x59, 0x90,
+      0xCC, 0xB0,
+      0xCF, 0x90,
+      0x54, 0xD0,
       0x15, 0x40
     };
 
     static const std::uint8_t Montserrat_10_aa2_00AF[1] = { /* code 00AF, MACRON */
-      0xA4
+      0xF4
     };
 
     static const std::uint8_t Montserrat_10_aa2_00B0[3] = { /* code 00B0, DEGREE SIGN */
-      0xA0,
+      0xB0,
       0xC0,
-      0xA0
+      0xB0
     };
 
     static const std::uint8_t Montserrat_10_aa2_00B1[10] = { /* code 00B1, PLUS-MINUS SIGN */
       0x04, 0x00,
       0x0C, 0x00,
-      0x6E, 0x40,
-      0x08, 0x00,
-      0x6A, 0x40
+      0x7F, 0x40,
+      0x0C, 0x00,
+      0x7B, 0x40
     };
 
     static const std::uint8_t Montserrat_10_aa2_00B2[4] = { /* code 00B2, SUPERSCRIPT TWO */
-      0x6C,
+      0x7C,
       0x0C,
-      0x24,
-      0x78
+      0x34,
+      0x7C
     };
 
     static const std::uint8_t Montserrat_10_aa2_00B3[4] = { /* code 00B3, SUPERSCRIPT THREE */
-      0x6C,
+      0x7C,
       0x14,
-      0x28,
-      0x6C
+      0x38,
+      0x5C
     };
 
     static const std::uint8_t Montserrat_10_aa2_00B4[1] = { /* code 00B4, ACUTE ACCENT */
-      0x24
+      0x34
     };
 
     static const std::uint8_t Montserrat_10_aa2_00B5[5] = { /* code 00B5, MICRO SIGN */
@@ -928,8 +928,8 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00B6[14] = { /* code 00B6, PILCROW SIGN */
-      0x7E, 0xC0,
-      0xBC, 0xC0,
+      0x7F, 0xC0,
+      0xFC, 0xC0,
       0x3C, 0xC0,
       0x0C, 0xC0,
       0x0C, 0xC0,
@@ -938,56 +938,56 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00B7[1] = { /* code 00B7, MIDDLE DOT */
-      0x60
+      0x70
     };
 
     static const std::uint8_t Montserrat_10_aa2_00B8[2] = { /* code 00B8, CEDILLA */
-      0x20,
-      0x60
+      0x30,
+      0x70
     };
 
     static const std::uint8_t Montserrat_10_aa2_00B9[4] = { /* code 00B9, SUPERSCRIPT ONE */
       0x70,
-      0x20,
-      0x20,
+      0x30,
+      0x30,
       0x74
     };
 
     static const std::uint8_t Montserrat_10_aa2_00BA[3] = { /* code 00BA, MASCULINE ORDINAL INDICATOR */
-      0xA8,
-      0x88,
-      0x64
+      0xB8,
+      0xCC,
+      0x74
     };
 
     static const std::uint8_t Montserrat_10_aa2_00BB[3] = { /* code 00BB, RIGHT-POINTING DOUBLE ANGLE QUOTATION MARK */
-      0x98,
+      0xDC,
       0x39,
-      0xAC
+      0xEC
     };
 
     static const std::uint8_t Montserrat_10_aa2_00BC[12] = { /* code 00BC, VULGAR FRACTION ONE QUARTER */
-      0x60, 0x20,
-      0x20, 0x80,
-      0x21, 0x44,
-      0x76, 0x24,
-      0x08, 0x6D,
+      0x70, 0x30,
+      0x30, 0xC0,
+      0x31, 0x44,
+      0x77, 0x34,
+      0x0C, 0x6D,
       0x14, 0x04
     };
 
     static const std::uint8_t Montserrat_10_aa2_00BD[12] = { /* code 00BD, VULGAR FRACTION ONE HALF */
-      0x60, 0x20,
-      0x20, 0x90,
-      0x21, 0xA8,
-      0x76, 0x09,
-      0x08, 0x18,
+      0x70, 0x30,
+      0x30, 0xD0,
+      0x31, 0xB8,
+      0x77, 0x0D,
+      0x0C, 0x1C,
       0x14, 0x39
     };
 
     static const std::uint8_t Montserrat_10_aa2_00BE[18] = { /* code 00BE, VULGAR FRACTION THREE QUARTERS */
-      0x68, 0x14, 0x00,
-      0x28, 0x20, 0x00,
-      0x08, 0x84, 0x00,
-      0xAA, 0x19, 0x00,
+      0x78, 0x14, 0x00,
+      0x0C, 0x30, 0x00,
+      0x0C, 0xC4, 0x00,
+      0xFB, 0x1D, 0x00,
       0x05, 0x3B, 0x00,
       0x04, 0x01, 0x00
     };
@@ -997,7 +997,7 @@ class Montserrat_10_aa2 final : public font_type
       0x14, 0x00,
       0x70, 0x00,
       0xC1, 0x00,
-      0x7E, 0x00
+      0x7F, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_00C0[14] = { /* code 00C0, LATIN CAPITAL LETTER A WITH GRAVE */
@@ -1005,19 +1005,19 @@ class Montserrat_10_aa2 final : public font_type
       0x04, 0x00,
       0x0E, 0x00,
       0x1B, 0x00,
-      0x31, 0x80,
-      0x7A, 0xC0,
-      0xC0, 0x60
+      0x31, 0xC0,
+      0x7F, 0xC0,
+      0xC0, 0x70
     };
 
     static const std::uint8_t Montserrat_10_aa2_00C1[14] = { /* code 00C1, LATIN CAPITAL LETTER A WITH ACUTE */
-      0x02, 0x00,
+      0x03, 0x00,
       0x05, 0x00,
       0x0E, 0x00,
       0x1B, 0x00,
-      0x31, 0x80,
-      0x7A, 0xC0,
-      0xC0, 0x60
+      0x31, 0xC0,
+      0x7F, 0xC0,
+      0xC0, 0x70
     };
 
     static const std::uint8_t Montserrat_10_aa2_00C2[14] = { /* code 00C2, LATIN CAPITAL LETTER A WITH CIRCUMFLEX */
@@ -1025,48 +1025,48 @@ class Montserrat_10_aa2 final : public font_type
       0x15, 0x00,
       0x0E, 0x00,
       0x1B, 0x00,
-      0x31, 0x80,
-      0x7A, 0xC0,
-      0xC0, 0x60
+      0x31, 0xC0,
+      0x7F, 0xC0,
+      0xC0, 0x70
     };
 
     static const std::uint8_t Montserrat_10_aa2_00C3[14] = { /* code 00C3, LATIN CAPITAL LETTER A WITH TILDE */
-      0x19, 0x40,
-      0x12, 0x00,
+      0x1D, 0x40,
+      0x13, 0x00,
       0x0E, 0x00,
       0x1B, 0x00,
-      0x31, 0x80,
-      0x7A, 0xC0,
-      0xC0, 0x60
+      0x31, 0xC0,
+      0x7F, 0xC0,
+      0xC0, 0x70
     };
 
     static const std::uint8_t Montserrat_10_aa2_00C4[14] = { /* code 00C4, LATIN CAPITAL LETTER A WITH DIAERESIS */
-      0x06, 0x00,
+      0x30, 0xC0,
       0x00, 0x00,
       0x0E, 0x00,
       0x1B, 0x00,
-      0x31, 0x80,
-      0x7A, 0xC0,
-      0xC0, 0x60
+      0x31, 0xC0,
+      0x7F, 0xC0,
+      0xC0, 0x70
     };
 
     static const std::uint8_t Montserrat_10_aa2_00C5[16] = { /* code 00C5, LATIN CAPITAL LETTER A WITH RING ABOVE */
-      0x05, 0x00,
-      0x0A, 0x00,
+      0x00, 0x00,
+      0x0F, 0x00,
       0x05, 0x00,
       0x0E, 0x00,
       0x1B, 0x00,
-      0x31, 0x80,
-      0x7A, 0xC0,
-      0xC0, 0x60
+      0x31, 0xC0,
+      0x7F, 0xC0,
+      0xC0, 0x70
     };
 
     static const std::uint8_t Montserrat_10_aa2_00C6[15] = { /* code 00C6, LATIN CAPITAL LETTER AE */
       0x03, 0xFF, 0x00,
       0x06, 0xC0, 0x00,
-      0x0C, 0xFE, 0x00,
-      0x3E, 0xC0, 0x00,
-      0x60, 0xFF, 0x00
+      0x0C, 0xFF, 0x00,
+      0x3F, 0xC0, 0x00,
+      0x70, 0xFF, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_00C7[12] = { /* code 00C7, LATIN CAPITAL LETTER C WITH CEDILLA */
@@ -1079,11 +1079,11 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00C8[14] = { /* code 00C8, LATIN CAPITAL LETTER E WITH GRAVE */
-      0x20, 0x00,
+      0x30, 0x00,
       0x14, 0x00,
       0xFF, 0x00,
       0xC0, 0x00,
-      0xFE, 0x00,
+      0xFF, 0x00,
       0xC0, 0x00,
       0xFF, 0x00
     };
@@ -1093,34 +1093,34 @@ class Montserrat_10_aa2 final : public font_type
       0x04, 0x00,
       0xFF, 0x00,
       0xC0, 0x00,
-      0xFE, 0x00,
+      0xFF, 0x00,
       0xC0, 0x00,
       0xFF, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_00CA[14] = { /* code 00CA, LATIN CAPITAL LETTER E WITH CIRCUMFLEX */
-      0x18, 0x00,
-      0x25, 0x00,
+      0x1C, 0x00,
+      0x35, 0x00,
       0xFF, 0x00,
       0xC0, 0x00,
-      0xFE, 0x00,
+      0xFF, 0x00,
       0xC0, 0x00,
       0xFF, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_00CB[14] = { /* code 00CB, LATIN CAPITAL LETTER E WITH DIAERESIS */
-      0x58, 0x00,
+      0x5C, 0x00,
       0x00, 0x00,
       0xFF, 0x00,
       0xC0, 0x00,
-      0xFE, 0x00,
+      0xFF, 0x00,
       0xC0, 0x00,
       0xFF, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_00CC[7] = { /* code 00CC, LATIN CAPITAL LETTER I WITH GRAVE */
       0x50,
-      0x20,
+      0x30,
       0x30,
       0x30,
       0x30,
@@ -1130,7 +1130,7 @@ class Montserrat_10_aa2 final : public font_type
 
     static const std::uint8_t Montserrat_10_aa2_00CD[7] = { /* code 00CD, LATIN CAPITAL LETTER I WITH ACUTE */
       0x14,
-      0x20,
+      0x30,
       0x30,
       0x30,
       0x30,
@@ -1139,7 +1139,7 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00CE[7] = { /* code 00CE, LATIN CAPITAL LETTER I WITH CIRCUMFLEX */
-      0x20,
+      0x30,
       0x44,
       0x30,
       0x30,
@@ -1149,7 +1149,7 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00CF[7] = { /* code 00CF, LATIN CAPITAL LETTER I WITH DIAERESIS */
-      0x94,
+      0xD4,
       0x00,
       0x30,
       0x30,
@@ -1161,18 +1161,18 @@ class Montserrat_10_aa2 final : public font_type
     static const std::uint8_t Montserrat_10_aa2_00D0[10] = { /* code 00D0, LATIN CAPITAL LETTER ETH */
       0x3F, 0xF0,
       0x30, 0x1C,
-      0xB9, 0x0C,
+      0xFD, 0x0C,
       0x30, 0x1C,
       0x3F, 0xF0
     };
 
     static const std::uint8_t Montserrat_10_aa2_00D1[14] = { /* code 00D1, LATIN CAPITAL LETTER N WITH TILDE */
-      0x25, 0x00,
-      0x16, 0x00,
+      0x35, 0x00,
+      0x17, 0x00,
       0xD0, 0xC0,
-      0xE0, 0xC0,
-      0xC8, 0xC0,
-      0xC2, 0xC0,
+      0xF0, 0xC0,
+      0xCC, 0xC0,
+      0xC3, 0xC0,
       0xC1, 0xC0
     };
 
@@ -1197,7 +1197,7 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00D4[14] = { /* code 00D4, LATIN CAPITAL LETTER O WITH CIRCUMFLEX */
-      0x0A, 0x00,
+      0x0F, 0x00,
       0x00, 0x00,
       0x3F, 0xC0,
       0xD0, 0x70,
@@ -1207,8 +1207,8 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00D5[14] = { /* code 00D5, LATIN CAPITAL LETTER O WITH TILDE */
-      0x09, 0x40,
-      0x16, 0x00,
+      0x0D, 0x40,
+      0x17, 0x00,
       0x3F, 0xC0,
       0xD0, 0x70,
       0xC0, 0x30,
@@ -1217,7 +1217,7 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00D6[14] = { /* code 00D6, LATIN CAPITAL LETTER O WITH DIAERESIS */
-      0x09, 0x40,
+      0x30, 0xC0,
       0x00, 0x00,
       0x3F, 0xC0,
       0xD0, 0x70,
@@ -1227,16 +1227,16 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00D7[3] = { /* code 00D7, MULTIPLICATION SIGN */
-      0x36,
+      0x37,
       0x2C,
-      0x22
+      0x33
     };
 
     static const std::uint8_t Montserrat_10_aa2_00D8[14] = { /* code 00D8, LATIN CAPITAL LETTER O WITH STROKE */
       0x00, 0xC0,
       0x3F, 0xC0,
       0xD3, 0x70,
-      0xC9, 0x30,
+      0xCD, 0x30,
       0xDC, 0x70,
       0x3F, 0xC0,
       0x10, 0x00
@@ -1273,7 +1273,7 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00DC[14] = { /* code 00DC, LATIN CAPITAL LETTER U WITH DIAERESIS */
-      0x25, 0x00,
+      0x33, 0x00,
       0x00, 0x00,
       0xC0, 0xC0,
       0xC0, 0xC0,
@@ -1284,7 +1284,7 @@ class Montserrat_10_aa2 final : public font_type
 
     static const std::uint8_t Montserrat_10_aa2_00DD[14] = { /* code 00DD, LATIN CAPITAL LETTER Y WITH ACUTE */
       0x01, 0x40,
-      0x02, 0x00,
+      0x03, 0x00,
       0x30, 0x30,
       0x0C, 0xC0,
       0x0B, 0x80,
@@ -1306,67 +1306,68 @@ class Montserrat_10_aa2 final : public font_type
       0xC3, 0x00,
       0xCF, 0x40,
       0xC0, 0xC0,
-      0xDB, 0x80
+      0xDF, 0x80
     };
 
     static const std::uint8_t Montserrat_10_aa2_00E0[6] = { /* code 00E0, LATIN SMALL LETTER A WITH GRAVE */
       0x34,
       0x04,
-      0x6E,
-      0x6B,
+      0x7E,
+      0x5B,
       0xC3,
-      0xAB
+      0xBF
     };
 
     static const std::uint8_t Montserrat_10_aa2_00E1[6] = { /* code 00E1, LATIN SMALL LETTER A WITH ACUTE */
       0x0C,
       0x00,
-      0x6E,
-      0x6B,
+      0x7E,
+      0x5B,
       0xC3,
-      0xAB
+      0xBF
     };
 
     static const std::uint8_t Montserrat_10_aa2_00E2[6] = { /* code 00E2, LATIN SMALL LETTER A WITH CIRCUMFLEX */
       0x3C,
-      0x29,
+      0x35,
       0x6E,
       0x6B,
       0xC3,
-      0xAB
+      0xBF
     };
 
     static const std::uint8_t Montserrat_10_aa2_00E3[6] = { /* code 00E3, LATIN SMALL LETTER A WITH TILDE */
-      0x36,
-      0x58,
-      0x6E,
-      0x6B,
+      0x37,
+      0x5C,
+      0x7E,
+      0x5B,
       0xC3,
-      0xAB
+      0xBF
     };
 
-    static const std::uint8_t Montserrat_10_aa2_00E4[5] = { /* code 00E4, LATIN SMALL LETTER A WITH DIAERESIS */
-      0x25,
+    static const std::uint8_t Montserrat_10_aa2_00E4[6] = { /* code 00E4, LATIN SMALL LETTER A WITH DIAERESIS */
+      0xC3,
+      0x00,
       0x6E,
       0x6B,
       0xC3,
-      0xAB
+      0xBF
     };
 
     static const std::uint8_t Montserrat_10_aa2_00E5[6] = { /* code 00E5, LATIN SMALL LETTER A WITH RING ABOVE */
-      0x18,
-      0x18,
-      0x6E,
-      0x6B,
+      0x0C,
+      0x0C,
+      0x7E,
+      0x5B,
       0xC3,
-      0xAB
+      0xBF
     };
 
     static const std::uint8_t Montserrat_10_aa2_00E6[8] = { /* code 00E6, LATIN SMALL LETTER AE */
-      0x6F, 0xFC,
-      0x6B, 0xAD,
+      0x7F, 0xFC,
+      0x5F, 0xFD,
       0xC3, 0x00,
-      0xAA, 0xEC
+      0xBE, 0xFC
     };
 
     static const std::uint8_t Montserrat_10_aa2_00E7[10] = { /* code 00E7, LATIN SMALL LETTER C WITH CEDILLA */
@@ -1380,8 +1381,8 @@ class Montserrat_10_aa2 final : public font_type
     static const std::uint8_t Montserrat_10_aa2_00E8[12] = { /* code 00E8, LATIN SMALL LETTER E WITH GRAVE */
       0x34, 0x00,
       0x04, 0x00,
-      0x7B, 0x00,
-      0xEB, 0x40,
+      0x7F, 0x00,
+      0xE7, 0x40,
       0xC0, 0x00,
       0x7F, 0x00
     };
@@ -1389,15 +1390,15 @@ class Montserrat_10_aa2 final : public font_type
     static const std::uint8_t Montserrat_10_aa2_00E9[12] = { /* code 00E9, LATIN SMALL LETTER E WITH ACUTE */
       0x0D, 0x00,
       0x00, 0x00,
-      0x7B, 0x00,
-      0xEB, 0x40,
+      0x7F, 0x00,
+      0xE7, 0x40,
       0xC0, 0x00,
       0x7F, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_00EA[12] = { /* code 00EA, LATIN SMALL LETTER E WITH CIRCUMFLEX */
       0x2C, 0x00,
-      0x29, 0x00,
+      0x35, 0x00,
       0x7B, 0x00,
       0xEB, 0x40,
       0xC0, 0x00,
@@ -1405,15 +1406,15 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00EB[10] = { /* code 00EB, LATIN SMALL LETTER E WITH DIAERESIS */
-      0x25, 0x00,
-      0x7B, 0x00,
-      0xEB, 0x40,
+      0x30, 0x00,
+      0x7F, 0x00,
+      0xE7, 0x40,
       0xC0, 0x00,
       0x7F, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_00EC[6] = { /* code 00EC, LATIN SMALL LETTER I WITH GRAVE */
-      0xA0,
+      0xF0,
       0x10,
       0x30,
       0x30,
@@ -1422,7 +1423,7 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00ED[6] = { /* code 00ED, LATIN SMALL LETTER I WITH ACUTE */
-      0x28,
+      0x3C,
       0x10,
       0x30,
       0x30,
@@ -1431,8 +1432,8 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00EE[6] = { /* code 00EE, LATIN SMALL LETTER I WITH CIRCUMFLEX */
-      0x34,
-      0x64,
+      0x30,
+      0x70,
       0x30,
       0x30,
       0x30,
@@ -1440,7 +1441,7 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00EF[5] = { /* code 00EF, LATIN SMALL LETTER I WITH DIAERESIS */
-      0xA0,
+      0xE0,
       0x30,
       0x30,
       0x30,
@@ -1448,7 +1449,7 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00F0[6] = { /* code 00F0, LATIN SMALL LETTER ETH */
-      0x29,
+      0x35,
       0x2C,
       0x7A,
       0xC3,
@@ -1458,7 +1459,7 @@ class Montserrat_10_aa2 final : public font_type
 
     static const std::uint8_t Montserrat_10_aa2_00F1[6] = { /* code 00F1, LATIN SMALL LETTER N WITH TILDE */
       0x34,
-      0x18,
+      0x1C,
       0xFE,
       0xC3,
       0xC3,
@@ -1466,7 +1467,7 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00F2[12] = { /* code 00F2, LATIN SMALL LETTER O WITH GRAVE */
-      0x28, 0x00,
+      0x3C, 0x00,
       0x04, 0x00,
       0x7F, 0x40,
       0xC0, 0xC0,
@@ -1475,7 +1476,7 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00F3[12] = { /* code 00F3, LATIN SMALL LETTER O WITH ACUTE */
-      0x0A, 0x00,
+      0x0F, 0x00,
       0x04, 0x00,
       0x7F, 0x40,
       0xC0, 0xC0,
@@ -1493,7 +1494,7 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00F5[12] = { /* code 00F5, LATIN SMALL LETTER O WITH TILDE */
-      0x26, 0x00,
+      0x37, 0x00,
       0x15, 0x00,
       0x7F, 0x40,
       0xC0, 0xC0,
@@ -1501,8 +1502,9 @@ class Montserrat_10_aa2 final : public font_type
       0x7F, 0x40
     };
 
-    static const std::uint8_t Montserrat_10_aa2_00F6[10] = { /* code 00F6, LATIN SMALL LETTER O WITH DIAERESIS */
-      0x26, 0x00,
+    static const std::uint8_t Montserrat_10_aa2_00F6[12] = { /* code 00F6, LATIN SMALL LETTER O WITH DIAERESIS */
+      0x33, 0x00,
+      0x00, 0x00,
       0x7F, 0x40,
       0xC0, 0xC0,
       0xC0, 0xC0,
@@ -1510,17 +1512,17 @@ class Montserrat_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Montserrat_10_aa2_00F7[8] = { /* code 00F7, DIVISION SIGN */
-      0x08, 0x00,
+      0x0C, 0x00,
       0x00, 0x00,
-      0x6A, 0x00,
-      0x08, 0x00
+      0x7B, 0x00,
+      0x0C, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_00F8[12] = { /* code 00F8, LATIN SMALL LETTER O WITH STROKE */
       0x01, 0x00,
       0x7F, 0x40,
-      0xC9, 0xC0,
-      0xD8, 0xC0,
+      0xCD, 0xC0,
+      0xDC, 0xC0,
       0x7F, 0x40,
       0x10, 0x00
     };
@@ -1545,15 +1547,16 @@ class Montserrat_10_aa2 final : public font_type
 
     static const std::uint8_t Montserrat_10_aa2_00FB[6] = { /* code 00FB, LATIN SMALL LETTER U WITH CIRCUMFLEX */
       0x3C,
-      0x28,
+      0x34,
       0xC3,
       0xC3,
       0xC3,
       0xBF
     };
 
-    static const std::uint8_t Montserrat_10_aa2_00FC[5] = { /* code 00FC, LATIN SMALL LETTER U WITH DIAERESIS */
-      0x58,
+    static const std::uint8_t Montserrat_10_aa2_00FC[6] = { /* code 00FC, LATIN SMALL LETTER U WITH DIAERESIS */
+      0xC3,
+      0x00,
       0xC3,
       0xC3,
       0xC3,
@@ -1563,27 +1566,27 @@ class Montserrat_10_aa2 final : public font_type
     static const std::uint8_t Montserrat_10_aa2_00FD[14] = { /* code 00FD, LATIN SMALL LETTER Y WITH ACUTE */
       0x03, 0x00,
       0x00, 0x00,
-      0x30, 0x90,
-      0x18, 0xC0,
+      0x30, 0xD0,
+      0x1C, 0xC0,
       0x0E, 0x00,
       0x0B, 0x00,
       0x3C, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_00FE[14] = { /* code 00FE, LATIN SMALL LETTER THORN */
-      0x80, 0x00,
-      0x80, 0x00,
+      0xC0, 0x00,
+      0xC0, 0x00,
       0xFF, 0x40,
       0xC0, 0xC0,
       0xC0, 0xC0,
-      0xFB, 0x40,
-      0x80, 0x00
+      0xFF, 0x40,
+      0xC0, 0x00
     };
 
     static const std::uint8_t Montserrat_10_aa2_00FF[12] = { /* code 00FF, LATIN SMALL LETTER Y WITH DIAERESIS */
-      0x0A, 0x00,
-      0x30, 0x90,
-      0x18, 0xC0,
+      0x0F, 0x00,
+      0x30, 0xD0,
+      0x1C, 0xC0,
       0x0E, 0x00,
       0x0B, 0x00,
       0x3C, 0x00
@@ -1752,7 +1755,7 @@ class Montserrat_10_aa2 final : public font_type
       {   4,   6,    0,    2,   5, Montserrat_10_aa2_00E1 }, /* code 00E1, LATIN SMALL LETTER A WITH ACUTE */
       {   4,   6,    0,    2,   5, Montserrat_10_aa2_00E2 }, /* code 00E2, LATIN SMALL LETTER A WITH CIRCUMFLEX */
       {   4,   6,    0,    2,   5, Montserrat_10_aa2_00E3 }, /* code 00E3, LATIN SMALL LETTER A WITH TILDE */
-      {   4,   5,    0,    3,   5, Montserrat_10_aa2_00E4 }, /* code 00E4, LATIN SMALL LETTER A WITH DIAERESIS */
+      {   4,   6,    0,    2,   5, Montserrat_10_aa2_00E4 }, /* code 00E4, LATIN SMALL LETTER A WITH DIAERESIS */
       {   4,   6,    0,    2,   5, Montserrat_10_aa2_00E5 }, /* code 00E5, LATIN SMALL LETTER A WITH RING ABOVE */
       {   8,   4,    0,    4,   8, Montserrat_10_aa2_00E6 }, /* code 00E6, LATIN SMALL LETTER AE */
       {   5,   5,    0,    4,   4, Montserrat_10_aa2_00E7 }, /* code 00E7, LATIN SMALL LETTER C WITH CEDILLA */
@@ -1770,13 +1773,13 @@ class Montserrat_10_aa2 final : public font_type
       {   5,   6,    0,    2,   5, Montserrat_10_aa2_00F3 }, /* code 00F3, LATIN SMALL LETTER O WITH ACUTE */
       {   5,   6,    0,    2,   5, Montserrat_10_aa2_00F4 }, /* code 00F4, LATIN SMALL LETTER O WITH CIRCUMFLEX */
       {   5,   6,    0,    2,   5, Montserrat_10_aa2_00F5 }, /* code 00F5, LATIN SMALL LETTER O WITH TILDE */
-      {   5,   5,    0,    3,   5, Montserrat_10_aa2_00F6 }, /* code 00F6, LATIN SMALL LETTER O WITH DIAERESIS */
+      {   5,   6,    0,    2,   5, Montserrat_10_aa2_00F6 }, /* code 00F6, LATIN SMALL LETTER O WITH DIAERESIS */
       {   5,   4,    0,    3,   5, Montserrat_10_aa2_00F7 }, /* code 00F7, DIVISION SIGN */
       {   5,   6,    0,    3,   5, Montserrat_10_aa2_00F8 }, /* code 00F8, LATIN SMALL LETTER O WITH STROKE */
       {   4,   6,    1,    2,   6, Montserrat_10_aa2_00F9 }, /* code 00F9, LATIN SMALL LETTER U WITH GRAVE */
       {   4,   6,    1,    2,   6, Montserrat_10_aa2_00FA }, /* code 00FA, LATIN SMALL LETTER U WITH ACUTE */
       {   4,   6,    1,    2,   6, Montserrat_10_aa2_00FB }, /* code 00FB, LATIN SMALL LETTER U WITH CIRCUMFLEX */
-      {   4,   5,    1,    3,   6, Montserrat_10_aa2_00FC }, /* code 00FC, LATIN SMALL LETTER U WITH DIAERESIS */
+      {   4,   6,    1,    2,   6, Montserrat_10_aa2_00FC }, /* code 00FC, LATIN SMALL LETTER U WITH DIAERESIS */
       {   6,   7,   -1,    2,   4, Montserrat_10_aa2_00FD }, /* code 00FD, LATIN SMALL LETTER Y WITH ACUTE */
       {   5,   7,    1,    2,   6, Montserrat_10_aa2_00FE }, /* code 00FE, LATIN SMALL LETTER THORN */
       {   6,   6,   -1,    3,   4, Montserrat_10_aa2_00FF }  /* code 00FF, LATIN SMALL LETTER Y WITH DIAERESIS */

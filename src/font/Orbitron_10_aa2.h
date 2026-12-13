@@ -49,8 +49,8 @@ class Orbitron_10_aa2 final : public font_type
       0xC0,
       0xC0,
       0xC0,
-      0x80,
-      0x80
+      0xC0,
+      0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_0022[1] = { /* code 0022, QUOTATION MARK */
@@ -59,10 +59,10 @@ class Orbitron_10_aa2 final : public font_type
 
     static const std::uint8_t Orbitron_10_aa2_0023[10] = { /* code 0023, NUMBER SIGN */
       0x0C, 0xC0,
+      0xFF, 0xD0,
+      0x31, 0xC0,
       0xBF, 0xD0,
-      0x31, 0x80,
-      0xBF, 0xD0,
-      0x93, 0x00
+      0xD3, 0x00
     };
 
     static const std::uint8_t Orbitron_10_aa2_0024[14] = { /* code 0024, DOLLAR SIGN */
@@ -76,17 +76,17 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_0025[10] = { /* code 0025, PERCENT SIGN */
-      0xA8, 0x24,
-      0x88, 0xE0,
+      0xB8, 0x34,
+      0xCC, 0xE0,
       0x6B, 0xA4,
-      0x2C, 0x88,
-      0x30, 0xA8
+      0x2C, 0xCC,
+      0x30, 0xB8
     };
 
     static const std::uint8_t Orbitron_10_aa2_0026[10] = { /* code 0026, AMPERSAND */
       0xFF, 0xC0,
       0xC0, 0x00,
-      0xF8, 0x40,
+      0xFC, 0x40,
       0xC7, 0xD0,
       0xFF, 0xF0
     };
@@ -114,12 +114,12 @@ class Orbitron_10_aa2 final : public font_type
     static const std::uint8_t Orbitron_10_aa2_002A[3] = { /* code 002A, ASTERISK */
       0x74,
       0xB8,
-      0x98
+      0xDC
     };
 
     static const std::uint8_t Orbitron_10_aa2_002B[3] = { /* code 002B, PLUS SIGN */
-      0x20,
-      0xBC,
+      0x30,
+      0xFC,
       0x30
     };
 
@@ -129,19 +129,19 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_002D[1] = { /* code 002D, HYPHEN-MINUS */
-      0xBC
+      0xFC
     };
 
     static const std::uint8_t Orbitron_10_aa2_002E[1] = { /* code 002E, FULL STOP */
-      0x80
+      0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_002F[5] = { /* code 002F, SOLIDUS */
-      0x02,
+      0x03,
       0x0C,
-      0x24,
-      0x90,
-      0x80
+      0x34,
+      0xD0,
+      0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_0030[10] = { /* code 0030, DIGIT ZERO */
@@ -153,8 +153,8 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_0031[5] = { /* code 0031, DIGIT ONE */
-      0x2C,
-      0x2C,
+      0x3C,
+      0x1C,
       0x0C,
       0x0C,
       0x0C
@@ -165,7 +165,7 @@ class Orbitron_10_aa2 final : public font_type
       0x00, 0x30,
       0xBF, 0xE0,
       0xC0, 0x00,
-      0xFF, 0xE0
+      0xFF, 0xF0
     };
 
     static const std::uint8_t Orbitron_10_aa2_0033[10] = { /* code 0033, DIGIT THREE */
@@ -177,15 +177,15 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_0034[10] = { /* code 0034, DIGIT FOUR */
-      0x02, 0xC0,
-      0x0A, 0xC0,
+      0x03, 0xC0,
+      0x09, 0xC0,
       0x38, 0xC0,
-      0x7F, 0xE0,
+      0x7F, 0xF0,
       0x00, 0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_0035[10] = { /* code 0035, DIGIT FIVE */
-      0xFF, 0xE0,
+      0xFF, 0xF0,
       0xC0, 0x00,
       0xFF, 0xE0,
       0x00, 0x30,
@@ -211,7 +211,7 @@ class Orbitron_10_aa2 final : public font_type
     static const std::uint8_t Orbitron_10_aa2_0038[10] = { /* code 0038, DIGIT EIGHT */
       0xFF, 0xF0,
       0xC0, 0x30,
-      0xEA, 0xB0,
+      0xFF, 0xF0,
       0xC0, 0x30,
       0xFF, 0xF0
     };
@@ -225,18 +225,18 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_003A[4] = { /* code 003A, COLON */
-      0x80,
+      0xC0,
       0x00,
       0x00,
-      0x80
+      0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_003B[6] = { /* code 003B, SEMICOLON */
-      0x80,
+      0xC0,
       0x00,
       0x00,
       0x40,
-      0x80,
+      0xC0,
       0x00
     };
 
@@ -248,8 +248,8 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_003D[4] = { /* code 003D, EQUALS SIGN */
-      0xBF, 0x00,
-      0xBF, 0x00
+      0xFF, 0x00,
+      0x7F, 0x00
     };
 
     static const std::uint8_t Orbitron_10_aa2_003E[4] = { /* code 003E, GREATER-THAN SIGN */
@@ -260,18 +260,18 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_003F[10] = { /* code 003F, QUESTION MARK */
-      0xBF, 0xC0,
+      0xFF, 0xC0,
       0x00, 0xC0,
-      0x2F, 0x80,
+      0x3F, 0x80,
       0x10, 0x00,
-      0x20, 0x00
+      0x30, 0x00
     };
 
     static const std::uint8_t Orbitron_10_aa2_0040[10] = { /* code 0040, COMMERCIAL AT */
       0xFF, 0xF0,
-      0xD9, 0x30,
-      0xE2, 0x30,
-      0xDB, 0xB0,
+      0xDD, 0x30,
+      0xF3, 0x30,
+      0xDF, 0xB0,
       0xFF, 0xE0
     };
 
@@ -285,7 +285,7 @@ class Orbitron_10_aa2 final : public font_type
 
     static const std::uint8_t Orbitron_10_aa2_0042[10] = { /* code 0042, LATIN CAPITAL LETTER B */
       0xFF, 0xC0,
-      0x80, 0xC0,
+      0xC0, 0xC0,
       0xFF, 0xC0,
       0xC0, 0xC0,
       0xFF, 0xC0
@@ -308,15 +308,15 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_0045[10] = { /* code 0045, LATIN CAPITAL LETTER E */
-      0xFF, 0x80,
+      0xFF, 0xC0,
       0xC0, 0x00,
       0xFF, 0x00,
       0xC0, 0x00,
-      0xFF, 0x80
+      0xFF, 0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_0046[10] = { /* code 0046, LATIN CAPITAL LETTER F */
-      0xFF, 0x80,
+      0xFF, 0xC0,
       0xC0, 0x00,
       0xFF, 0x00,
       0xC0, 0x00,
@@ -373,7 +373,7 @@ class Orbitron_10_aa2 final : public font_type
 
     static const std::uint8_t Orbitron_10_aa2_004D[10] = { /* code 004D, LATIN CAPITAL LETTER M */
       0xE0, 0xB0,
-      0xF5, 0xF0,
+      0xF0, 0xF0,
       0xCF, 0x30,
       0xC0, 0x30,
       0xC0, 0x30
@@ -416,7 +416,7 @@ class Orbitron_10_aa2 final : public font_type
       0xC0, 0xC0,
       0xFF, 0x80,
       0xC3, 0x00,
-      0xC1, 0x80
+      0xC1, 0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_0053[10] = { /* code 0053, LATIN CAPITAL LETTER S */
@@ -444,27 +444,27 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_0056[10] = { /* code 0056, LATIN CAPITAL LETTER V */
-      0x90, 0x18,
+      0xD0, 0x1C,
       0x30, 0x30,
-      0x28, 0x90,
+      0x34, 0xD0,
       0x0C, 0xC0,
       0x07, 0x40
     };
 
     static const std::uint8_t Orbitron_10_aa2_0057[15] = { /* code 0057, LATIN CAPITAL LETTER W */
       0xC2, 0xC3, 0x00,
-      0x63, 0xC6, 0x00,
-      0x36, 0x6D, 0x00,
+      0x73, 0xC7, 0x00,
+      0x37, 0x6D, 0x00,
       0x2D, 0x3C, 0x00,
-      0x1C, 0x28, 0x00
+      0x1C, 0x34, 0x00
     };
 
     static const std::uint8_t Orbitron_10_aa2_0058[10] = { /* code 0058, LATIN CAPITAL LETTER X */
-      0x60, 0xC0,
+      0x70, 0xC0,
       0x2B, 0x40,
       0x0E, 0x00,
       0x2B, 0x40,
-      0x60, 0xC0
+      0x70, 0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_0059[10] = { /* code 0059, LATIN CAPITAL LETTER Y */
@@ -492,11 +492,11 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_005C[5] = { /* code 005C, REVERSE SOLIDUS */
-      0x80,
-      0x90,
-      0x24,
+      0xC0,
+      0xD0,
+      0x34,
       0x0C,
-      0x02
+      0x03
     };
 
     static const std::uint8_t Orbitron_10_aa2_005D[5] = { /* code 005D, RIGHT SQUARE BRACKET */
@@ -508,11 +508,11 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_005F[2] = { /* code 005F, LOW LINE */
-      0xBF, 0xD0
+      0xFF, 0xD0
     };
 
     static const std::uint8_t Orbitron_10_aa2_0060[1] = { /* code 0060, GRAVE ACCENT */
-      0x60
+      0x70
     };
 
     static const std::uint8_t Orbitron_10_aa2_0061[8] = { /* code 0061, LATIN SMALL LETTER A */
@@ -549,12 +549,12 @@ class Orbitron_10_aa2 final : public font_type
       0xFF, 0xC0,
       0xFF, 0xC0,
       0xC0, 0x00,
-      0xFF, 0x80
+      0xFF, 0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_0066[5] = { /* code 0066, LATIN SMALL LETTER F */
-      0xF8,
-      0xF8,
+      0xFC,
+      0xF4,
       0xC0,
       0xC0,
       0xC0
@@ -578,7 +578,7 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_0069[5] = { /* code 0069, LATIN SMALL LETTER I */
-      0x80,
+      0xC0,
       0xC0,
       0xC0,
       0xC0,
@@ -586,13 +586,13 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_006A[7] = { /* code 006A, LATIN SMALL LETTER J */
-      0x08,
       0x0C,
       0x0C,
       0x0C,
       0x0C,
       0x0C,
-      0xBC
+      0x0C,
+      0xFC
     };
 
     static const std::uint8_t Orbitron_10_aa2_006B[10] = { /* code 006B, LATIN SMALL LETTER K */
@@ -608,7 +608,7 @@ class Orbitron_10_aa2 final : public font_type
       0xC0,
       0xC0,
       0xC0,
-      0xE0
+      0xF0
     };
 
     static const std::uint8_t Orbitron_10_aa2_006D[8] = { /* code 006D, LATIN SMALL LETTER M */
@@ -660,16 +660,16 @@ class Orbitron_10_aa2 final : public font_type
     static const std::uint8_t Orbitron_10_aa2_0073[4] = { /* code 0073, LATIN SMALL LETTER S */
       0xFF,
       0xFE,
-      0x02,
+      0x03,
       0xFF
     };
 
     static const std::uint8_t Orbitron_10_aa2_0074[5] = { /* code 0074, LATIN SMALL LETTER T */
       0xC0,
-      0xF8,
+      0xFC,
       0xC0,
       0xC0,
-      0xF8
+      0xFC
     };
 
     static const std::uint8_t Orbitron_10_aa2_0075[8] = { /* code 0075, LATIN SMALL LETTER U */
@@ -681,23 +681,23 @@ class Orbitron_10_aa2 final : public font_type
 
     static const std::uint8_t Orbitron_10_aa2_0076[8] = { /* code 0076, LATIN SMALL LETTER V */
       0xD0, 0xC0,
-      0x31, 0x80,
-      0x27, 0x00,
+      0x31, 0xC0,
+      0x37, 0x00,
       0x0E, 0x00
     };
 
     static const std::uint8_t Orbitron_10_aa2_0077[8] = { /* code 0077, LATIN SMALL LETTER W */
       0xC3, 0x8D,
-      0x66, 0xCC,
+      0x76, 0xCC,
       0x3C, 0xB8,
       0x2C, 0x30
     };
 
     static const std::uint8_t Orbitron_10_aa2_0078[8] = { /* code 0078, LATIN SMALL LETTER X */
       0x73, 0x40,
-      0x2D, 0x00,
-      0x2D, 0x00,
-      0x63, 0x40
+      0x3C, 0x00,
+      0x3C, 0x00,
+      0x73, 0x40
     };
 
     static const std::uint8_t Orbitron_10_aa2_0079[12] = { /* code 0079, LATIN SMALL LETTER Y */
@@ -725,7 +725,7 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_007C[7] = { /* code 007C, VERTICAL LINE */
-      0x80,
+      0xC0,
       0xC0,
       0xC0,
       0xC0,
@@ -747,8 +747,8 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00A1[5] = { /* code 00A1, INVERTED EXCLAMATION MARK */
-      0x80,
-      0x80,
+      0xC0,
+      0xC0,
       0xC0,
       0xC0,
       0xC0
@@ -756,23 +756,23 @@ class Orbitron_10_aa2 final : public font_type
 
     static const std::uint8_t Orbitron_10_aa2_00A2[12] = { /* code 00A2, CENT SIGN */
       0x0C, 0x00,
-      0xFF, 0x80,
+      0xFF, 0xC0,
       0xCC, 0x00,
       0xCC, 0x00,
-      0xFF, 0x80,
-      0x08, 0x00
+      0xFF, 0xC0,
+      0x0C, 0x00
     };
 
     static const std::uint8_t Orbitron_10_aa2_00A3[10] = { /* code 00A3, POUND SIGN */
       0x3F, 0xC0,
       0x30, 0x00,
-      0xBF, 0x40,
+      0xFF, 0x40,
       0x30, 0x00,
-      0xBF, 0xC0
+      0xFF, 0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_00A8[1] = { /* code 00A8, DIAERESIS */
-      0x58
+      0x5C
     };
 
     static const std::uint8_t Orbitron_10_aa2_00AF[1] = { /* code 00AF, MACRON */
@@ -780,13 +780,13 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00B0[3] = { /* code 00B0, DEGREE SIGN */
-      0x64,
-      0x88,
-      0x64
+      0x74,
+      0xCC,
+      0x74
     };
 
     static const std::uint8_t Orbitron_10_aa2_00B4[1] = { /* code 00B4, ACUTE ACCENT */
-      0x90
+      0xD0
     };
 
     static const std::uint8_t Orbitron_10_aa2_00B6[10] = { /* code 00B6, PILCROW SIGN */
@@ -798,20 +798,20 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00B8[2] = { /* code 00B8, CEDILLA */
-      0x80,
+      0xC0,
       0x00
     };
 
     static const std::uint8_t Orbitron_10_aa2_00BF[10] = { /* code 00BF, INVERTED QUESTION MARK */
-      0x02, 0x00,
+      0x03, 0x00,
       0x01, 0x00,
-      0xBE, 0x00,
+      0xBF, 0x00,
       0xC0, 0x00,
-      0xFF, 0x80
+      0xFF, 0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_00C0[12] = { /* code 00C0, LATIN CAPITAL LETTER A WITH GRAVE */
-      0x08, 0x00,
+      0x0C, 0x00,
       0xFF, 0xC0,
       0xC0, 0xC0,
       0xFF, 0xC0,
@@ -820,7 +820,7 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00C1[12] = { /* code 00C1, LATIN CAPITAL LETTER A WITH ACUTE */
-      0x08, 0x00,
+      0x0C, 0x00,
       0xFF, 0xC0,
       0xC0, 0xC0,
       0xFF, 0xC0,
@@ -829,7 +829,7 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00C2[14] = { /* code 00C2, LATIN CAPITAL LETTER A WITH CIRCUMFLEX */
-      0x08, 0x00,
+      0x0C, 0x00,
       0x04, 0x00,
       0xFF, 0xC0,
       0xC0, 0xC0,
@@ -848,8 +848,9 @@ class Orbitron_10_aa2 final : public font_type
       0xC0, 0xC0
     };
 
-    static const std::uint8_t Orbitron_10_aa2_00C4[12] = { /* code 00C4, LATIN CAPITAL LETTER A WITH DIAERESIS */
-      0x15, 0x00,
+    static const std::uint8_t Orbitron_10_aa2_00C4[14] = { /* code 00C4, LATIN CAPITAL LETTER A WITH DIAERESIS */
+      0x33, 0x00,
+      0x00, 0x00,
       0xFF, 0xC0,
       0xC0, 0xC0,
       0xFF, 0xC0,
@@ -868,11 +869,11 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00C6[15] = { /* code 00C6, LATIN CAPITAL LETTER AE */
-      0xFF, 0xFF, 0x80,
+      0xFF, 0xFF, 0xC0,
       0xC0, 0xC0, 0x00,
       0xFF, 0xFF, 0x00,
       0xC0, 0xC0, 0x00,
-      0xC0, 0xFF, 0x80
+      0xC0, 0xFF, 0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_00C7[12] = { /* code 00C7, LATIN CAPITAL LETTER C WITH CEDILLA */
@@ -881,44 +882,44 @@ class Orbitron_10_aa2 final : public font_type
       0xC0, 0x00,
       0xC0, 0x00,
       0xFF, 0xD0,
-      0x08, 0x00
+      0x0C, 0x00
     };
 
     static const std::uint8_t Orbitron_10_aa2_00C8[12] = { /* code 00C8, LATIN CAPITAL LETTER E WITH GRAVE */
       0x0C, 0x00,
-      0xFF, 0x80,
+      0xFF, 0xC0,
       0xC0, 0x00,
       0xFF, 0x00,
       0xC0, 0x00,
-      0xFF, 0x80
+      0xFF, 0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_00C9[12] = { /* code 00C9, LATIN CAPITAL LETTER E WITH ACUTE */
       0x0C, 0x00,
-      0xFF, 0x80,
+      0xFF, 0xC0,
       0xC0, 0x00,
       0xFF, 0x00,
       0xC0, 0x00,
-      0xFF, 0x80
+      0xFF, 0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_00CA[14] = { /* code 00CA, LATIN CAPITAL LETTER E WITH CIRCUMFLEX */
-      0x08, 0x00,
+      0x0C, 0x00,
       0x05, 0x00,
-      0xFF, 0x80,
+      0xFF, 0xC0,
       0xC0, 0x00,
       0xFF, 0x00,
       0xC0, 0x00,
-      0xFF, 0x80
+      0xFF, 0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_00CB[12] = { /* code 00CB, LATIN CAPITAL LETTER E WITH DIAERESIS */
-      0x16, 0x00,
-      0xFF, 0x80,
+      0x03, 0x00,
+      0xFF, 0xC0,
       0xC0, 0x00,
       0xFF, 0x00,
       0xC0, 0x00,
-      0xFF, 0x80
+      0xFF, 0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_00CC[6] = { /* code 00CC, LATIN CAPITAL LETTER I WITH GRAVE */
@@ -940,7 +941,7 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00CE[7] = { /* code 00CE, LATIN CAPITAL LETTER I WITH CIRCUMFLEX */
-      0x20,
+      0x30,
       0x14,
       0x30,
       0x30,
@@ -960,7 +961,7 @@ class Orbitron_10_aa2 final : public font_type
 
     static const std::uint8_t Orbitron_10_aa2_00D1[14] = { /* code 00D1, LATIN CAPITAL LETTER N WITH TILDE */
       0x14, 0x00,
-      0x09, 0x00,
+      0x0D, 0x00,
       0xE0, 0xC0,
       0xF4, 0xC0,
       0xCC, 0xC0,
@@ -969,7 +970,7 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00D2[12] = { /* code 00D2, LATIN CAPITAL LETTER O WITH GRAVE */
-      0x08, 0x00,
+      0x0C, 0x00,
       0xFF, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
@@ -978,7 +979,7 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00D3[12] = { /* code 00D3, LATIN CAPITAL LETTER O WITH ACUTE */
-      0x08, 0x00,
+      0x0C, 0x00,
       0xFF, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
@@ -987,7 +988,7 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00D4[14] = { /* code 00D4, LATIN CAPITAL LETTER O WITH CIRCUMFLEX */
-      0x08, 0x00,
+      0x0C, 0x00,
       0x04, 0x00,
       0xFF, 0xC0,
       0xC0, 0xC0,
@@ -1006,8 +1007,9 @@ class Orbitron_10_aa2 final : public font_type
       0xFF, 0xC0
     };
 
-    static const std::uint8_t Orbitron_10_aa2_00D6[12] = { /* code 00D6, LATIN CAPITAL LETTER O WITH DIAERESIS */
-      0x15, 0x00,
+    static const std::uint8_t Orbitron_10_aa2_00D6[14] = { /* code 00D6, LATIN CAPITAL LETTER O WITH DIAERESIS */
+      0x33, 0x00,
+      0x00, 0x00,
       0xFF, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
@@ -1022,7 +1024,7 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00D9[12] = { /* code 00D9, LATIN CAPITAL LETTER U WITH GRAVE */
-      0x08, 0x00,
+      0x0C, 0x00,
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
@@ -1031,7 +1033,7 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00DA[12] = { /* code 00DA, LATIN CAPITAL LETTER U WITH ACUTE */
-      0x08, 0x00,
+      0x0C, 0x00,
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
@@ -1040,7 +1042,7 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00DB[14] = { /* code 00DB, LATIN CAPITAL LETTER U WITH CIRCUMFLEX */
-      0x08, 0x00,
+      0x0C, 0x00,
       0x04, 0x00,
       0xC0, 0xC0,
       0xC0, 0xC0,
@@ -1049,8 +1051,9 @@ class Orbitron_10_aa2 final : public font_type
       0xFF, 0xC0
     };
 
-    static const std::uint8_t Orbitron_10_aa2_00DC[12] = { /* code 00DC, LATIN CAPITAL LETTER U WITH DIAERESIS */
-      0x15, 0x00,
+    static const std::uint8_t Orbitron_10_aa2_00DC[14] = { /* code 00DC, LATIN CAPITAL LETTER U WITH DIAERESIS */
+      0x33, 0x00,
+      0x00, 0x00,
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
@@ -1070,7 +1073,7 @@ class Orbitron_10_aa2 final : public font_type
     static const std::uint8_t Orbitron_10_aa2_00DF[10] = { /* code 00DF, LATIN SMALL LETTER SHARP S */
       0xFF, 0xF0,
       0xC0, 0x30,
-      0xCA, 0xB0,
+      0xCF, 0xF0,
       0xC0, 0x30,
       0xCF, 0xF0
     };
@@ -1092,7 +1095,7 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00E2[12] = { /* code 00E2, LATIN SMALL LETTER A WITH CIRCUMFLEX */
-      0x08, 0x00,
+      0x0C, 0x00,
       0x05, 0x00,
       0xBF, 0xC0,
       0xFF, 0xC0,
@@ -1101,16 +1104,17 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00E3[12] = { /* code 00E3, LATIN SMALL LETTER A WITH TILDE */
-      0x28, 0x00,
-      0x06, 0x00,
+      0x3C, 0x00,
+      0x07, 0x00,
       0xBF, 0xC0,
       0xFF, 0xC0,
       0xC0, 0xC0,
       0xFF, 0xC0
     };
 
-    static const std::uint8_t Orbitron_10_aa2_00E4[10] = { /* code 00E4, LATIN SMALL LETTER A WITH DIAERESIS */
-      0x16, 0x00,
+    static const std::uint8_t Orbitron_10_aa2_00E4[12] = { /* code 00E4, LATIN SMALL LETTER A WITH DIAERESIS */
+      0x33, 0x00,
+      0x00, 0x00,
       0xBF, 0xC0,
       0xFF, 0xC0,
       0xC0, 0xC0,
@@ -1118,7 +1122,7 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00E5[12] = { /* code 00E5, LATIN SMALL LETTER A WITH RING ABOVE */
-      0x08, 0x00,
+      0x0C, 0x00,
       0x04, 0x00,
       0xBF, 0xC0,
       0xFF, 0xC0,
@@ -1130,7 +1134,7 @@ class Orbitron_10_aa2 final : public font_type
       0xBF, 0xFF, 0xC0,
       0xFF, 0xFF, 0xC0,
       0xC0, 0xC0, 0x00,
-      0xFF, 0xFF, 0x80
+      0xFF, 0xFF, 0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_00E7[10] = { /* code 00E7, LATIN SMALL LETTER C WITH CEDILLA */
@@ -1146,7 +1150,7 @@ class Orbitron_10_aa2 final : public font_type
       0xFF, 0xC0,
       0xFF, 0xC0,
       0xC0, 0x00,
-      0xFF, 0x80
+      0xFF, 0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_00E9[10] = { /* code 00E9, LATIN SMALL LETTER E WITH ACUTE */
@@ -1154,24 +1158,24 @@ class Orbitron_10_aa2 final : public font_type
       0xFF, 0xC0,
       0xFF, 0xC0,
       0xC0, 0x00,
-      0xFF, 0x80
+      0xFF, 0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_00EA[12] = { /* code 00EA, LATIN SMALL LETTER E WITH CIRCUMFLEX */
-      0x08, 0x00,
+      0x0C, 0x00,
       0x15, 0x00,
       0xFF, 0xC0,
       0xFF, 0xC0,
       0xC0, 0x00,
-      0xFF, 0x80
+      0xFF, 0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_00EB[10] = { /* code 00EB, LATIN SMALL LETTER E WITH DIAERESIS */
-      0x26, 0x00,
+      0x37, 0x00,
       0xFF, 0xC0,
       0xFF, 0xC0,
       0xC0, 0x00,
-      0xFF, 0x80
+      0xFF, 0xC0
     };
 
     static const std::uint8_t Orbitron_10_aa2_00EC[5] = { /* code 00EC, LATIN SMALL LETTER I WITH GRAVE */
@@ -1191,7 +1195,7 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00EE[6] = { /* code 00EE, LATIN SMALL LETTER I WITH CIRCUMFLEX */
-      0x20,
+      0x30,
       0x54,
       0x30,
       0x30,
@@ -1208,8 +1212,8 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00F1[12] = { /* code 00F1, LATIN SMALL LETTER N WITH TILDE */
-      0x24, 0x00,
-      0x06, 0x00,
+      0x34, 0x00,
+      0x07, 0x00,
       0xFF, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
@@ -1233,7 +1237,7 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00F4[12] = { /* code 00F4, LATIN SMALL LETTER O WITH CIRCUMFLEX */
-      0x08, 0x00,
+      0x0C, 0x00,
       0x15, 0x00,
       0xFF, 0xC0,
       0xC0, 0xC0,
@@ -1242,16 +1246,17 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00F5[12] = { /* code 00F5, LATIN SMALL LETTER O WITH TILDE */
-      0x28, 0x00,
-      0x06, 0x00,
+      0x3C, 0x00,
+      0x07, 0x00,
       0xFF, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xFF, 0xC0
     };
 
-    static const std::uint8_t Orbitron_10_aa2_00F6[10] = { /* code 00F6, LATIN SMALL LETTER O WITH DIAERESIS */
-      0x26, 0x00,
+    static const std::uint8_t Orbitron_10_aa2_00F6[12] = { /* code 00F6, LATIN SMALL LETTER O WITH DIAERESIS */
+      0x33, 0x00,
+      0x00, 0x00,
       0xFF, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
@@ -1262,7 +1267,7 @@ class Orbitron_10_aa2 final : public font_type
       0x10,
       0xFD,
       0x00,
-      0x20
+      0x30
     };
 
     static const std::uint8_t Orbitron_10_aa2_00F9[10] = { /* code 00F9, LATIN SMALL LETTER U WITH GRAVE */
@@ -1282,7 +1287,7 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00FB[12] = { /* code 00FB, LATIN SMALL LETTER U WITH CIRCUMFLEX */
-      0x08, 0x00,
+      0x0C, 0x00,
       0x15, 0x00,
       0xC0, 0xC0,
       0xC0, 0xC0,
@@ -1290,8 +1295,9 @@ class Orbitron_10_aa2 final : public font_type
       0xFF, 0xC0
     };
 
-    static const std::uint8_t Orbitron_10_aa2_00FC[10] = { /* code 00FC, LATIN SMALL LETTER U WITH DIAERESIS */
-      0x26, 0x00,
+    static const std::uint8_t Orbitron_10_aa2_00FC[12] = { /* code 00FC, LATIN SMALL LETTER U WITH DIAERESIS */
+      0x33, 0x00,
+      0x00, 0x00,
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
@@ -1309,7 +1315,7 @@ class Orbitron_10_aa2 final : public font_type
     };
 
     static const std::uint8_t Orbitron_10_aa2_00FF[14] = { /* code 00FF, LATIN SMALL LETTER Y WITH DIAERESIS */
-      0x26, 0x00,
+      0x37, 0x00,
       0xC0, 0xC0,
       0xC0, 0xC0,
       0xC0, 0xC0,
@@ -1428,7 +1434,7 @@ class Orbitron_10_aa2 final : public font_type
       {   5,   6,    0,    1,   5, Orbitron_10_aa2_00C1 }, /* code 00C1, LATIN CAPITAL LETTER A WITH ACUTE */
       {   5,   7,    0,    0,   5, Orbitron_10_aa2_00C2 }, /* code 00C2, LATIN CAPITAL LETTER A WITH CIRCUMFLEX */
       {   5,   7,    0,    0,   5, Orbitron_10_aa2_00C3 }, /* code 00C3, LATIN CAPITAL LETTER A WITH TILDE */
-      {   5,   6,    0,    1,   5, Orbitron_10_aa2_00C4 }, /* code 00C4, LATIN CAPITAL LETTER A WITH DIAERESIS */
+      {   5,   7,    0,    0,   5, Orbitron_10_aa2_00C4 }, /* code 00C4, LATIN CAPITAL LETTER A WITH DIAERESIS */
       {   5,   7,    0,    0,   5, Orbitron_10_aa2_00C5 }, /* code 00C5, LATIN CAPITAL LETTER A WITH RING ABOVE */
       {   9,   5,    0,    2,   9, Orbitron_10_aa2_00C6 }, /* code 00C6, LATIN CAPITAL LETTER AE */
       {   6,   6,    0,    2,   6, Orbitron_10_aa2_00C7 }, /* code 00C7, LATIN CAPITAL LETTER C WITH CEDILLA */
@@ -1445,19 +1451,19 @@ class Orbitron_10_aa2 final : public font_type
       {   5,   6,    0,    1,   5, Orbitron_10_aa2_00D3 }, /* code 00D3, LATIN CAPITAL LETTER O WITH ACUTE */
       {   5,   7,    0,    0,   5, Orbitron_10_aa2_00D4 }, /* code 00D4, LATIN CAPITAL LETTER O WITH CIRCUMFLEX */
       {   5,   7,    0,    0,   5, Orbitron_10_aa2_00D5 }, /* code 00D5, LATIN CAPITAL LETTER O WITH TILDE */
-      {   5,   6,    0,    1,   5, Orbitron_10_aa2_00D6 }, /* code 00D6, LATIN CAPITAL LETTER O WITH DIAERESIS */
+      {   5,   7,    0,    0,   5, Orbitron_10_aa2_00D6 }, /* code 00D6, LATIN CAPITAL LETTER O WITH DIAERESIS */
       {   4,   3,    0,    3,   4, Orbitron_10_aa2_00D7 }, /* code 00D7, MULTIPLICATION SIGN */
       {   5,   6,    0,    1,   5, Orbitron_10_aa2_00D9 }, /* code 00D9, LATIN CAPITAL LETTER U WITH GRAVE */
       {   5,   6,    0,    1,   5, Orbitron_10_aa2_00DA }, /* code 00DA, LATIN CAPITAL LETTER U WITH ACUTE */
       {   5,   7,    0,    0,   5, Orbitron_10_aa2_00DB }, /* code 00DB, LATIN CAPITAL LETTER U WITH CIRCUMFLEX */
-      {   5,   6,    0,    1,   5, Orbitron_10_aa2_00DC }, /* code 00DC, LATIN CAPITAL LETTER U WITH DIAERESIS */
+      {   5,   7,    0,    0,   5, Orbitron_10_aa2_00DC }, /* code 00DC, LATIN CAPITAL LETTER U WITH DIAERESIS */
       {   7,   6,   -1,    1,   5, Orbitron_10_aa2_00DD }, /* code 00DD, LATIN CAPITAL LETTER Y WITH ACUTE */
       {   6,   5,    0,    2,   6, Orbitron_10_aa2_00DF }, /* code 00DF, LATIN SMALL LETTER SHARP S */
       {   5,   5,    0,    2,   5, Orbitron_10_aa2_00E0 }, /* code 00E0, LATIN SMALL LETTER A WITH GRAVE */
       {   5,   5,    0,    2,   5, Orbitron_10_aa2_00E1 }, /* code 00E1, LATIN SMALL LETTER A WITH ACUTE */
       {   5,   6,    0,    1,   5, Orbitron_10_aa2_00E2 }, /* code 00E2, LATIN SMALL LETTER A WITH CIRCUMFLEX */
       {   5,   6,    0,    1,   5, Orbitron_10_aa2_00E3 }, /* code 00E3, LATIN SMALL LETTER A WITH TILDE */
-      {   5,   5,    0,    2,   5, Orbitron_10_aa2_00E4 }, /* code 00E4, LATIN SMALL LETTER A WITH DIAERESIS */
+      {   5,   6,    0,    1,   5, Orbitron_10_aa2_00E4 }, /* code 00E4, LATIN SMALL LETTER A WITH DIAERESIS */
       {   5,   6,    0,    1,   5, Orbitron_10_aa2_00E5 }, /* code 00E5, LATIN SMALL LETTER A WITH RING ABOVE */
       {   9,   4,    0,    3,   9, Orbitron_10_aa2_00E6 }, /* code 00E6, LATIN SMALL LETTER AE */
       {   5,   5,    0,    3,   5, Orbitron_10_aa2_00E7 }, /* code 00E7, LATIN SMALL LETTER C WITH CEDILLA */
@@ -1474,12 +1480,12 @@ class Orbitron_10_aa2 final : public font_type
       {   5,   5,    0,    2,   5, Orbitron_10_aa2_00F3 }, /* code 00F3, LATIN SMALL LETTER O WITH ACUTE */
       {   5,   6,    0,    1,   5, Orbitron_10_aa2_00F4 }, /* code 00F4, LATIN SMALL LETTER O WITH CIRCUMFLEX */
       {   5,   6,    0,    1,   5, Orbitron_10_aa2_00F5 }, /* code 00F5, LATIN SMALL LETTER O WITH TILDE */
-      {   5,   5,    0,    2,   5, Orbitron_10_aa2_00F6 }, /* code 00F6, LATIN SMALL LETTER O WITH DIAERESIS */
+      {   5,   6,    0,    1,   5, Orbitron_10_aa2_00F6 }, /* code 00F6, LATIN SMALL LETTER O WITH DIAERESIS */
       {   4,   4,    0,    3,   4, Orbitron_10_aa2_00F7 }, /* code 00F7, DIVISION SIGN */
       {   5,   5,    0,    2,   5, Orbitron_10_aa2_00F9 }, /* code 00F9, LATIN SMALL LETTER U WITH GRAVE */
       {   5,   5,    0,    2,   5, Orbitron_10_aa2_00FA }, /* code 00FA, LATIN SMALL LETTER U WITH ACUTE */
       {   5,   6,    0,    1,   5, Orbitron_10_aa2_00FB }, /* code 00FB, LATIN SMALL LETTER U WITH CIRCUMFLEX */
-      {   5,   5,    0,    2,   5, Orbitron_10_aa2_00FC }, /* code 00FC, LATIN SMALL LETTER U WITH DIAERESIS */
+      {   5,   6,    0,    1,   5, Orbitron_10_aa2_00FC }, /* code 00FC, LATIN SMALL LETTER U WITH DIAERESIS */
       {   5,   7,    0,    2,   5, Orbitron_10_aa2_00FD }, /* code 00FD, LATIN SMALL LETTER Y WITH ACUTE */
       {   5,   7,    0,    2,   5, Orbitron_10_aa2_00FF }  /* code 00FF, LATIN SMALL LETTER Y WITH DIAERESIS */
     };

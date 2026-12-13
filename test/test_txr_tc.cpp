@@ -111,6 +111,22 @@ TEST_CASE(txr_mono_font)
   t.set_pos({ 0, 0 });
   t.out(static_cast<std::uint16_t>(0x01U));
   CHECK_EQ(vic_test::count_pixels(h, color::white), 0U);
+
+  // the upper half is Latin-1 like the UTF-8 decoded text: 'Ä' and 'ä', not box drawing chars
+  d.cls();
+  t.set_pos({ 0, 0 });
+  CHECK_EQ(t.out(u8("\xC3\x84\xC3\xA4")), 2U);
+  CHECK_RASTER(h, PAL_X,
+    "..X.X...X.X.....",
+    "................",
+    "...X....XXX.....",
+    "..X.X......X....",
+    ".X...X..XXXX....",
+    ".XXXXX.X...X....",
+    ".X...X..XXXX....",
+    "................",
+    "................",
+    "................");
 }
 
 
@@ -125,29 +141,27 @@ TEST_CASE(txr_prop_aa4_font)
   // 'A' is not part of this font, the width of the first available char is taken
   CHECK_EQ(t.char_width(), 8U);
 
-  // '!' is 8 pixel wide, row 2 is 06 FF FF 60 (4 bit per pixel)
+  // '0' is 16 pixel wide, row 2 is 00 00 9F FF FF C0 00 00 (4 bit per pixel)
   t.set_color(color::white);
   t.set_pos({ 0, 0 });
-  t.out(static_cast<std::uint16_t>('!'));
+  t.out(static_cast<std::uint16_t>('0'));
   CHECK_PIXELS(h,
-    { { 0, 2 }, color::none },
-    { { 1, 2 }, 0x6FFFFFFFUL },
-    { { 2, 2 }, color::white },
-    { { 3, 2 }, color::white },
-    { { 4, 2 }, color::white },
+    { { 3, 2 }, color::none },
+    { { 4, 2 }, 0x9FFFFFFFUL },
     { { 5, 2 }, color::white },
-    { { 6, 2 }, 0x6FFFFFFFUL },
-    { { 7, 2 }, color::none },
-    { { 3, 0 }, color::none },
-    { { 3, 1 }, color::none });
+    { { 9, 2 }, color::white },
+    { { 10, 2 }, 0xCFFFFFFFUL },
+    { { 11, 2 }, color::none },
+    { { 4, 0 }, color::none },
+    { { 4, 1 }, color::none });
 
   // the pen alpha is multiplied with the pixel intensity
   d.cls();
   t.set_color(0x80FF0000UL);
   t.set_pos({ 0, 0 });
-  t.out(static_cast<std::uint16_t>('!'));
-  CHECK_EQ(h.pixel({ 1, 2 }), 0x37FF0000UL);   // 128 * 111 / 255 = 55
-  CHECK_EQ(h.pixel({ 2, 2 }), 0x80FF0000UL);
+  t.out(static_cast<std::uint16_t>('0'));
+  CHECK_EQ(h.pixel({ 4, 2 }), 0x4FFF0000UL);   // 128 * 159 / 255 = 79
+  CHECK_EQ(h.pixel({ 5, 2 }), 0x80FF0000UL);
 
   // the cursor advances by xdist
   d.cls();
@@ -180,7 +194,7 @@ TEST_CASE(txr_unicode_aa2_font)
   CHECK_EQ(t.char_height(), 12U);
   CHECK(t.char_width() > 0U && t.char_width() <= 12U);
 
-  // '"' is 3 x 2 pixel at offset (0, 2), rows 0xCC and 0xC8 (2 bit per pixel)
+  // '"' is 3 x 2 pixel at offset (0, 2), rows 0xCC and 0xCC (2 bit per pixel)
   t.set_color(color::white);
   t.set_pos({ 0, 0 });
   t.out(static_cast<std::uint16_t>('"'));
@@ -190,10 +204,18 @@ TEST_CASE(txr_unicode_aa2_font)
     { { 2, 2 }, color::white },
     { { 0, 3 }, color::white },
     { { 1, 3 }, color::none },
-    { { 2, 3 }, 0xBFFFFFFFUL },
+    { { 2, 3 }, color::white },
     { { 0, 1 }, color::none },
     { { 0, 4 }, color::none });
   CHECK_EQ(vic_test::count_pixels_not(h, color::none), 4U);
+
+  // 'a' is 4 x 5 pixel at offset (0, 4), its first row is 0xFE: the 2/3 pixel has 2/3 alpha
+  d.cls();
+  t.set_pos({ 0, 0 });
+  t.out(static_cast<std::uint16_t>('a'));
+  CHECK_PIXELS(h,
+    { { 0, 4 }, color::white },
+    { { 3, 4 }, 0xBFFFFFFFUL });
 
   // the full intensity pixels of an AA font are opaque (not inverted)
   d.cls();

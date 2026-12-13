@@ -17,6 +17,10 @@
 # one pixel column and not two half gray ones (the default TrueType interpreter
 # only hints vertically, which blurs small sizes). Stems thinner than a pixel
 # are darkened so that they become solid pixels (--darken).
+# The anti aliased glyphs are sharpened after the quantization: faint thin
+# strokes get the full level, a stroke split over two pixels is merged into
+# one, the gray pixels beside straight stems are rounded to whole pixels and
+# the umlauts get solid dots with a gap to the letter (--no-sharpen).
 #
 # Usage:
 #   python tools/fontgen.py src/font/ttf/Montserrat-Regular.ttf --size 12 --bpp 2
@@ -40,6 +44,7 @@
 ###############################################################################
 
 import argparse
+import math
 import os
 import random
 import sys
@@ -223,7 +228,7 @@ def fixed_cell(face, fixed):
     return int(round(face.advance(code) / 64.0))
 
 
-def rasterize(path, size, bpp, ranges, darken='auto', fixed=None):
+def rasterize(path, size, bpp, ranges, darken='auto', fixed=None, sharp=True):
     codes = [c for lo, hi in ranges for c in range(lo, hi + 1)]
     face, pad = fit_font(path, size, bpp, codes)
     factor = stem_darkening(face, darken)
@@ -281,7 +286,148 @@ def rasterize(path, size, bpp, ranges, darken='auto', fixed=None):
             sys.exit("glyph %04X advance %d exceeds 255" % (code, xdist))
         levels = [quantize(c, bpp) for row in rows for c in row]
         glyphs.append(Glyph(code, xsize, ysize, xpos, ypos, xdist, pack(levels, xsize, ysize, bpp)))
+    if sharp and (bpp > 1):
+        sharpen(glyphs, bpp)
     return glyphs, face.ascent + pad, clipped, missing, face, factor
+
+
+###############################################################################
+# sharpening of the quantized anti aliased glyphs (--no-sharpen switches it off)
+
+UMLAUTS = { 0xC4: 0x41, 0xD6: 0x4F, 0xDC: 0x55, 0xE4: 0x61, 0xF6: 0x6F, 0xFC: 0x75 }    # umlaut: base letter
+
+
+def sharpen_strokes(rows, bpp):
+    """thin strokes of the level rows: a partial pixel of at least half intensity that is brighter than both
+    neighbours across a stroke (a local maximum vertically or horizontally) gets the full level, a stroke split
+    over two partial pixels (with darker outer neighbours) is merged into the brighter one, the coverage stays.
+    Faint 1 pixel lines of the small sizes become solid"""
+    full = (1 << bpp) - 1
+    boost = (full + 1) // 2
+    h, w = len(rows), len(rows[0]) if rows else 0
+    at = lambda g, y, x: g[y][x] if 0 <= y < h and 0 <= x < w else 0
+    out = [r[:] for r in rows]
+    for y in range(h):
+        for x in range(w):
+            p = rows[y][x]
+            if boost <= p < full and ((at(rows, y - 1, x) < p and at(rows, y + 1, x) < p) or
+                                      (at(rows, y, x - 1) < p and at(rows, y, x + 1) < p)):
+                out[y][x] = full
+    for dy, dx in ((1, 0), (0, 1)):    # pixel pairs of a horizontal stroke, then of a vertical stroke
+        g = [r[:] for r in out]
+        for y in range(h - dy):
+            for x in range(w - dx):
+                y2, x2 = y + dy, x + dx
+                a, b = g[y][x], g[y2][x2]
+                if not (0 < a < full and 0 < b < full) or a + b < full:
+                    continue
+                lo = min(a, b)
+                if at(g, y - dy, x - dx) < lo and at(g, y2 + dy, x2 + dx) < lo and out[y][x] == a and out[y2][x2] == b:
+                    out[y][x], out[y2][x2] = (full, a + b - full) if a >= b else (a + b - full, full)
+    return out
+
+
+def snap_edges(rows, bpp):
+    """straight stem edges: a partial pixel between a full pixel and a darker one is rounded to full or empty when
+    it is part of a straight edge (at least 2 such pixels along the edge, all with the same level: the level of a
+    curved side changes along it, curves stay anti-aliased), the stem width is a whole number of pixels: a 1.3 pixel
+    stem is one solid column and not a solid column with a gray one beside.
+    A partial pixel in the corner of two straight solid strokes (a bar above or below it, a stem beside it) is rounded
+    too, the steps of diagonal strokes stay anti-aliased"""
+    full = (1 << bpp) - 1
+    tol = full // 7                                         # level difference along a straight edge
+    h, w = len(rows), len(rows[0]) if rows else 0
+    at = lambda y, x: rows[y][x] if 0 <= y < h and 0 <= x < w else 0
+    out = [r[:] for r in rows]
+    for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):      # side of the full neighbour
+        sy, sx = abs(dx), abs(dy)                           # step along the edge
+        edge = lambda y, x: 0 < at(y, x) < full and at(y + dy, x + dx) == full and at(y - dy, x - dx) < at(y, x)
+        for y in range(h):
+            for x in range(w):
+                if not edge(y, x) or edge(y - sy, x - sx):
+                    continue                                # no edge pixel or not the start of a run
+                run = [(y, x)]
+                while edge(run[-1][0] + sy, run[-1][1] + sx):
+                    run.append((run[-1][0] + sy, run[-1][1] + sx))
+                levels = [rows[ry][rx] for ry, rx in run]
+                if (len(run) >= 2) and (max(levels) - min(levels) <= tol):
+                    for ry, rx in run:
+                        out[ry][rx] = full if 2 * rows[ry][rx] > full else 0
+    for y in range(h):
+        for x in range(w):
+            p, u, d, l, r = rows[y][x], at(y - 1, x), at(y + 1, x), at(y, x - 1), at(y, x + 1)
+            if 0 < p < full and (u == full) != (d == full) and (l == full) != (r == full) and \
+               min(u, d) < p and min(l, r) < p:
+                vy, hx = (-1 if u == full else 1), (-1 if l == full else 1)
+                if at(y + vy, x - 1) == at(y + vy, x + 1) == full and at(y - 1, x + hx) == at(y + 1, x + hx) == full:
+                    out[y][x] = full if 2 * p > full else 0
+    # again until nothing changes: a stem with two gray columns beside it (a pixel becomes an edge after the first)
+    return out if out == rows else snap_edges(out, bpp)
+
+
+def solid_dots(g, base, bpp):
+    """rebuild the dots of the umlaut glyph g = (xsize, ysize, xpos, ypos, rows) over its base letter: two solid
+    square dots, symmetric to the center of the letter, with a 1 pixel gap to the letter and between the dots,
+    the size from the coverage of the rendered dots. Small sizes render faint gray specks touching the letter"""
+    full = (1 << bpp) - 1
+    xsize, ysize, xpos, ypos, rows = g
+    bxpos, bypos, brows = base[2], base[3], base[4]
+    body_top = bypos + [i for i, r in enumerate(brows) if any(r)][0]
+    ink = [bxpos + x for r in brows for x, v in enumerate(r) if v]
+    c2 = min(ink) + max(ink)                                 # 2 * center of the letter
+    dots = [(xpos + x, ypos + y, v) for y, r in enumerate(rows) for x, v in enumerate(r) if v and ypos + y < body_top]
+    if not dots:
+        return g
+    half = lambda x, v: v * (0.5 if 2 * x == c2 else 1.0)    # a pixel on the center counts half for both dots
+    left = [(x, half(x, v)) for x, y, v in dots if 2 * x <= c2]
+    right = [(x, half(x, v)) for x, y, v in dots if 2 * x >= c2]
+    if not left or not right:
+        return g
+    cx = lambda d: sum(x * v for x, v in d) / sum(v for _, v in d)
+    cover = (sum(v for _, v in left) + sum(v for _, v in right)) / (2.0 * full)
+    cy = sum(y * v for _, y, v in dots) / float(sum(v for _, _, v in dots))
+    n = max(1, int(math.floor(math.sqrt(cover) + 0.5)))      # dot size in pixel
+    s = (cx(right) - cx(left)) / 2
+    xl = int(math.floor(c2 / 2.0 - s - (n - 1) / 2.0 + 0.5))
+    while c2 - xl - (n - 1) - (xl + n) < 1:                  # 1 pixel gap between the dots
+        xl -= 1
+    xr = c2 - xl - (n - 1)
+    bottom = min(int(math.floor(cy + (n - 1) / 2.0 + 0.5)), body_top - 2)
+    top = max(0, bottom - n + 1)
+    if bottom < top:
+        return g                                             # no room above the letter
+    cells = {}
+    for y, r in enumerate(rows):
+        for x, v in enumerate(r):
+            if v and ypos + y >= body_top:
+                cells[(xpos + x, ypos + y)] = v
+    for y in range(top, bottom + 1):
+        for x in list(range(xl, xl + n)) + list(range(xr, xr + n)):
+            cells[(x, y)] = full
+    x0 = min(xpos, min(x for x, _ in cells))
+    x1 = max(xpos + xsize - 1, max(x for x, _ in cells))
+    y0 = min(y for _, y in cells)
+    y1 = max(ypos + ysize - 1, max(y for _, y in cells))
+    return (x1 - x0 + 1, y1 - y0 + 1, x0, y0, [[cells.get((x, y), 0) for x in range(x0, x1 + 1)] for y in range(y0, y1 + 1)])
+
+
+def sharpen(glyphs, bpp):
+    """sharpen the thin strokes and the straight stem edges of all glyphs, solid umlaut dots"""
+    grids = {}
+    for g in glyphs:
+        if g.xsize:
+            levels = unpack(g.data, g.xsize, g.ysize, bpp)
+            rows = sharpen_strokes([levels[y * g.xsize:(y + 1) * g.xsize] for y in range(g.ysize)], bpp)
+            grids[g.code] = (g.xsize, g.ysize, g.xpos, g.ypos, rows)
+    # the dots before the stem edges: a faint dot on top of a letter would look like the gray edge of its stem
+    for umlaut, letter in UMLAUTS.items():
+        if (umlaut in grids) and (letter in grids):
+            grids[umlaut] = solid_dots(grids[umlaut], grids[letter], bpp)
+    for g in glyphs:
+        if g.code in grids:
+            g.xsize, g.ysize, g.xpos, g.ypos, rows = grids[g.code]
+            g.data = pack([v for r in snap_edges(rows, bpp) for v in r], g.xsize, g.ysize, bpp)
+    return glyphs
 
 
 def blocks_of(glyphs):
@@ -409,6 +555,18 @@ def selftest():
     assert quantize(255, 2) == 3 and quantize(0, 4) == 0 and quantize(128, 1) == 1 and quantize(100, 1) == 0
     # the Arial_std_12_aa2 '"' glyph: 3 x 2 pixel, rows 0xCC 0xC8 decode to 3,0,3 / 3,0,2
     assert unpack(b'\xCC\xC8', 3, 2, 2) == [3, 0, 3, 3, 0, 2]
+    # sharpening: a faint 1 pixel line becomes solid, a line split over two pixels is merged into the brighter one
+    assert sharpen_strokes([[0, 0, 0], [2, 2, 2], [0, 0, 0]], 2) == [[0, 0, 0], [3, 3, 3], [0, 0, 0]]
+    assert sharpen_strokes([[0, 0, 0], [8, 8, 8], [8, 8, 8], [0, 0, 0]], 4) == [[0, 0, 0], [15, 15, 15], [1, 1, 1], [0, 0, 0]]
+    assert sharpen_strokes([[1, 3, 3, 1]], 2) == [[1, 3, 3, 1]]
+    # straight stem edges: the gray columns beside a stem are rounded to whole pixels, a lone gray pixel stays
+    assert snap_edges([[4, 15, 9, 0]] * 3, 4) == [[0, 15, 15, 0]] * 3
+    assert snap_edges([[4, 15, 1]], 4) == [[4, 15, 1]]
+    assert snap_edges([[0, 15, 14, 2, 0]] * 2, 4) == [[0, 15, 15, 0, 0]] * 2
+    curve = [[15, v, 0] for v in (9, 9, 6, 6, 6, 9, 9)]     # the inner side of a round '0'
+    assert snap_edges(curve, 4) == curve
+    assert snap_edges([[15, 15, 15], [15, 7, 0], [15, 0, 0]], 4) == [[15, 15, 15], [15, 0, 0], [15, 0, 0]]
+    assert snap_edges([[15, 15, 0, 0], [7, 15, 15, 0], [0, 0, 15, 15]], 4) == [[15, 15, 0, 0], [7, 15, 15, 0], [0, 0, 15, 15]]
     print('selftest ok')
 
 
@@ -432,6 +590,7 @@ def main():
     ap.add_argument('--out', help='output header, default src/font/<name>.h')
     ap.add_argument('--darken', default='auto', help='stem darkening factor: auto (default, stems become solid pixels), 1 = off, or a factor like 1.5')
     ap.add_argument('--fixed', nargs='?', const='auto', help='monospaced: every glyph gets the same advance, the cell width in pixel, default the advance of \'0\'')
+    ap.add_argument('--no-sharpen', dest='sharpen', action='store_false', help='keep the plain anti aliased glyphs: no solid thin strokes and umlaut dots')
     ap.add_argument('--preview', help='write a PNG preview sheet of the generated glyphs')
     ap.add_argument('--selftest', action='store_true', help='run the pack/unpack self test')
     args = ap.parse_args()
@@ -442,7 +601,7 @@ def main():
     if not args.ttf or not args.size:
         ap.error('ttf and --size are required')
 
-    glyphs, baseline, clipped, missing, face, factor = rasterize(args.ttf, args.size, args.bpp, parse_ranges(args.ranges), args.darken, args.fixed)
+    glyphs, baseline, clipped, missing, face, factor = rasterize(args.ttf, args.size, args.bpp, parse_ranges(args.ranges), args.darken, args.fixed, args.sharpen)
     cell = fixed_cell(face, args.fixed)
     name = args.name or '%s_%s%d_aa%d' % (face.family, 'fixed_' if cell else '', args.size, args.bpp)
     out = args.out or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'font', name + '.h')
