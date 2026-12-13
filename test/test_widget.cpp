@@ -29,6 +29,7 @@
 #include "widget/editor.h"
 #include "widget/list.h"
 #include "widget/menu.h"
+#include "widget/roller.h"
 #include "widget/qrcode.h"
 #include "font/LCD_6x8.h"
 #include "font/Montserrat_12_aa2.h"
@@ -3671,4 +3672,288 @@ TEST_CASE(widget_menu_label_value)
   next_enter(0);
   CHECK_EQ(mn_lang, 0);
   CHECK_EQ(count_in(a, { 30, 11, 60, 21 }, color::yellow), english);
+}
+
+
+namespace {
+
+typedef widget::roller roller_type;
+
+// 40 x 62, no border: slots area { 1, 1, 39, 61 }, 5 slots of 12 pixel (LCD_6x8 + 4), the center slot y 25 .. 37
+roller_type::config_type roller_config(bool wrap = false, bool fade = false, color::value_type border = color::none, rect_type rect = { 0, 0, 40, 62 })
+{
+  const roller_type::config_type cfg = { rect, &test_font, 0U, 0U, wrap, fade, color::white, color::black, color::yellow, color::blue, border };
+  return cfg;
+}
+
+const char* const roller_options[] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun" };
+
+// rect of the slot k (-2 .. 2) of the roller_config() roller
+rect_type roller_slot(std::int16_t k)
+{
+  return { 1, static_cast<std::int16_t>(25 + k * 12), 39, static_cast<std::int16_t>(37 + k * 12) };
+}
+
+// y in the middle of the slot k
+std::int16_t roller_y(std::int16_t k)
+{
+  return static_cast<std::int16_t>(31 + k * 12);
+}
+
+struct roller_events_type {
+  int down, tap;
+};
+
+void count_roller_event(widget::base& w, vertex_type v, widget::event_type ev, void* arg)
+{
+  (void)w; (void)v;
+  roller_events_type* c = static_cast<roller_events_type*>(arg);
+  c->down += ev == widget::event_down ? 1 : 0;
+  c->tap  += ev == widget::event_tap ? 1 : 0;
+}
+
+} // namespace
+
+
+TEST_CASE(widget_roller_select_and_wrap)
+{
+  head::memory<40, 62> h;
+  {
+    roller_type rol(h, roller_config());
+    rol.init();
+    rol.set_options(roller_options, 6U);
+    CHECK_EQ(rol.get_count(), 6U);
+    CHECK_EQ(rol.get_selected(), 0U);
+    CHECK(count_in(h, roller_slot(0), color::blue) > 300U);       // center slot
+    CHECK(count_in(h, roller_slot(0), color::yellow) > 0U);       // its text
+    CHECK_EQ(count_in(h, roller_slot(-1), color::white), 0U);     // nothing before the first option
+    CHECK_EQ(count_in(h, roller_slot(-2), color::white), 0U);
+    CHECK(count_in(h, roller_slot(1), color::white) > 0U);
+    CHECK(count_in(h, roller_slot(2), color::white) > 0U);
+    CHECK_EQ(count_in(h, roller_slot(1), color::blue), 0U);
+
+    // a new selection draws only the slots whose text changes
+    rol.set_selected(1U);
+    CHECK(count_in(h, roller_slot(-1), color::white) > 0U);
+    CHECK_EQ(count_in(h, roller_slot(-2), color::white), 0U);
+    h.reset_counters();
+    rol.refresh();                                                // nothing changed
+    CHECK_EQ(h.pixel_set_count(), 0U);
+    rol.set_selected(99U);                                        // clamped
+    CHECK_EQ(rol.get_selected(), 5U);
+    CHECK_EQ(count_in(h, roller_slot(1), color::white), 0U);      // nothing after the last option
+    CHECK_EQ(rol.get_value(), 5);                                 // the index without a range
+  }
+  {
+    // wrap: the last option before the first, fade: the outer slots are not in the text color
+    roller_type rol(h, roller_config(true, true));
+    rol.init();
+    rol.set_options(roller_options, 6U);
+    CHECK(count_in(h, roller_slot(0), color::yellow) > 0U);
+    for (std::int16_t k = -2; k <= 2; ++k) {
+      if (k != 0) {
+        const rect_type r = roller_slot(k);
+        CHECK_EQ(count_in(h, r, color::white), 0U);
+        CHECK(count_in(h, r, color::black) < static_cast<std::size_t>(r.width() * r.height()));
+      }
+    }
+  }
+}
+
+
+TEST_CASE(widget_roller_delta_equals_redraw)
+{
+  // selection changes, also wrapped, with fade and border, equal a full redraw
+  for (int mode = 0; mode < 2; ++mode) {
+    head::memory<40, 64> a, b;
+    roller_type ra(a, roller_config(mode == 1, mode == 1, mode == 1 ? color::gray : color::none, { 0, 0, 40, 64 }));
+    roller_type rb(b, roller_config(mode == 1, mode == 1, mode == 1 ? color::gray : color::none, { 0, 0, 40, 64 }));
+    ra.init(); rb.init();
+    ra.set_options(roller_options, 6U);
+    rb.set_options(roller_options, 6U);
+    CHECK_SAME_BUFFER(a, b);
+    const std::uint16_t walk[] = { 1U, 2U, 5U, 4U, 0U, 3U, 5U, 0U };
+    for (std::size_t i = 0U; i < sizeof(walk) / sizeof(walk[0]); ++i) {
+      ra.set_selected(walk[i]);
+      rb.set_selected(walk[i]);
+      rb.redraw();
+      CHECK_SAME_BUFFER(a, b);
+    }
+  }
+}
+
+
+TEST_CASE(widget_roller_range_format)
+{
+  // a range draws the same as the options with the expected texts
+  static const char* const minutes[] = { "00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10" };
+  static const char* const temps[]   = { "-01.5", "-01.0", "-00.5", "00.0", "00.5", "01.0", "01.5" };
+  head::memory<40, 62> a, b;
+  roller_type ra(a, roller_config());
+  roller_type rb(b, roller_config());
+  ra.init(); rb.init();
+  ra.set_range(0, 10, 1, 0U, 2U);
+  rb.set_options(minutes, 11U);
+  CHECK_EQ(ra.get_count(), 11U);
+  for (std::uint16_t i = 0U; i < 11U; ++i) {
+    ra.set_selected(i);
+    rb.set_selected(i);
+    CHECK_SAME_BUFFER(a, b);
+  }
+  ra.set_range(-15, 15, 5, 1U, 2U);
+  rb.set_options(temps, 7U);
+  CHECK_EQ(ra.get_count(), 7U);
+  for (std::uint16_t i = 0U; i < 7U; ++i) {
+    ra.set_selected(i);
+    rb.set_selected(i);
+    CHECK_SAME_BUFFER(a, b);
+  }
+
+  // values: rounded to the nearest step and clamped
+  ra.set_value(7);
+  CHECK_EQ(ra.get_selected(), 4U);
+  CHECK_EQ(ra.get_value(), 5);
+  ra.set_value(-100);
+  CHECK_EQ(ra.get_value(), -15);
+  ra.set_value(100);
+  CHECK_EQ(ra.get_value(), 15);
+  ra.set_range(0, 10, 3);                                         // 0, 3, 6, 9
+  CHECK_EQ(ra.get_count(), 4U);
+  ra.set_value(10);
+  CHECK_EQ(ra.get_value(), 9);
+  ra.set_range(5, 4, 1);                                          // empty
+  CHECK_EQ(ra.get_count(), 0U);
+}
+
+
+TEST_CASE(widget_roller_touch)
+{
+  head::memory<40, 62> h;
+  roller_type rol(h, roller_config());
+  rol.init();
+  rol.set_options(roller_options, 6U);
+  roller_events_type cnt = { 0, 0 };
+  rol.set_event_handler(count_roller_event, &cnt);
+
+  // dragging up selects the next options, one per line height, clamped at the ends
+  widget::base::event({ 20, 30 }, widget::event_down);
+  CHECK_EQ(rol.get_selected(), 0U);                               // the touch down selects nothing
+  widget::base::event({ 20, 25 }, widget::event_down);
+  CHECK_EQ(rol.get_selected(), 0U);
+  widget::base::event({ 20, 18 }, widget::event_down);
+  CHECK_EQ(rol.get_selected(), 1U);
+  widget::base::event({ 20, 6 }, widget::event_down);
+  CHECK_EQ(rol.get_selected(), 2U);
+  widget::base::event({ 20, 55 }, widget::event_down);
+  CHECK_EQ(rol.get_selected(), 0U);
+  widget::base::event({ 20, 55 }, widget::event_up);
+  CHECK_EQ(cnt.down, 5);
+
+  // a tap on an outer slot selects its option, on the center or an empty slot nothing changes
+  widget::base::event({ 20, roller_y(2) }, widget::event_tap);
+  CHECK_EQ(rol.get_selected(), 2U);
+  widget::base::event({ 20, roller_y(0) }, widget::event_tap);
+  CHECK_EQ(rol.get_selected(), 2U);
+  widget::base::event({ 20, roller_y(-1) }, widget::event_tap);
+  CHECK_EQ(rol.get_selected(), 1U);
+  widget::base::event({ 20, roller_y(-2) }, widget::event_tap);   // empty slot
+  CHECK_EQ(rol.get_selected(), 1U);
+  CHECK_EQ(cnt.tap, 4);
+  CHECK(count_in(h, roller_slot(0), color::blue) > 300U);
+
+  // a new drag starts at the actual selection
+  widget::base::event({ 20, 30 }, widget::event_down);
+  widget::base::event({ 20, 40 }, widget::event_down);
+  CHECK_EQ(rol.get_selected(), 1U);
+  widget::base::event({ 20, 50 }, widget::event_down);
+  CHECK_EQ(rol.get_selected(), 0U);
+  widget::base::event({ 20, 50 }, widget::event_up);
+}
+
+
+TEST_CASE(widget_roller_touch_wrap)
+{
+  head::memory<40, 62> h;
+  roller_type rol(h, roller_config(true));
+  rol.init();
+  rol.set_options(roller_options, 6U);
+  widget::base::event({ 20, 30 }, widget::event_down);
+  widget::base::event({ 20, 42 }, widget::event_down);            // down: the previous option, wrapped
+  CHECK_EQ(rol.get_selected(), 5U);
+  widget::base::event({ 20, 58 }, widget::event_down);
+  CHECK_EQ(rol.get_selected(), 4U);
+  widget::base::event({ 20, 2 }, widget::event_down);             // up over the end
+  CHECK_EQ(rol.get_selected(), 2U);
+  widget::base::event({ 20, 2 }, widget::event_up);
+  rol.set_selected(0U);
+  widget::base::event({ 20, roller_y(-2) }, widget::event_tap);   // the slot shows the option 4
+  CHECK_EQ(rol.get_selected(), 4U);
+}
+
+
+TEST_CASE(widget_roller_focus)
+{
+  head::memory<40, 62> h;
+  roller_type rol(h, roller_config());
+  rol.init();
+  rol.set_options(roller_options, 6U);
+  roller_events_type cnt = { 0, 0 };
+  rol.set_event_handler(count_roller_event, &cnt);
+
+  // focus: frame in the text color, NEXT walks the options and wraps, PREV stops at the first
+  CHECK(widget::base::focus(widget::event_next) == &rol);
+  CHECK_EQ(rol.get_selected(), 0U);
+  CHECK_EQ(h.pixel({ 0, 10 }), color::white);                     // frame
+  widget::base::focus(widget::event_next);
+  CHECK_EQ(rol.get_selected(), 1U);
+  for (int i = 0; i < 4; ++i) {
+    widget::base::focus(widget::event_next);
+  }
+  CHECK_EQ(rol.get_selected(), 5U);
+  CHECK(widget::base::focus(widget::event_next) == &rol);
+  CHECK_EQ(rol.get_selected(), 0U);
+  CHECK(widget::base::focus(widget::event_prev) == &rol);
+  CHECK_EQ(rol.get_selected(), 0U);
+
+  // ENTER accepts: reported, the focus moves on (alone: back to the roller)
+  widget::base::focus(widget::event_next);
+  CHECK(widget::base::focus(widget::event_tap) == &rol);
+  CHECK_EQ(cnt.tap, 1);
+  CHECK_EQ(rol.get_selected(), 1U);
+
+  // with a second widget the focus moves on
+  const widget::button::config_type bt_cfg = { { 0, 0, 20, 10 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none };
+  head::memory<20, 10> hb;
+  widget::button bt(hb, bt_cfg);
+  bt.init();
+  CHECK(widget::base::focus(widget::event_tap) == &bt);
+  CHECK_EQ(cnt.tap, 2);
+  CHECK_EQ(h.pixel({ 0, 10 }), color::black);                     // frame removed
+  CHECK_EQ(rol.get_selected(), 1U);
+}
+
+
+TEST_CASE(widget_roller_mono)
+{
+  // 1 bit display: the center slot is inverted, the texts show in both states
+  head::memory<40, 62> m;
+  head::framebuffer<40, 62, 1, color::format_L1> fb(m);
+  fb.init();
+  const roller_type::config_type cfg = { { 0, 0, 40, 62 }, &test_font, 0U, 3U, true, false, color::white, color::black, color::black, color::white, color::none };
+  roller_type rol(fb, cfg);
+  rol.init();
+  rol.set_options(roller_options, 6U);
+  // 3 slots, vertically centered: same rects as the slots -1 .. 1 of 5
+  for (std::int16_t k = -1; k <= 1; ++k) {
+    const rect_type r = roller_slot(k);
+    CHECK(count_in(m, r, color::white) > 0U);
+    CHECK(count_in(m, r, color::black) > 0U);
+    if (k == 0) {
+      CHECK(count_in(m, r, color::white) > count_in(m, r, color::black));   // inverted
+    }
+    else {
+      CHECK(count_in(m, r, color::white) < count_in(m, r, color::black));
+    }
+  }
+  CHECK_EQ(count_in(m, { 1, 1, 39, 13 }, color::white), 0U);     // empty space above the slots
 }
