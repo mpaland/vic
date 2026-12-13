@@ -78,6 +78,12 @@
 //             on an outer slot selects its option, the year stops at its ends, the others wrap around
 // - time:     hour and minute with leading zeros operated by a knob: NEXT / PREV step, ENTER passes the
 //             focus to the next roller
+// The eleventh page shows the chart:
+// - sweep:    two sensors, a line with area and a wide line, value labels, grid and an alarm threshold, the
+//             write position wraps and every sample draws only the changed points
+// - xy:       a Lissajous figure, series 0 holds the x values, the oldest point drops
+// - stacked:  three bar series stacked per day with day labels and a limit, a changed value draws only its bar part
+// - shift:    a line with points which scrolls left with every new value
 //
 // Link this file together with windows/main.cpp (see demo/CMakeLists.txt)
 //
@@ -113,6 +119,7 @@
 #include "widget/list.h"
 #include "widget/menu.h"
 #include "widget/roller.h"
+#include "widget/chart.h"
 #include "sprite.h"
 
 // fonts
@@ -1765,6 +1772,109 @@ void page10(std::uint32_t frames)
 
 
 
+// P A G E   1 1  -  charts
+namespace {
+
+typedef vic::widget::chart<> chart_type;    // the series and config types of all charts
+
+const chart_type::series_type p11_sweep[] = {
+  { chart_type::LINE | chart_type::AREA,  COL_CYAN,   1U },    // temperature
+  { chart_type::LINE,                     COL_YELLOW, 2U }     // humidity
+};
+const chart_type::series_type p11_xy[] = {
+  { 0U,                                   COL_BG,     0U },    // x values
+  { chart_type::LINE,                     COL_GREEN,  1U }
+};
+const chart_type::series_type p11_week[] = {
+  { chart_type::BAR,                      COL_BLUE,   0U },    // night
+  { chart_type::BAR,                      COL_GREEN,  0U },    // day
+  { chart_type::BAR,                      COL_ORANGE, 0U }     // peak
+};
+const chart_type::series_type p11_shift[] = {
+  { chart_type::LINE | chart_type::POINT, COL_ORANGE, 2U }
+};
+
+const chart_type::threshold_type p11_alarm[] = { { 80, COL_RED } };
+const chart_type::threshold_type p11_limit[] = { { 24, COL_RED } };
+const char* const p11_days[] = { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" };
+
+// small pseudo random numbers 0 .. range-1
+std::int16_t p11_rand(std::uint32_t& seed, std::uint32_t range)
+{
+  seed = seed * 1103515245U + 12345U;
+  return static_cast<std::int16_t>(((seed >> 16) & 0x7FFFU) % range);
+}
+
+} // namespace
+
+
+/**
+ * Page 11: charts
+ * \param frames Frames to show the page
+ */
+void page11(std::uint32_t frames)
+{
+  // G R O U P   B O X E S
+  group_type grp_sweep(head(), group_cfg(  2,   6, 208, 112, "chart - sweep, area"));
+  group_type grp_xy(head(),    group_cfg(212,   6, 318, 112, "xy plot"));
+  group_type grp_week(head(),  group_cfg(  2, 116, 208, 198, "stacked bars"));
+  group_type grp_shift(head(), group_cfg(212, 116, 318, 198, "shift"));
+
+  // C H A R T S
+  const chart_type::config_type cfg_sweep = { { 8, 20, 202, 106 }, chart_type::sweep, 0, 100, 0, 0, p11_sweep, 2U, false, 5U, 3U,
+                                              p11_alarm, 1U, &font_lcd, 0U, nullptr, 0U, COL_RING, COL_TEXT, COL_BG, COL_FRAME };
+  const chart_type::config_type cfg_xy    = { { 218, 20, 312, 106 }, chart_type::xy, -100, 100, -100, 100, p11_xy, 2U, false, 3U, 3U,
+                                              nullptr, 0U, nullptr, 0U, nullptr, 0U, COL_RING, COL_TEXT, COL_BG, COL_FRAME };
+  const chart_type::config_type cfg_week  = { { 8, 130, 202, 194 }, chart_type::sweep, 0, 30, 0, 0, p11_week, 3U, true, 0U, 1U,
+                                              p11_limit, 1U, &font_lcd, 0U, p11_days, 7U, COL_RING, COL_TEXT, COL_BG, COL_FRAME };
+  const chart_type::config_type cfg_shift = { { 218, 130, 312, 194 }, chart_type::shift, 0, 100, 0, 0, p11_shift, 1U, false, 3U, 3U,
+                                              nullptr, 0U, nullptr, 0U, nullptr, 0U, COL_RING, COL_TEXT, COL_BG, COL_FRAME };
+  vic::widget::chart<120U, 2U> sweep(head(), cfg_sweep);     // 480 byte values
+  vic::widget::chart<64U, 2U>  xy(head(), cfg_xy);
+  vic::widget::chart<7U, 3U>   week(head(), cfg_week);
+  vic::widget::chart<16U, 1U>  shift(head(), cfg_shift);
+  sweep.anti_aliasing_enable();
+  xy.anti_aliasing_enable();
+  shift.anti_aliasing_enable();
+
+  // I N I T
+  grp_sweep.init(); grp_xy.init(); grp_week.init(); grp_shift.init();
+  sweep.init(); xy.init(); week.init(); shift.init();
+  static const std::int16_t night[7] = { 6, 7, 5, 8, 6, 4, 5 };
+  static const std::int16_t day[7]   = { 9, 11, 10, 12, 8, 6, 7 };
+  static const std::int16_t peak[7]  = { 4, 6, 3, 7, 5, 2, 3 };
+  week.set_values(0U, night, 7U);
+  week.set_values(1U, day, 7U);
+  week.set_values(2U, peak, 7U);
+
+  std::uint32_t seed = 7U;
+  for (std::uint32_t t = 0U; t < frames; ++t) {
+    // sweep: two sensors, one sample per frame
+    const std::int16_t sample[2] = { static_cast<std::int16_t>(wave(t, 160U, 0, 25, 75) + p11_rand(seed, 7U) - 3),
+                                     wave(t, 70U, 90, 55, 92) };
+    sweep.push(sample, 2U);
+
+    // xy: a Lissajous figure, the oldest points drop
+    const std::int16_t a = static_cast<std::int16_t>((t * 4U) % 360U);
+    const std::int16_t point[2] = { static_cast<std::int16_t>(vic::util::sin(static_cast<std::int16_t>((3 * a) % 360)) * 90 / 16384),
+                                    static_cast<std::int16_t>(vic::util::sin(static_cast<std::int16_t>((2 * a + 30) % 360)) * 90 / 16384) };
+    xy.push(point, 2U);
+
+    // stacked bars: one value of one day changes every 10 frames, only its bar part is drawn
+    if (t % 10U == 0U) {
+      const std::uint8_t series = static_cast<std::uint8_t>(p11_rand(seed, 3U));
+      week.set_value(series, static_cast<std::uint16_t>(p11_rand(seed, 7U)), static_cast<std::int16_t>(2 + p11_rand(seed, 10U)));
+    }
+
+    // shift: a new value every 6 frames, the line scrolls left
+    if (t % 6U == 0U) {
+      shift.push(static_cast<std::int16_t>(wave(t, 300U, 0, 20, 80) + p11_rand(seed, 21U) - 10));
+    }
+    vic::io::delay(FRAME_MS);
+  }
+}
+
+
 void demo()
 {
   head().init();
@@ -1792,5 +1902,7 @@ void demo()
     page9(250U);
     _dc.cls(COL_BG);
     page10(250U);
+    _dc.cls(COL_BG);
+    page11(250U);
   }
 }
