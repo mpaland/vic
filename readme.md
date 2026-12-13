@@ -367,6 +367,11 @@ a simulated touch, the level meters and the batteries, SVG icons, a weather stat
 
 ![](doc/demo_widget.gif)
 
+The eleventh page shows the chart widget: a sweep with area and alarm threshold, an xy plot, stacked bars with
+day labels and a scrolling line:
+
+![](doc/demo_widget_page11.png)
+
 `demo/demo_gauges.cpp` shows the gauge widgets on an aircraft engine page:
 
 ![](doc/demo_gauges.gif)
