@@ -4467,6 +4467,8 @@ TEST_CASE(widget_msgbox_touch)
   mb.show(nullptr, "Hi", widget::msgbox::ICON_NONE, "Yes\nNo", 1U);
   const rect_type b0 = { 29, 32, 63, 42 };
   const rect_type b1 = { 65, 32, 99, 42 };
+  CHECK((mb.get_button_rect(0U) == b0));
+  CHECK((mb.get_button_rect(1U) == b1));
   CHECK_EQ(mb.get_selected(), 1U);
   CHECK(count_in(h, b0, color::green) > 250U);                              // normal
   CHECK(count_in(h, b1, color::white) > 250U);                              // selected: inverted

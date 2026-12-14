@@ -314,6 +314,18 @@ public:
 
 
   /**
+   * Returns the rect of a button, e.g. for the cursor of a touch demo
+   * \param i Index of the button
+   * \return The rect of the button of the box shown last
+   */
+  inline rect_type get_button_rect(std::uint8_t i) const
+  {
+    const std::int16_t x = static_cast<std::int16_t>(button_x_ + i * (button_w_ + config_.padding));
+    return { x, button_y_, static_cast<std::int16_t>(x + button_w_), static_cast<std::int16_t>(button_y_ + button_h_) };
+  }
+
+
+  /**
    * Set the close callback, called after the box is closed
    * \param handler Callback, nullptr for none
    * \param arg Argument passed to the callback
@@ -714,19 +726,11 @@ private:
   }
 
 
-  // the rect of a button
-  inline rect_type button_rect(std::uint8_t i) const
-  {
-    const std::int16_t x = static_cast<std::int16_t>(button_x_ + i * (button_w_ + config_.padding));
-    return { x, button_y_, static_cast<std::int16_t>(x + button_w_), static_cast<std::int16_t>(button_y_ + button_h_) };
-  }
-
-
   // the button at the vertex, NONE for none
   std::uint8_t button_at(vertex_type vertex) const
   {
     for (std::uint8_t i = 0U; i < button_count_; ++i) {
-      if (button_rect(i).contain(vertex)) {
+      if (get_button_rect(i).contain(vertex)) {
         return i;
       }
     }
@@ -755,7 +759,7 @@ private:
     if (i >= button_count_) {
       return;
     }
-    const rect_type r = button_rect(i);
+    const rect_type r = get_button_rect(i);
     const bool      sel = (i == selected_) && (i != pressed_);
     dc_.present_lock();
     dc_.set_color((i == pressed_) ? config_.color_button_pressed : (sel ? config_.color_text : config_.color_button));
