@@ -3,6 +3,7 @@ title: Comparison
 description: vic compared to LVGL, emWin, LovyanGFX, TFT_eSPI, Adafruit GFX and U8g2.
 sidebar:
   order: 4
+tableOfContents: false
 ---
 
 How vic compares to other popular embedded display libraries:

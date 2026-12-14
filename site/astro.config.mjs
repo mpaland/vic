@@ -11,6 +11,22 @@ const page = (slug) => {
 	return [];
 };
 
+// every markdown table gets its own scroll box (div.table-scroll), a table wider than the column scrolls in it
+const tableScroll = {
+	name: 'vic-table-scroll',
+	hooks: {
+		'astro:config:setup': ({ config }) => {
+			config.markdown.processor.options.hastPlugins.push({
+				name: 'vic-table-scroll',
+				element: {
+					filter: ['table'],
+					visit: (node) => ({ type: 'element', tagName: 'div', properties: { class: 'table-scroll' }, children: [node] }),
+				},
+			});
+		},
+	},
+};
+
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://mpaland.github.io',
@@ -54,5 +70,6 @@ export default defineConfig({
 				...page('changelog'),
 			],
 		}),
+		tableScroll,
 	],
 });

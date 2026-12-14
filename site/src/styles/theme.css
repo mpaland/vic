@@ -42,17 +42,19 @@ h1#_top {
 	letter-spacing: -0.02em;
 }
 
+/* pages without a table of contents (the comparison) use its space for a wider column */
+html:not([data-has-toc]) {
+	--sl-content-width: 60rem;
+}
+
+/* tables fill the column, a wider table scrolls in its own box (div.table-scroll, see astro.config.mjs) */
+.sl-markdown-content .table-scroll {
+	overflow-x: auto;
+}
 .sl-markdown-content table {
 	display: table;
 	width: 100%;
 	font-size: var(--sl-text-sm);
-}
-/* wide tables scroll in their own box on narrow screens */
-@media (max-width: 72rem) {
-	.sl-markdown-content table {
-		display: block;
-		overflow-x: auto;
-	}
 }
 .sl-markdown-content th {
 	background: #0b0c0f;
