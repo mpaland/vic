@@ -369,7 +369,7 @@ There are no styles and no theme engine, full featured GUIs belong to a library 
 
 `demo/demo_widget.cpp` shows every widget with its specific features (orientations, border, bitmap formats,
 alignment, color escapes, bands, ticks, fill mode, dual markers, anti aliasing, the input widgets operated by
-a simulated touch, the level meters and the batteries, SVG icons, a weather station with multicolor icons, QR codes, the on-screen keyboard, a menu, a list, a date / time picker out of rollers and charts) on eleven pages (110 s recording):
+a simulated touch, the level meters and the batteries, SVG icons, a weather station with multicolor icons, QR codes, the on-screen keyboard, a menu, a list, a date / time picker out of rollers, charts and message boxes) on twelve pages (120 s recording):
 
 ![](doc/demo_widget.gif)
 
