@@ -32,7 +32,7 @@
 - Platform and CPU independent code, NO dependencies, NO STL, NO new/delete, NO `float` - just clean and pure C++(11)
 - Platform independent low level driver design with I/O abstraction, **the very same low level display driver runs everywhere**
 - Simple widgets like bitmaps (raw and XPM), SVG icons, QR codes, charts, gauges, checkboxes, progress bars, etc.
-- Text entry and menus: edit field, on-screen keyboard, list, roller and a `static const` menu tree, by touch or with NEXT / ENTER
+- Text entry, menus and message boxes: edit field, on-screen keyboard, list, roller, a `static const` menu tree and a modal message box, by touch or with NEXT / ENTER
 - Support of scaling vector fonts
 - Support of different font formats (proportional, monospace), ASCII/UTF-8 support and text/font rendering
 - Framebuffer, viewport and blitter support
@@ -84,7 +84,7 @@ How VIC compares to other popular embedded display libraries:
 | Scalable vector fonts | ✅ | optional (Tiny TTF, FreeType) | ✅ (own vector format, TTF via FreeType) | ❌ | ❌ | ❌ | ❌ |
 | SVG rendering | ✅ (SVG Tiny subset, no heap, no float) | optional (ThorVG) | optional (ThorVG, NanoVG, OpenVG, VGLite or NemaVG) | ❌ | ❌ | ❌ | ❌ |
 | UTF-8 | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
-| Widgets | 28 (charts, gauges, sliders, buttons, keyboard, menu ...) | 30+ with layouts, styles, themes | 31 with dialogs and skinning | one button | one button | one button | menus and dialogs |
+| Widgets | 29 (charts, gauges, sliders, buttons, keyboard, menu, message box ...) | 30+ with layouts, styles, themes | 31 with dialogs and skinning | one button | one button | one button | menus and dialogs |
 | Input | touch event routing, focus with NEXT / ENTER or a rotary knob | touch, keypad, encoder | touch, multi-touch, mouse, joystick, keyboard focus | touch drivers | touch driver (XPT2046) | ❌ | buttons, encoder |
 | PC simulator | Windows, X11, SDL | SDL, X11, Wayland, Windows | Windows, web browser (emWin4Web) | SDL, OpenCV, Linux framebuffer | ❌ | ❌ | SDL |
 | Unit tests on every commit | ✅ | ✅ | not public | build checks | ❌ | one host test | build tests |
@@ -355,6 +355,10 @@ a selection, check / radio marks, values and a scrollbar, `widget::menu` puts a 
 `static const` (submenus, check, radio and value items, OK / Cancel pages which restore their values on cancel).
 `widget::roller` is a vertical value wheel with the selection in the center slot (texts, a numeric range with leading
 zeros or a source callback, an infinite wheel, faded outer slots), a few of them make a date or time picker.
+`widget::msgbox` is a modal message box centered on the screen and sized by its content: an icon (info, warning,
+error, question drawn with primitives, or an XPM), a caption, a wrapped text and up to four buttons given as one
+string (`"Yes\nNo"`). It keeps no background: its `on_close` callback gets the index of the button and redraws the
+screen.
 `demo/demo_input.cpp` is a settings page operated by a simulated touch.
 Displays without a touch are operated by buttons: `widget::base::focus(widget::event_next)` moves the focus from
 widget to widget and inside a widget (the keys of the keyboard, the value of a slider or spinbox), ENTER events go to
@@ -698,6 +702,7 @@ Every widget takes the head and a `config_type` struct, `init()` draws it.
 | `list` | `set_source()`, `set_rows()`, `set_selected()`, `refresh()`, `set_edit()`, `row_at()` |
 | `menu` | `set_root()`, `get_node()`, `get_item()`, `back()`, `refresh()`, `event_enable()` |
 | `roller` | `set_options()`, `set_range()`, `set_source()`, `set_selected()`, `set_value()`, `refresh()` |
+| `msgbox` | `show(caption, text, icon, buttons, default_button)`, `close()`, `set_on_close()`, `get_result()`, `get_button_rect()` |
 
 Input routing:
 ```cpp
