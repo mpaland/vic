@@ -1,8 +1,9 @@
 # vic demos
 # The graphic demos use the Windows head (head/Windows.h) on Windows and the X11 head
-# (head/X11.h, needs libx11-dev) on Linux. Every demo is one .cpp file in this folder
-# which implements demo(), the head and main() are provided by windows/main.cpp resp.
-# linux/main.cpp
+# (head/X11.h, needs libx11-dev) on Linux, with -DVIC_DEMO_SDL=ON the SDL head (head/SDL.h,
+# needs SDL3, e.g. libsdl3-dev) on any platform. Every demo is one .cpp file in this folder
+# which implements demo(), the head and main() are provided by windows/main.cpp,
+# linux/main.cpp resp. sdl/main.cpp
 
 # head demos: one small portable program per head (heads/<head>.cpp with its own main()),
 # the io layer heads/io_trace.cpp has no hardware behind it and dumps the command / data
@@ -25,13 +26,17 @@ foreach(demo ${VIC_HEAD_DEMOS})
   endif()
 endforeach()
 
-if(WIN32)
+if(VIC_DEMO_SDL)
+  find_package(SDL3 REQUIRED CONFIG)
+  set(VIC_DEMO_MAIN sdl/main.cpp)
+  set(VIC_DEMO_LIBS SDL3::SDL3)
+elseif(WIN32)
   set(VIC_DEMO_MAIN windows/main.cpp)
   set(VIC_DEMO_LIBS user32 gdi32)
 else()
   find_package(X11)
   if(NOT X11_FOUND)
-    message(STATUS "vic demos need Windows or X11 (libx11-dev), skipped")
+    message(STATUS "vic demos need Windows, X11 (libx11-dev) or -DVIC_DEMO_SDL=ON, skipped")
     return()
   endif()
   set(VIC_DEMO_MAIN linux/main.cpp)
@@ -46,6 +51,11 @@ foreach(demo ${VIC_DEMOS})
   target_include_directories(vic_${demo} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
   if(WIN32)
     target_compile_definitions(vic_${demo} PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+  endif()
+  if(VIC_DEMO_SDL AND WIN32 AND TARGET SDL3::SDL3-shared)
+    # the demo runs from the build folder: copy SDL3.dll next to it
+    add_custom_command(TARGET vic_${demo} POST_BUILD
+                       COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:SDL3::SDL3-shared> $<TARGET_FILE_DIR:vic_${demo}>)
   endif()
   set_target_properties(vic_${demo} PROPERTIES
     CXX_STANDARD          14
