@@ -1,5 +1,76 @@
 # Changelog
 
+## [2.6.0](https://github.com/mpaland/vic/compare/v2.5.0...v2.6.0) (2026-12-14)
+
+
+### Features
+
+* **demo:** Added a chart page to the widget demo ([2196420](https://github.com/mpaland/vic/commit/2196420bf1975cf86184a9080c0f146ff712459f))
+* **demo:** Added a date and time picker out of rollers as tenth page of the widget demo ([e3a30c3](https://github.com/mpaland/vic/commit/e3a30c3fdc5a36ef5ecd4c80c8cc5c81802f1131))
+* **demo:** Added a focus demo, a 128 x 64 monochrome display operated by two buttons ([b5c8e9f](https://github.com/mpaland/vic/commit/b5c8e9fcaa531520bf2fb6a5f81043b2cab8fede))
+* **demo:** Added a keyboard page with a text field and a QR code to the widget demo ([a04aed3](https://github.com/mpaland/vic/commit/a04aed389fa35af050d0ee86560243c24649b54e))
+* **demo:** Added a QR code page to the widget demo ([559d115](https://github.com/mpaland/vic/commit/559d1152d61d386484115c5966b9451198d6ba4b))
+* **demo:** Added knob input and menu demos ([f512559](https://github.com/mpaland/vic/commit/f512559b60ab05f6fdef3c73448712f16121cab1))
+* **demo:** Added message boxes to the focus demo and page 12 to the widget demo ([14f4653](https://github.com/mpaland/vic/commit/14f4653afbf7fb5dcc4e156cfc3498031d5f9529))
+* **demo:** Added the keyboard demo, PIN and name entry with on-screen keyboards ([01edc28](https://github.com/mpaland/vic/commit/01edc28a606c01331be2fa53108c3f22708b98f8))
+* **font:** Added the monospaced Montserrat_fixed_14_aa4 font, fontgen --fixed option, with test and docs ([2b7ee23](https://github.com/mpaland/vic/commit/2b7ee23ea4c0ce5726b36a4645edb62cfc42f504))
+* **font:** Sharpened the glyphs, solid umlaut dots and Latin-1 LCD fonts ([f3380f5](https://github.com/mpaland/vic/commit/f3380f526e4108ebb669713767f68a0b37f996cc))
+* **gui:** Added the LVGL adapter ([3cd90d5](https://github.com/mpaland/vic/commit/3cd90d5505c138a6cb85d73f28aa63686032a01c))
+* **head:** Added the SDL head ([e287428](https://github.com/mpaland/vic/commit/e287428eabacfc5fc2f10448c1d7373ae8b883d8))
+* **site:** The vic column of the comparison table on a dark green ([6dfd0cd](https://github.com/mpaland/vic/commit/6dfd0cd84f79cf19e940b58aa84788d7915c5896))
+* **util:** Added utf8_encode, the counterpart of utf8_decode, with test ([683f6f2](https://github.com/mpaland/vic/commit/683f6f2395d1fd2e8ba0ba8b8175103e52b865a9))
+* **widget:** Added a focus for displays operated by buttons, base::focus() with event_next and event_prev, focus support in button, imagebutton, checkbox, toggle, slider and spinbox, with test ([8bc9e6d](https://github.com/mpaland/vic/commit/8bc9e6d48ea1c873ecf6dd45963e243220f8d2f3))
+* **widget:** Added centered dots as edit field mask ([c6eae44](https://github.com/mpaland/vic/commit/c6eae440e150fe723beb59823b49ef908c829fde))
+* **widget:** Added color_text_pressed and the key focus to the keyboard, for monochrome displays and button operation, with test ([c3ca7d1](https://github.com/mpaland/vic/commit/c3ca7d195ed9bad54bf14e3bee4159aea412d004))
+* **widget:** Added half unit keys, shift of 1.5 units ([7868834](https://github.com/mpaland/vic/commit/7868834f2cb1b01dad013dd77970b483eed53609))
+* **widget:** Added the chart widget, line, area, bar, point and xy series, with test ([504cbc4](https://github.com/mpaland/vic/commit/504cbc445bc644839be11ae81b065aebfe27c6d0))
+* **widget:** Added the editor widget ([8e81cb2](https://github.com/mpaland/vic/commit/8e81cb2cbf3b707380dfd449ba34e7b322d937ee))
+* **widget:** Added the keyboard widget, an on-screen keyboard with numeric, decimal, hex, QWERTY, QWERTZ and symbol layouts, with test ([6b65bb7](https://github.com/mpaland/vic/commit/6b65bb7b62281d5d79c0878391da33b20aadc396))
+* **widget:** Added the list widget ([70f0987](https://github.com/mpaland/vic/commit/70f0987e58a602dc85a963baf40aa81abff072cb))
+* **widget:** Added the menu widget ([8042507](https://github.com/mpaland/vic/commit/804250798e25ec148d6b333ae64ce3d566cdeaa8))
+* **widget:** Added the message box widget ([a2453ed](https://github.com/mpaland/vic/commit/a2453ed06649df6f42d5c1101a82e9bf58618395))
+* **widget:** Added the qrcode widget, QR code model 2 encoder with versions 1 to 40, all ECC levels and numeric, alphanumeric and byte mode, with test ([b62ee4a](https://github.com/mpaland/vic/commit/b62ee4ade0de0a6379551b52cb8c72d6cf3bae49))
+* **widget:** Added the roller widget, a value wheel with options, numeric ranges and a source, wrap and fade, with test ([bbd9a9b](https://github.com/mpaland/vic/commit/bbd9a9b291c926c5aa5d9d50803f27e9756df76e))
+* **widget:** Added the textinput widget, a single line edit field with cursor and mask, with test ([ba373ec](https://github.com/mpaland/vic/commit/ba373ecc3a2758410c7dce5c75cd7aa31f225343))
+* **widget:** Moved the list marks to the right ([e86c8cc](https://github.com/mpaland/vic/commit/e86c8cc0451c6955b627b55e711bd097740e32d6))
+* **widget:** The chart series width is the point radius, a line with points shows dots ([1a75d99](https://github.com/mpaland/vic/commit/1a75d994a01fc491aacf117595b0723f5dd0dc3a))
+* **widget:** The message box returns its button rects ([9e37b55](https://github.com/mpaland/vic/commit/9e37b55008001aa84a9c52af6ad3843f6332e47a))
+
+
+### Bug Fixes
+
+* **demo:** The focus demo links on Linux, the X11 main has no knob ([a00a24d](https://github.com/mpaland/vic/commit/a00a24d35827223ceb1d23735f73d3fc44da4494))
+* **site:** Wide tables scroll in their own box ([791f103](https://github.com/mpaland/vic/commit/791f103c0e1341f6f5843d605d0a57c281a8279e))
+
+
+### Refactoring
+
+* **widget:** Renamed textinput to editfield ([4d68111](https://github.com/mpaland/vic/commit/4d68111b3b3d9219ca513a04392189258702201f))
+
+
+### Documentation
+
+* Added emWin to the comparison table ([042ce6c](https://github.com/mpaland/vic/commit/042ce6cf898650d573eb6b6774b798e2a0676eb4))
+* Added SVG rendering to the comparison table ([9f9ceea](https://github.com/mpaland/vic/commit/9f9ceeae20c890d6e5ac522f622f8e1311b8fb6d))
+* Added the message box to the readme and the site ([6118382](https://github.com/mpaland/vic/commit/6118382b80d6671758d3ef3eb86b40db2d02e605))
+* Added the SDL head to the readme and the site ([bd7e41a](https://github.com/mpaland/vic/commit/bd7e41abeb6ea199c77a57a323a9c9c20f95c7b4))
+* Re-recorded the widget demo with the message box page ([58f592d](https://github.com/mpaland/vic/commit/58f592d92d42fa823f86453f1c1c48ea14956bf6))
+* **site:** Linked the LVGL adapter page from the introduction ([698a88d](https://github.com/mpaland/vic/commit/698a88def5f1c553c640e3cd4704b80e36b76a0b))
+* Updated the comparison to Adafruit GFX 2.0 and U8g2 2.37 ([7ecb190](https://github.com/mpaland/vic/commit/7ecb1906f60daeb2d02fdf7facf21f393c8ae780))
+* **widget:** Added editor, list and menu docs ([75ec43d](https://github.com/mpaland/vic/commit/75ec43d919fbc07ebe6b5262c7b551d41767d2b9))
+* **widget:** Added the chart page screenshot to the readme ([abf36c1](https://github.com/mpaland/vic/commit/abf36c10736874687315ac1547799d24959a3c7b))
+* **widget:** Added the chart widget to the readme and the website ([49fff22](https://github.com/mpaland/vic/commit/49fff224c637b9167eb97ccc48502d4cd6685d58))
+* **widget:** Added the focus and the monochrome keyboard to the readme and the website ([8ad04d0](https://github.com/mpaland/vic/commit/8ad04d083edcdac5b7373ebb24c3ee30957a8038))
+* **widget:** Added the qrcode widget to the readme and the website ([bdf711c](https://github.com/mpaland/vic/commit/bdf711ced99ad38545cebf27993089329d467e78))
+* **widget:** Added the roller page screenshot to the readme ([c387287](https://github.com/mpaland/vic/commit/c387287962aa6a526a0b3fdcc70fef78fbe09082))
+* **widget:** Added the roller widget to the readme and the website ([13ad467](https://github.com/mpaland/vic/commit/13ad4671e240637751bcf3e83e09beed7b7c50d6))
+* **widget:** Added the textinput and keyboard widgets to the readme and the website ([cb96fcf](https://github.com/mpaland/vic/commit/cb96fcf4083f8d76069dafac5b03e111b5377e78))
+* **widget:** Every widget page shows a screenshot rendered from its example code ([c2693eb](https://github.com/mpaland/vic/commit/c2693eb9778870bd493cc9a09090279691f9553d))
+* **widget:** Re-recorded the widget demo gif with all eleven pages ([d45c4ad](https://github.com/mpaland/vic/commit/d45c4ad949c61735c8847de736dd9d28a755d5d5))
+* **widget:** Re-recorded the widget demo gif with the QR code and keyboard pages ([c6121fc](https://github.com/mpaland/vic/commit/c6121fc49117332ffc0516b30e9ec358c927e10c))
+* **widget:** Updated the keyboard screenshot and the widget gif ([928f95a](https://github.com/mpaland/vic/commit/928f95ad22608c00783372cb32131d36e3f9100b))
+* **widget:** Updated the widget count, demos and fonts in the readme and the website ([15f13e9](https://github.com/mpaland/vic/commit/15f13e9a30eff14d7a7e5f185ab3f624e90497b0))
+
 ## [2.5.0](https://github.com/mpaland/vic/compare/v2.4.0...v2.5.0) (2026-12-02)
 
 
