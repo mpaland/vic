@@ -11,12 +11,30 @@ const page = (slug) => {
 	return [];
 };
 
+// the column headed "vic" (comparison table) is marked as the own column (class own, see theme.css)
+const ownColumn = {
+	name: 'vic-own-column',
+	element: {
+		filter: ['table'],
+		visit: (table, ctx) => {
+			const elements = (node) => (node.children ?? []).filter((child) => child.type === 'element');
+			const rows = elements(table).flatMap((part) => (part.tagName === 'tr' ? [part] : elements(part)));
+			const col = rows.length ? elements(rows[0]).findIndex((cell) => ctx.textContent(cell).trim() === 'vic') : -1;
+			if (col < 0) return;
+			for (const row of rows) {
+				const cell = elements(row)[col];
+				if (cell) ctx.setProperty(cell, 'className', ['own']);
+			}
+		},
+	},
+};
+
 // every markdown table gets its own scroll box (div.table-scroll), a table wider than the column scrolls in it
 const tableScroll = {
 	name: 'vic-table-scroll',
 	hooks: {
 		'astro:config:setup': ({ config }) => {
-			config.markdown.processor.options.hastPlugins.push({
+			config.markdown.processor.options.hastPlugins.push(ownColumn, {
 				name: 'vic-table-scroll',
 				element: {
 					filter: ['table'],

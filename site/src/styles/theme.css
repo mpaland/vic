@@ -63,6 +63,14 @@ html:not([data-has-toc]) {
 	white-space: nowrap;
 }
 
+/* the own column of the comparison table (class own, see astro.config.mjs) on a dark green */
+.sl-markdown-content .own {
+	background: rgba(61, 220, 132, 0.07);
+}
+.sl-markdown-content th.own {
+	color: #3ddc84;
+}
+
 /* pixel crisp demo images */
 img.pixel,
 .sl-markdown-content img[src*='/media/demo_'] {
