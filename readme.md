@@ -292,12 +292,12 @@ datasheets (PDF) are not part of the repository.
 ### sprite
 I have always been fascinated by hardware sprites that computers like the Commodore 64 or Amiga offered. When designing VIC, 
 I wanted to create a simple but fast and flexible sprite rendering engine with collision detection, rotation and unlimited sprite layers.  
-Sprites are moving objects which restore their background when they move. `sprite::sheet` renders frames out of a
-constant sprite sheet (RGB565, RGB888, ARGB8888, RGBA8888) and needs no RAM for the pattern, `sprite::canvas` is a
-sprite which can be drawn on with the normal `dc` functions and `sprite::canvas_sheet` loads sheet frames into a
-canvas. Canvas sprites can be rotated by any angle at zero cost when no rotation is used. Overlapping sprites are
-rendered in z-order with alpha blending. Pixel exact collision detection comes for free: set a collision handler
-(`set_collision_handler()`) on a sprite and it is called once for every other sprite it overlaps with when it is
+Sprites are moving objects which restore their background when they move.  
+`sprite::sheet` renders frames out of a constant sprite sheet (RGB565, RGB888, ARGB8888, RGBA8888) and needs no RAM for the pattern,  
+`sprite::canvas` is a sprite which can be drawn on with the normal `dc` functions and  
+`sprite::canvas_sheet` loads sheet frames into a canvas. Canvas sprites can be rotated by any angle at zero cost when no rotation is used. Overlapping sprites are
+rendered in z-order with alpha blending.  
+Pixel exact collision detection comes for free: set a collision handler (`set_collision_handler()`) on a sprite and it is called once for every other sprite it overlaps with when it is
 rendered, or poll `get_collision()` after `render()`. Without a handler the detection costs nothing.  
 For fast background restoration without using an array due to memory constrains, I created an [avl_array](https://github.com/mpaland/avl_array) buffer, 
 which is extremely fast and doesn't consume much memory. Where the frame size of a sprite is fixed, a plain two dimensional
@@ -309,68 +309,55 @@ alpha blending, z-order and the collision detection (the ghosts turn red when th
 ![](doc/demo_sprite.gif)
 
 ### widget
-Simple widgets which are useful in nearly every embedded project: `widget::bitmap` renders raw bitmaps (L1, RGB332,
-RGB555, RGB565, RGB888, ARGB8888) and XPM3 images, `widget::progress` is a progress bar with four orientations and
-delta drawing. For instrument style displays there are `widget::gauge` (round arc gauge with colored bands, ticks
-and a needle), `widget::bargauge` (linear band strip with up to two triangle markers and an optional fill bar),
-`widget::label` (text or fixed point numeric readout in a cell, redrawn only when the text changes),
-`widget::textbox` (multi line text with word wrap and line scrolling), `widget::groupbox` (titled frame),
+Simple widgets which are useful in nearly every embedded project:  
+`widget::bitmap` renders raw bitmaps (L1, RGB332, RGB555, RGB565, RGB888, ARGB8888) and XPM3 images.  
+`widget::progress` is a progress bar with four orientations and delta drawing.  
+For instrument style displays there are `widget::gauge` (round arc gauge with colored bands, ticks and a needle).  
+`widget::bargauge` (linear band strip with up to two triangle markers and an optional fill bar).  
+`widget::label` (text or fixed point numeric readout in a cell, redrawn only when the text changes).  
+`widget::textbox` (multi line text with word wrap and line scrolling), `widget::groupbox` (titled frame).  
 `widget::led` (round or square indicator), `widget::arc` (ring progress, continuous or segmented, delta drawn) and `widget::spinner`
 (rotating ring segment as busy indicator). The needle and the markers are canvas sprites, so a value change
-costs only their pixels and the background restores itself. 
-`widget::compass` is a heading up compass rose with a fixed pointer. 
-`widget::vumeter` is a segmented level meter in four orientations, its colors are an array used as hard zones or
-as gradient, `widget::battery` is a battery symbol with a level from 0 to 100 %, a low level color, a charging
-symbol and an optional level in blocks. 
-`widget::chart<>` draws line, area, bar (side by side or stacked) and point series over the point index or as xy
-plot, with grid, threshold lines, value labels and category labels. It holds its values (no heap), so a pushed
-sample or a changed value draws only the pixels which change; `push()` scrolls, sweeps like an oscilloscope or
-appends to an xy trail. 
-`widget::svg<>` renders SVG icons out of the flash into a box, tinted with one color or in the colors of the document.
-The renderer is [SVGIN](https://github.com/mpaland/svgin) (`lib/svg.h`, no heap, no float), configured in `lib/svg_cfg.h`
-with the **micro profile by default**: the smallest renderer (4 to 5 KB of code) for icons out of filled paths, which
-renders icon sets like Bootstrap Icons or Material Icons as they come, see the
-[svgin readme](https://github.com/mpaland/svgin#icon-or-micro-profile). More sophisticated icons with strokes, basic shapes
-and transformations need another profile at a bigger code footprint: `SVG_PROFILE_ICON` (20 to 27 KB) or the complete
-renderer (28 to 38 KB, adds gradients, dashes and `use`). 
-Multicolor icons work with the micro profile as long as every path has its own fill color: the weather icons of the
-demo are [Twemoji](https://github.com/jdecked/twemoji) (Copyright 2019 Twitter, Inc and other contributors, graphics
-licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/)), their circles converted into paths once.
-The other demo icons are [Bootstrap Icons](https://icons.getbootstrap.com) (MIT). 
-`widget::qrcode<>` shows a text as QR code (model 2, versions 1 to 40, all four ECC levels, numeric, alphanumeric and
-byte mode) with its own encoder (no heap, no float), fitted into its rect with whole pixel modules, a new text of the
-same version draws only the changed modules. 
-  
+costs only their pixels and the background restores itself.  
+`widget::compass` is a heading up compass rose with a fixed pointer.  
+`widget::vumeter` is a segmented level meter in four orientations, its colors are an array used as hard zones or as gradient.
+`widget::battery` is a battery symbol with a level from 0 to 100 %, a low level color, a charging symbol and an optional level in blocks.  
+`widget::chart<>` draws line, area, bar (side by side or stacked) and point series over the point index or as xy plot, with grid, threshold lines, value labels and category labels. It holds its values (no heap), so a pushed sample or a changed value draws only the pixels which change; `push()` scrolls, sweeps like an oscilloscope or appends to an xy trail.  
+`widget::svg<>` renders SVG icons out of the flash into a box, tinted with one color or in the colors of the document. The renderer is [SVGIN](https://github.com/mpaland/svgin) (`lib/svg.h`, no heap, no float), configured in `lib/svg_cfg.h` with the **micro profile by default**: the smallest renderer (4 to 5 KB of code) for icons out of filled paths, which
+renders icon sets like Bootstrap Icons or Material Icons as they come, see the [svgin readme](https://github.com/mpaland/svgin#icon-or-micro-profile). More sophisticated icons with strokes, basic shapes and transformations need another profile at a bigger code footprint: `SVG_PROFILE_ICON` (20 to 27 KB) or the complete renderer (28 to 38 KB, adds gradients, dashes and `use`).  
+Multicolor icons work with the micro profile as long as every path has its own fill color: the weather icons of the demo are [Twemoji](https://github.com/jdecked/twemoji) (Copyright 2019 Twitter, Inc and other contributors, graphics licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/)), their circles converted into paths once. The other demo icons are [Bootstrap Icons](https://icons.getbootstrap.com) (MIT).  
+`widget::qrcode<>` shows a text as QR code (model 2, versions 1 to 40, all four ECC levels, numeric, alphanumeric and byte mode) with its own encoder (no heap, no float), fitted into its rect with whole pixel modules, a new text of the same version draws only the changed modules.  
+   
 Input routing is one function: the application calls `widget::base::event({x, y}, widget::event_tap)` from
 its touch, mouse or button driver with the position and the event (`event_down`, `event_up`, `event_tap`,
 `event_long_tap`). The widget under the position reacts first (the one created last wins when widgets
-overlap) and then calls the handler set with `set_event_handler()`. The input widgets build on it:
+overlap) and then calls the handler set with `set_event_handler()`.  
+The input widgets build on it:
 `widget::button` and `widget::imagebutton` (icon and caption, soft keys with an active state) show a pressed
 look between down and up, `widget::checkbox` and `widget::toggle` (a switch) toggle on a tap, `widget::slider`
 takes its value from the tap position and `widget::spinbox` steps its value with its minus and plus cells
-(a long tap is ten steps). Text entry: `widget::editfield` is a single line edit field (a text and a cursor, with a
-mask for PINs), `widget::keyboard` an on-screen keyboard with backspace, enter, cancel, cursor keys, shift and numeric,
-decimal, hex, QWERTY, QWERTZ and symbol layouts, and `widget::editor` glues them together: the keys edit the text at
-the cursor, enter accepts, cancel or a long enter restores the text. Menus: `widget::list` is a scrollable list with
-a selection, check / radio marks, values and a scrollbar, `widget::menu` puts a menu tree on it which is completely
-`static const` (submenus, check, radio and value items, OK / Cancel pages which restore their values on cancel).
-`widget::roller` is a vertical value wheel with the selection in the center slot (texts, a numeric range with leading
-zeros or a source callback, an infinite wheel, faded outer slots), a few of them make a date or time picker.
-`widget::msgbox` is a modal message box centered on the screen and sized by its content: an icon (info, warning,
-error, question drawn with primitives, or an XPM), a caption, a wrapped text and up to four buttons given as one
-string (`"Yes\nNo"`). It keeps no background: its `on_close` callback gets the index of the button and redraws the
-screen.
-`demo/demo_input.cpp` is a settings page operated by a simulated touch.
+(a long tap is ten steps).  
+Text entry: `widget::editfield` is a single line edit field (a text and a cursor, with a
+mask for PINs),  
+`widget::keyboard` an on-screen keyboard with backspace, enter, cancel, cursor keys, shift and numeric, decimal, hex, QWERTY, QWERTZ and symbol layouts, and `widget::editor` glues them together: the keys edit the text at the cursor, enter accepts, cancel or a long enter restores the text.  
+Menus:  
+`widget::list` is a scrollable list with a selection, check / radio marks, values and a scrollbar,  
+`widget::menu` puts a menu tree on it which is completely `static const` (submenus, check, radio and value items, OK / Cancel pages which restore their values on cancel).  
+`widget::roller` is a vertical value wheel with the selection in the center slot (texts, a numeric range with leading zeros or a source callback, an infinite wheel, faded outer slots), a few of them make a date or time picker.  
+`widget::msgbox` is a modal message box centered on the screen and sized by its content: an icon (info, warning, error, question drawn with primitives, or an XPM), a caption, a wrapped text and up to four buttons given as one string (`"Yes\nNo"`). It keeps no background: its `on_close` callback gets the index of the button and redraws the screen.  
+  
+`demo/demo_input.cpp` is a settings page operated by a simulated touch.  
 Displays without a touch are operated by buttons: `widget::base::focus(widget::event_next)` moves the focus from
 widget to widget and inside a widget (the keys of the keyboard, the value of a slider or spinbox), ENTER events go to
-the focused widget. Keyboard, editor, list and menu work with NEXT and ENTER alone, or with a rotary knob (turn =
-NEXT / PREV, press = ENTER, long press = cancel / back). `demo/demo_focus.cpp` operates a menu on a 128 x 64
-monochrome display with a rotary knob, on Windows the mouse wheel and button.
-There are no styles and no theme engine, full featured GUIs belong to a library on top of VIC.
-
+the focused widget.  
+Keyboard, editor, list and menu work with NEXT and ENTER alone, or with a rotary knob (turn =
+NEXT / PREV, press = ENTER, long press = cancel / back).  
+`demo/demo_focus.cpp` operates a menu on a 128 x 64 monochrome display with a rotary knob, on Windows the mouse wheel and button.  
+There are no styles and no theme engine, full featured GUIs belong to a library on top of VIC.  
+   
 `demo/demo_widget.cpp` shows every widget with its specific features (orientations, border, bitmap formats,
 alignment, color escapes, bands, ticks, fill mode, dual markers, anti aliasing, the input widgets operated by
-a simulated touch, the level meters and the batteries, SVG icons, a weather station with multicolor icons, QR codes, the on-screen keyboard, a menu, a list, a date / time picker out of rollers, charts and message boxes) on twelve pages (120 s recording):
+a simulated touch, the level meters and the batteries, SVG icons, a weather station with multicolor icons, QR codes, the on-screen keyboard, a menu, a list, a date / time picker out of rollers, charts and message boxes) on twelve pages (120 s recording):  
 
 ![](doc/demo_widget.gif)
 
@@ -783,8 +770,8 @@ lib_deps = https://github.com/mpaland/vic.git
 
 
 ## Projects Using VIC
-- [turnkeyboard](https://github.com/mpaland/turnkeyboard) uses VIC as universal display library.
-(Just send me a mail/issue to get your project listed here)
+- [turnkeyboard](https://github.com/turnkeyboard/turnkeyboard) uses VIC as universal display library.
+(Just create a PR to get your project listed here)
 
 
 ## Contributing
@@ -797,9 +784,9 @@ lib_deps = https://github.com/mpaland/vic.git
 7. Create a new pull request
 8. Profit! :heavy_check_mark:
 
-The website ([mpaland.github.io/vic](https://mpaland.github.io/vic/)) is built from `site/` with Astro Starlight
-(`cd site && npm install && npm run dev`) and deployed by `.github/workflows/pages.yml`. The command and head reference
-pages are hand written: before every release they are compared with this readme and the headers and updated.
+The project website ([mpaland.github.io/vic](https://mpaland.github.io/vic/)) is built from `site/` with Astro Starlight
+(`cd site && npm install && npm run dev`) and deployed by `.github/workflows/pages.yml`.  
+The command and head reference pages are hand written: before every release they are compared with this readme and the headers and updated.  
 `tools/check_docs.py` checks that every head and widget has a page.
 
 
