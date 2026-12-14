@@ -76,6 +76,15 @@ jobs:
           cmake -S test/package -B build-package -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/vic"
           cmake --build build-package
           ctest --test-dir build-package --output-on-failure
+      - name: SDL demos
+        shell: bash
+        run: |
+          if sudo apt-get install -y --no-install-recommends libsdl3-dev; then
+            cmake -S . -B build-sdl -DCMAKE_BUILD_TYPE=${{ matrix.config }} -DVIC_BUILD_TESTS=OFF -DVIC_BUILD_DEMOS=ON -DVIC_DEMO_SDL=ON
+            cmake --build build-sdl -j
+          else
+            echo "no libsdl3-dev on this runner, SDL demos skipped"
+          fi
 
   sanitizers:
     name: ASan + UBSan (clang, ubuntu-latest)
