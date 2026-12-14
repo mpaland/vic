@@ -27,6 +27,7 @@
 // The widgets draw on a 1 bit framebuffer (format_L1) in front of the window, so they look like on a
 // SSD1306 class OLED. The menu tree is static const, its items point to the variables below. The text
 // items open an editor page (edit field, keyboard, editor) over the menu, the PIN page has OK / Cancel buttons.
+// "Reset" asks with a message box (Yes / No), "Info" shows one, the box redraws the menu when it closes.
 //
 // Rotary knob of the window (see windows/main.cpp): mouse wheel = turn (NEXT / PREV), click = press (ENTER),
 // held >= 500 ms = long press. Without knob input the demo plays its own script.
@@ -45,6 +46,7 @@
 #include "widget/keyboard.h"
 #include "widget/editor.h"
 #include "widget/menu.h"
+#include "widget/msgbox.h"
 
 // fonts
 #include "font/LCD_6x8.h"
@@ -89,7 +91,7 @@ char          name[13] = "Pet";
 char          pin[7]   = "";
 char          pin_shown[7] = "-";     // the PIN item shows stars
 
-enum : std::uint16_t { ID_BEEP = 1U, ID_VOLUME, ID_AUDIO_OK, ID_AUDIO_CANCEL, ID_LANGUAGE, ID_CONTRAST, ID_NAME, ID_PIN, ID_INFO };
+enum : std::uint16_t { ID_BEEP = 1U, ID_VOLUME, ID_AUDIO_OK, ID_AUDIO_CANCEL, ID_LANGUAGE, ID_CONTRAST, ID_NAME, ID_PIN, ID_RESET, ID_INFO };
 
 const char* const LANGUAGES[] = { "English", "Deutsch", "Espanol" };
 const menu_type::value_type VOLUME   = { &volume, 0, 100, 10, 0U, " %", nullptr };
@@ -110,9 +112,10 @@ const menu_type::item_type root_items[] = {
   { "Contrast", menu_type::ITEM_VALUE,  ID_CONTRAST, &CONTRAST },
   { "Name",     menu_type::ITEM_TEXT,   ID_NAME,     name },
   { "PIN",      menu_type::ITEM_TEXT,   ID_PIN,      pin_shown },
+  { "Reset",    menu_type::ITEM_ACTION, ID_RESET,    nullptr },
   { "Info",     menu_type::ITEM_ACTION, ID_INFO,     nullptr }
 };
-const menu_type::node_type root = { "Settings", root_items, 6U };
+const menu_type::node_type root = { "Settings", root_items, 7U };
 
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -136,7 +139,8 @@ const press_type script[] = {
   NEXT, ENTER,                            // PIN: editor page, numeric pad
   ENTER, NEXT, ENTER, NEXT, ENTER,        // 1 2 3
   PREV, PREV, PREV, PREV, ENTER,          // around to OK: accepted
-  NEXT, ENTER                             // Info
+  NEXT, ENTER, NEXT, ENTER,               // Reset: message box, No selected, Yes: reset
+  NEXT, ENTER, ENTER                      // Info: message box, OK
 };
 const std::uint32_t STEPS = sizeof(script) / sizeof(script[0]);
 const std::uint32_t STEP_FRAMES = 12U;    // one press per 12 frames, the long press is held for 10 frames
@@ -335,7 +339,30 @@ bool edit_pin(vic::drv& oled)
 ///////////////////////////////////////////////////////////////////////////////
 // M E N U
 
-std::uint16_t open_page = 0U;    // the id of a text item to edit
+std::uint16_t open_page = 0U;    // the id of a text item to edit or of an item with a message box
+
+// the initial values
+void reset_settings()
+{
+  beep = true; volume = 40; language = 0; contrast = 80;
+  copy(name, sizeof(name), "Pet");
+  copy(pin_shown, sizeof(pin_shown), "-");
+  pin[0] = 0;
+}
+
+// the message box closed: the menu below it is drawn again, a Yes (result 0) of the Reset question resets
+void on_box_close(vic::widget::msgbox& box, std::uint8_t result, void* arg)
+{
+  (void)box;
+  if (open_page == ID_RESET) {
+    if (result == 0U) {
+      reset_settings();
+    }
+    status->set_text(result == 0U ? "settings reset" : "reset cancelled");
+  }
+  open_page = 0U;
+  static_cast<menu_type*>(arg)->redraw();
+}
 
 void on_menu(vic::widget::base& w, vic::vertex_type v, vic::widget::event_type ev, void* arg)
 {
@@ -353,8 +380,9 @@ void on_menu(vic::widget::base& w, vic::vertex_type v, vic::widget::event_type e
     case ID_LANGUAGE :    status->set_text(ok ? LANGUAGES[language] : "language cancelled"); break;
     case ID_CONTRAST :    status->set_text(ok ? "contrast set" : "contrast cancelled"); break;
     case ID_NAME :
-    case ID_PIN :         open_page = it->id; break;
-    case ID_INFO :        status->set_text("vic widget demo"); break;
+    case ID_PIN :
+    case ID_RESET :
+    case ID_INFO :        open_page = it->id; break;
     default : break;
   }
 }
@@ -395,18 +423,29 @@ void demo()
   mnu.set_root(root);
   vic::widget::base::focus(vic::widget::event_next);
 
+  // the message box over the menu, created after it, its close callback redraws the menu
+  const vic::widget::msgbox::config_type box_cfg = { 0U, 2U, 2U, &font_6x8, nullptr, ON, OFF, ON, OFF, ON, OFF, OFF, ON };
+  vic::widget::msgbox box(oled, box_cfg);
+  box.set_on_close(on_box_close, &mnu);
+
   for (;;) {
     tick();
     if (scripted && (frame % (STEPS * STEP_FRAMES) == 0U) && (frame > 0U)) {
       // a new round of the script: the initial values
-      beep = true; volume = 40; language = 0; contrast = 80;
-      copy(name, sizeof(name), "Pet");
-      copy(pin_shown, sizeof(pin_shown), "-");
-      pin[0] = 0;
+      reset_settings();
       mnu.set_root(root);
       status_lb.set_text(nullptr);
     }
-    if (open_page != 0U) {
+    if (((open_page == ID_RESET) || (open_page == ID_INFO)) && !box.is_open()) {
+      // a message box over the menu, it takes the focus until it is closed
+      if (open_page == ID_RESET) {
+        box.show("Reset", "Reset all settings?", vic::widget::msgbox::ICON_QUESTION, "Yes\nNo", 1U);
+      }
+      else {
+        box.show("Info", "vic widget demo, a knob menu on a 1 bit OLED", vic::widget::msgbox::ICON_INFO);
+      }
+    }
+    if ((open_page == ID_NAME) || (open_page == ID_PIN)) {
       // an editor page over the menu, the menu is disabled meanwhile and gets the focus back after it
       const std::uint16_t id  = open_page;
       const std::uint16_t sel = mnu.get_list().get_selected();

@@ -84,6 +84,10 @@
 // - xy:       a Lissajous figure, series 0 holds the x values, the oldest point drops
 // - stacked:  three bar series stacked per day with day labels and a limit, a changed value draws only its bar part
 // - shift:    a line with points which scrolls left with every new value
+// The twelfth page shows the message box over a machine panel:
+// - msgbox:   info, warning, question and error boxes with one to three buttons, the touch cursor taps a
+//             button, the box closes and its close callback redraws the panel and shows the result
+// - modal:    a box without buttons takes the tap beside it, the page closes it with close()
 //
 // Link this file together with windows/main.cpp (see demo/CMakeLists.txt)
 //
@@ -120,6 +124,7 @@
 #include "widget/menu.h"
 #include "widget/roller.h"
 #include "widget/chart.h"
+#include "widget/msgbox.h"
 #include "sprite.h"
 
 // fonts
@@ -1875,6 +1880,170 @@ void page11(std::uint32_t frames)
 }
 
 
+///////////////////////////////////////////////////////////////////////////////
+// P A G E   1 2  -  message box
+
+namespace {
+
+// a message of the page 12 script and the button the touch cursor taps, NONE: the page closes the box
+struct p12_message_type {
+  const char*   caption;
+  const char*   text;
+  std::uint8_t  icon;
+  const char*   buttons;
+  std::uint8_t  default_button;
+  std::uint8_t  tap;
+};
+
+const std::uint8_t P12_NONE = vic::widget::msgbox::RESULT_NONE;
+
+const p12_message_type p12_messages[] = {
+  { "Job started", "Job 42 is printing, 3 copies.",                            vic::widget::msgbox::ICON_INFO,     "OK",              0U, 0U },
+  { "Battery low", "The battery is at 15 %. Connect the charger, the device shuts down at 5 %.",
+                                                                                vic::widget::msgbox::ICON_WARNING,  "OK\nLater",       0U, 1U },
+  { "Delete",      "Delete the log file of job 41?",                           vic::widget::msgbox::ICON_QUESTION, "Yes\nNo\nCancel", 1U, 0U },
+  { "Paper jam",   "Tray 2: open the cover and remove the paper.",             vic::widget::msgbox::ICON_ERROR,    "Retry\nCancel",   0U, 0U },
+  { nullptr,       "Cleaning the print head, please wait ...",                 vic::widget::msgbox::ICON_NONE,     nullptr,           0U, P12_NONE }
+};
+
+// the widgets below the box: the box keeps no background, its close callback redraws the screen
+struct p12_screen_type {
+  vic::widget::base* const* widgets;
+  std::size_t               count;
+  label_type*               result;
+  const char*               buttons;    // the buttons of the box shown last
+  char                      text[24];   // result text
+};
+
+void p12_on_close(vic::widget::msgbox& box, std::uint8_t result, void* arg)
+{
+  (void)box;
+  p12_screen_type* s = static_cast<p12_screen_type*>(arg);
+  vic::dc d(head());
+  d.cls(COL_BG);
+  for (std::size_t i = 0U; i < s->count; ++i) {
+    s->widgets[i]->init();
+  }
+  // the result is the index of the button, its caption is shown
+  std::size_t n = 0U;
+  if (result == vic::widget::msgbox::RESULT_NONE) {
+    for (const char* p = "close()"; *p != 0; ++p) { s->text[n++] = *p; }
+  }
+  else {
+    const char* p = s->buttons;
+    for (std::uint8_t i = result; (i > 0U) && (*p != 0); ++p) {
+      i = static_cast<std::uint8_t>(i - (*p == '\n' ? 1U : 0U));
+    }
+    for (; (*p != 0) && (*p != '\n') && (n + 1U < sizeof(s->text)); ++p) { s->text[n++] = *p; }
+  }
+  s->text[n] = 0;
+  s->result->set_text(s->text);
+}
+
+} // namespace
+
+
+/**
+ * Page 12: message boxes over a machine panel, operated by the touch cursor
+ * \param frames Frames to show the page
+ */
+void page12(std::uint32_t frames)
+{
+  // P A N E L  -  job progress, battery, status LEDs and the result of the last box
+  group_type grp(head(), group_cfg(2, 6, 318, 198, "msgbox - modal, centered, sized by its content"));
+  label_type    job_txt(head(), label_cfg(12, 22, 140U, 12U, font_lcd, label_type::align_left, COL_NAME));
+  progress_type job(head(), progress_cfg(12, 36, 140U, 10U, progress_type::left_to_right, COL_GREEN, COL_TEXT));
+  battery_type  bat(head(), battery_cfg(256, 22, 50U, 22U, battery_type::left_to_right, 0U, COL_GREEN));
+  label_type    bat_txt(head(), label_cfg(196, 28, 56U, 12U, font_lcd, label_type::align_right, COL_TEXT));
+  vic::widget::led::config_type led_cfg = { { 20, 180 }, 5U, vic::widget::led::shape_round, COL_GREEN, vic::color::gray03, vic::color::gray08 };
+  vic::widget::led led_run(head(), led_cfg);
+  led_cfg.center.x = 74;  led_cfg.color_on = COL_YELLOW; vic::widget::led led_paper(head(), led_cfg);
+  led_cfg.center.x = 128; led_cfg.color_on = COL_CYAN;   vic::widget::led led_net(head(), led_cfg);
+  label_type led_txt(head(), label_cfg(30, 174, 140U, 12U, font_lcd, label_type::align_left, COL_NAME, vic::color::none));
+  label_type res_txt(head(), label_cfg(196, 160, 112U, 12U, font_lcd, label_type::align_right, COL_NAME));
+  label_type res_val(head(), label_cfg(196, 174, 112U, 18U, font_16, label_type::align_right, COL_YELLOW));
+  vic::widget::base* const widgets[] = { &grp, &job_txt, &job, &bat, &bat_txt, &led_run, &led_paper, &led_net, &led_txt, &res_txt, &res_val };
+  p12_screen_type screen = { widgets, sizeof(widgets) / sizeof(widgets[0]), &res_val, nullptr, { 0 } };
+
+  // M E S S A G E   B O X  -  created after the panel, so it receives the touch events while it is open
+  const vic::widget::msgbox::config_type box_cfg = { 260U, 4U, 6U, &font_12, &font_16,
+                                                     COL_TEXT, vic::color::gray02, COL_FRAME, COL_TEXT, vic::color::darkblue,
+                                                     vic::color::gray04, vic::color::gray08, vic::color::none };
+  vic::widget::msgbox box(head(), box_cfg);
+  box.anti_aliasing_enable();
+  box.set_on_close(p12_on_close, &screen);
+
+  // the touch cursor
+  vic::sprite::canvas<64, 1> cursor(head(), 10);
+  cursor.set_color(COL_TEXT);
+  cursor.line({ -6, 0 }, { 6, 0 });
+  cursor.line({ 0, -6 }, { 0, 6 });
+  cursor.set_color(COL_RED);
+  cursor.circle({ 0, 0 }, 3U);
+
+  // I N I T
+  grp.init(); job_txt.init(); job.init(); bat.init(); bat_txt.init();
+  led_run.init(); led_paper.init(); led_net.init(); led_txt.init(); res_txt.init(); res_val.init();
+  job_txt.set_text("job 42, 3 copies");
+  led_txt.set_text("run      paper    net");
+  res_txt.set_text("last result");
+  led_run.set_state(true);
+  led_net.set_state(true);
+
+  // S C R I P T  -  one message per 50 frames: the panel runs for 10 frames, the box opens, the cursor moves
+  // to its button in 20 frames, down at 34, tap at 40, the box without buttons is closed by the page
+  const std::uint32_t count = sizeof(p12_messages) / sizeof(p12_messages[0]);
+  vic::vertex_type cursor_pos = { 160, 120 };
+  vic::vertex_type from       = cursor_pos;
+  vic::vertex_type to         = cursor_pos;
+  std::int16_t     level      = 40;
+  std::int16_t     printed    = 0;
+  for (std::uint32_t t = 0U; t < frames; ++t) {
+    const p12_message_type& m = p12_messages[(t / 50U) % count];
+    const std::uint32_t phase = t % 50U;
+
+    if (phase == 10U) {
+      // a new message, the touch cursor heads for its button (or taps beside the box without buttons)
+      cursor.hide();
+      screen.buttons = m.buttons;
+      box.show(m.caption, m.text, m.icon, m.buttons, m.default_button);
+      const vic::rect_type r = (m.tap != P12_NONE) ? box.get_button_rect(m.tap) : vic::rect_type{ 20, 170, 21, 171 };
+      from = cursor_pos;
+      to   = { static_cast<std::int16_t>((r.left + r.right) / 2), static_cast<std::int16_t>((r.top + r.bottom) / 2) };
+    }
+    if ((phase > 10U) && (phase <= 30U)) {
+      cursor_pos = { static_cast<std::int16_t>(from.x + (to.x - from.x) * static_cast<std::int32_t>(phase - 10U) / 20),
+                     static_cast<std::int16_t>(from.y + (to.y - from.y) * static_cast<std::int32_t>(phase - 10U) / 20) };
+    }
+    if ((phase == 34U) || (phase == 40U)) {
+      // the touch driver: the open box takes every event, a tap beside it reaches no LED
+      cursor.hide();
+      if (phase == 34U) {
+        vic::widget::base::event(cursor_pos, vic::widget::event_down);
+      }
+      else {
+        vic::widget::base::event(cursor_pos, vic::widget::event_up);
+        vic::widget::base::event(cursor_pos, vic::widget::event_tap);
+        box.close();                                        // the box without buttons, a closed box isn't closed again
+      }
+    }
+
+    // the panel is updated while no box covers it, every 5th frame
+    if (!box.is_open() && (t % 5U == 0U)) {
+      cursor.hide();
+      printed = static_cast<std::int16_t>((printed + 3) % 103);
+      job.set_pos(printed > 100 ? 100 : printed);
+      level = static_cast<std::int16_t>(level > 5 ? level - 1 : 40);
+      bat.set_level(static_cast<std::uint8_t>(level));
+      bat_txt.set_value(level, 0U, " %");
+      led_paper.set_state(((t / 5U) % 2U) == 0U);
+    }
+    cursor.render(cursor_pos, 0U);
+    vic::io::delay(FRAME_MS);
+  }
+}
+
+
 void demo()
 {
   head().init();
@@ -1904,5 +2073,7 @@ void demo()
     page10(250U);
     _dc.cls(COL_BG);
     page11(250U);
+    _dc.cls(COL_BG);
+    page12(250U);
   }
 }
