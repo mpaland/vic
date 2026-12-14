@@ -32,6 +32,7 @@
 #include "widget/roller.h"
 #include "widget/chart.h"
 #include "widget/qrcode.h"
+#include "widget/msgbox.h"
 #include "font/LCD_6x8.h"
 #include "font/Montserrat_12_aa2.h"
 #include "font/Orbitron_24_aa4.h"
@@ -4298,4 +4299,412 @@ TEST_CASE(widget_chart_delta_pixels)
   c.push(v, 2U);
   CHECK(h.pixel_set_count() > 0U);
   CHECK(h.pixel_set_count() < full / 3U);
+}
+
+
+///////////////////////////////////////////////////////////////////////////////
+// M E S S A G E   B O X
+//
+
+namespace {
+
+typedef head::memory<128, 64> msgbox_head;
+
+// sharp corners, no border, no caption font: LCD 6x8, a line is 8 pixel high, a char 6 pixel wide
+widget::msgbox::config_type msgbox_config(std::uint16_t max_width = 0U, color::value_type icon = color::none)
+{
+  const widget::msgbox::config_type cfg = { max_width, 0U, 2U, &test_font, nullptr,
+                                            color::white, color::gray, color::none,
+                                            color::yellow, color::blue,
+                                            color::green, color::red, icon };
+  return cfg;
+}
+
+// the rect of all pixels which differ from bg
+template<typename Head>
+rect_type drawn_rect(const Head& h, color::value_type bg)
+{
+  rect_type r = { static_cast<std::int16_t>(h.screen_width()), static_cast<std::int16_t>(h.screen_height()), 0, 0 };
+  for (std::int16_t y = 0; y < static_cast<std::int16_t>(h.screen_height()); ++y) {
+    for (std::int16_t x = 0; x < static_cast<std::int16_t>(h.screen_width()); ++x) {
+      if (h.pixel({ x, y }) != bg) {
+        r.left   = (x < r.left)        ? x : r.left;
+        r.top    = (y < r.top)         ? y : r.top;
+        r.right  = (x + 1 > r.right)   ? static_cast<std::int16_t>(x + 1) : r.right;
+        r.bottom = (y + 1 > r.bottom)  ? static_cast<std::int16_t>(y + 1) : r.bottom;
+      }
+    }
+  }
+  return r;
+}
+
+// close callback log
+struct msgbox_log_type {
+  int           count;    // calls
+  std::uint8_t  result;   // last result
+  bool          open;     // is_open() in the callback
+  bool          chain;    // show the next message on result 0
+};
+
+void on_msgbox_close(widget::msgbox& box, std::uint8_t result, void* arg)
+{
+  msgbox_log_type* log = static_cast<msgbox_log_type*>(arg);
+  log->count++;
+  log->result = result;
+  log->open   = box.is_open();
+  if (log->chain && (result == 0U)) {
+    log->chain = false;
+    box.show(nullptr, "next");
+  }
+}
+
+} // namespace
+
+
+TEST_CASE(widget_msgbox_layout)
+{
+  {
+    // closed: draws nothing, takes no events
+    msgbox_head h;
+    const color::value_type bg = h.pixel({ 0, 0 });
+    widget::msgbox mb(h, msgbox_config());
+    mb.init();
+    CHECK_EQ(h.pixel_set_count(), 0U);
+    CHECK(!mb.is_open());
+    CHECK(widget::base::event({ 64, 32 }, widget::event_tap) == nullptr);
+
+    // "Hi" (12 pixel) and an "OK" button (12 + 2 * 8 pixel): 28 + 2 * 2 wide, 2 + 8 + 2 + 10 + 2 high, centered
+    mb.show(nullptr, "Hi");
+    CHECK(mb.is_open());
+    CHECK((drawn_rect(h, bg) == rect_type{ 48, 20, 80, 44 }));
+    CHECK(count_in(h, { 50, 22, 62, 30 }, color::white) > 0U);              // the text
+    // the button is selected: inverted, color_text with the caption in color_button
+    CHECK(count_in(h, { 50, 32, 78, 42 }, color::white) > 200U);
+    CHECK(count_in(h, { 50, 32, 78, 42 }, color::green) > 0U);
+    CHECK_EQ(count_in(h, { 50, 32, 78, 42 }, color::white) + count_in(h, { 50, 32, 78, 42 }, color::green), 280U);
+    // redraw() / init() of the open box draw it again
+    h.reset_counters();
+    mb.init();
+    CHECK(h.pixel_set_count() >= 32U * 24U);
+  }
+  {
+    // wrapped to max_width 40: "aa bb" (30 pixel) fits, "aa bb cc" (48) not: 2 lines, 34 x 32
+    msgbox_head h;
+    const color::value_type bg = h.pixel({ 0, 0 });
+    widget::msgbox mb(h, msgbox_config(40U));
+    mb.show(nullptr, "aa bb cc dd");
+    CHECK((drawn_rect(h, bg) == rect_type{ 47, 16, 81, 48 }));
+    CHECK(count_in(h, { 49, 18, 79, 26 }, color::white) > 0U);              // line 1
+    CHECK(count_in(h, { 49, 26, 79, 34 }, color::white) > 0U);              // line 2
+  }
+  {
+    // 10 lines don't fit: 6 lines fill the screen height, a line break at the end adds an empty line
+    msgbox_head h;
+    const color::value_type bg = h.pixel({ 0, 0 });
+    widget::msgbox mb(h, msgbox_config());
+    mb.show(nullptr, "1\n2\n3\n4\n5\n6\n7\n8\n9\n10");
+    const rect_type r = drawn_rect(h, bg);
+    CHECK_EQ(r.top, 0);
+    CHECK_EQ(r.bottom, 64);
+    // no text, no buttons: an empty box of 2 * padding
+    mb.close();
+    msgbox_head h2;
+    widget::msgbox mb2(h2, msgbox_config());
+    mb2.show(nullptr, nullptr, widget::msgbox::ICON_NONE, nullptr);
+    CHECK((drawn_rect(h2, bg) == rect_type{ 62, 30, 66, 34 }));
+  }
+  {
+    // caption bar, border and rounded corners: "Title" (30 pixel) is the widest part,
+    // 1 + 2 + 30 + 2 + 1 wide, 1 + 10 (caption) + 2 + 8 + 2 + 10 + 2 + 1 high
+    msgbox_head h;
+    const color::value_type bg = h.pixel({ 0, 0 });
+    widget::msgbox::config_type cfg = msgbox_config();
+    cfg.radius       = 3U;
+    cfg.color_border = color::cyan;
+    widget::msgbox mb(h, cfg);
+    mb.show("Title", "Hi");
+    CHECK((drawn_rect(h, bg) == rect_type{ 46, 14, 82, 50 }));
+    CHECK_PIXELS(h, { { 46, 14 }, bg }, { { 81, 49 }, bg }, { { 64, 14 }, color::cyan }, { { 46, 32 }, color::cyan });
+    CHECK(count_in(h, { 47, 15, 81, 25 }, color::blue) > 150U);             // caption bar
+    CHECK(count_in(h, { 47, 15, 81, 25 }, color::yellow) > 0U);             // caption
+    CHECK_EQ(count_in(h, { 47, 25, 81, 49 }, color::blue), 0U);
+    CHECK(count_in(h, { 47, 25, 81, 49 }, color::gray) > 0U);
+    // anti aliased corners and icon stay inside the box
+    msgbox_head h2;
+    widget::msgbox mb2(h2, cfg);
+    mb2.anti_aliasing_enable(true);
+    mb2.show("Title", "Hi", widget::msgbox::ICON_QUESTION, "Yes\nNo");
+    const rect_type r = drawn_rect(h2, bg);
+    CHECK(r.left >= 0);
+    CHECK_EQ(r.left + r.right, 128);
+    CHECK_EQ(r.top + r.bottom, 64);
+  }
+}
+
+
+TEST_CASE(widget_msgbox_touch)
+{
+  msgbox_head h;
+  // a button below the box and one in a corner, the box is created last
+  const widget::button::config_type under_cfg  = { { 40, 20, 88, 44 }, 0U, &test_font, nullptr, color::white, color::darkgray, color::magenta, color::none };
+  const widget::button::config_type corner_cfg = { { 0, 0, 10, 10 },   0U, &test_font, nullptr, color::white, color::darkgray, color::magenta, color::none };
+  widget::button under(h, under_cfg);
+  widget::button corner(h, corner_cfg);
+  under.init();
+  corner.init();
+  event_count_type cnt = { 0, 0, 0, 0 };
+  corner.set_event_handler(count_event, &cnt);
+  widget::msgbox mb(h, msgbox_config());
+  msgbox_log_type log = { 0, 0xEEU, false, false };
+  mb.set_on_close(on_msgbox_close, &log);
+
+  // closed: transparent for events
+  CHECK(widget::base::event({ 5, 5 }, widget::event_tap) == &corner);
+  CHECK(widget::base::event({ 64, 32 }, widget::event_tap) == &under);
+  CHECK_EQ(cnt.tap, 1);
+
+  // "Yes" (18 + 16) and "No": 2 * 34 + 2 = 70 + 4 = 74 wide, buttons at x 29 and 65, y 32
+  mb.show(nullptr, "Hi", widget::msgbox::ICON_NONE, "Yes\nNo", 1U);
+  const rect_type b0 = { 29, 32, 63, 42 };
+  const rect_type b1 = { 65, 32, 99, 42 };
+  CHECK_EQ(mb.get_selected(), 1U);
+  CHECK(count_in(h, b0, color::green) > 250U);                              // normal
+  CHECK(count_in(h, b1, color::white) > 250U);                              // selected: inverted
+
+  // the open box takes every event, also outside of it
+  CHECK(widget::base::event({ 5, 5 }, widget::event_tap) == &mb);
+  CHECK(widget::base::event({ 5, 5 }, widget::event_down) == &mb);
+  CHECK(!corner.is_pressed());
+  CHECK_EQ(cnt.tap, 1);
+  CHECK(mb.is_open());
+
+  // down / up on a button: pressed look, released, the selection stays
+  CHECK(widget::base::event({ 40, 36 }, widget::event_down) == &mb);
+  CHECK(count_in(h, b0, color::red) > 250U);
+  widget::base::event({ 40, 36 }, widget::event_up);
+  CHECK_EQ(count_in(h, b0, color::red), 0U);
+  CHECK(count_in(h, b0, color::green) > 250U);
+  CHECK_EQ(mb.get_selected(), 1U);
+
+  // taps beside the buttons are ignored
+  widget::base::event({ 64, 25 }, widget::event_tap);
+  widget::base::event({ 64, 37 }, widget::event_tap);                     // between the buttons
+  widget::base::event({ 5, 5 }, widget::event_tap);
+  CHECK(mb.is_open());
+  CHECK_EQ(log.count, 0);
+  CHECK_EQ(mb.get_result(), widget::msgbox::RESULT_NONE);
+
+  // a tap on button 0 closes the box with result 0, the callback runs with the box closed
+  CHECK(widget::base::event({ 40, 36 }, widget::event_tap) == &mb);
+  CHECK(!mb.is_open());
+  CHECK_EQ(log.count, 1);
+  CHECK_EQ(log.result, 0U);
+  CHECK(!log.open);
+  CHECK_EQ(mb.get_result(), 0U);
+
+  // closed: the widgets get the events again
+  CHECK(widget::base::event({ 64, 32 }, widget::event_tap) == &under);
+  CHECK(widget::base::event({ 5, 5 }, widget::event_tap) == &corner);
+  CHECK_EQ(cnt.tap, 2);
+
+  // a long tap closes too
+  mb.show(nullptr, "Hi", widget::msgbox::ICON_NONE, "Yes\nNo");
+  CHECK_EQ(mb.get_selected(), 0U);
+  widget::base::event({ 80, 36 }, widget::event_long_tap);
+  CHECK(!mb.is_open());
+  CHECK_EQ(log.count, 2);
+  CHECK_EQ(log.result, 1U);
+}
+
+
+TEST_CASE(widget_msgbox_focus)
+{
+  msgbox_head h;
+  const widget::button::config_type b_cfg = { { 0, 0, 10, 10 }, 0U, &test_font, nullptr, color::white, color::darkgray, color::magenta, color::none };
+  widget::button b(h, b_cfg);
+  b.init();
+  widget::msgbox mb(h, msgbox_config());
+  msgbox_log_type log = { 0, 0xEEU, false, false };
+  mb.set_on_close(on_msgbox_close, &log);
+
+  // the closed box is not focusable
+  CHECK(widget::base::focus(widget::event_next) == &b);
+  CHECK(widget::base::focus(widget::event_next) == &b);
+
+  // the open box takes the focus: NEXT / PREV select the buttons, wrapping around
+  mb.show(nullptr, "Hi", widget::msgbox::ICON_NONE, "A\nB\nC", 1U);
+  CHECK(mb.has_focus());
+  CHECK(!b.has_focus());
+  CHECK_EQ(mb.get_selected(), 1U);
+  CHECK(widget::base::focus(widget::event_next) == &mb);
+  CHECK_EQ(mb.get_selected(), 2U);
+  CHECK(widget::base::focus(widget::event_next) == &mb);
+  CHECK_EQ(mb.get_selected(), 0U);
+  CHECK(widget::base::focus(widget::event_prev) == &mb);
+  CHECK_EQ(mb.get_selected(), 2U);
+
+  // ENTER down shows the pressed look, up releases it, the tap closes with the selected button
+  widget::base::focus(widget::event_down);
+  CHECK(vic_test::count_pixels(h, color::red) > 0U);
+  widget::base::focus(widget::event_up);
+  CHECK_EQ(vic_test::count_pixels(h, color::red), 0U);
+  CHECK(mb.is_open());
+  CHECK(widget::base::focus(widget::event_tap) == &mb);
+  CHECK(!mb.is_open());
+  CHECK_EQ(log.count, 1);
+  CHECK_EQ(log.result, 2U);
+  CHECK(b.has_focus());                                                    // the focus is back
+  CHECK(widget::base::focus(widget::event_next) == &b);
+
+  // a long ENTER closes too, a default button out of range selects the first one
+  mb.show(nullptr, "Hi", widget::msgbox::ICON_NONE, "A\nB", 7U);
+  CHECK_EQ(mb.get_selected(), 0U);
+  widget::base::focus(widget::event_long_tap);
+  CHECK_EQ(log.count, 2);
+  CHECK_EQ(log.result, 0U);
+
+  // a box without buttons takes all focus events, close() reports RESULT_NONE
+  mb.show(nullptr, "Wait", widget::msgbox::ICON_NONE, nullptr);
+  CHECK(widget::base::focus(widget::event_tap) == &mb);
+  CHECK(widget::base::focus(widget::event_next) == &mb);
+  CHECK(mb.is_open());
+  mb.close();
+  CHECK(!mb.is_open());
+  CHECK_EQ(log.count, 3);
+  CHECK_EQ(log.result, widget::msgbox::RESULT_NONE);
+  CHECK(b.has_focus());
+
+  // the destructor of an open box gives the focus back without the callback
+  {
+    widget::msgbox mb2(h, msgbox_config());
+    mb2.set_on_close(on_msgbox_close, &log);
+    mb2.show(nullptr, "Hi");
+    CHECK(mb2.has_focus());
+  }
+  CHECK(b.has_focus());
+  CHECK_EQ(log.count, 3);
+}
+
+
+TEST_CASE(widget_msgbox_close_and_chain)
+{
+  msgbox_head h;
+  widget::msgbox mb(h, msgbox_config());
+  msgbox_log_type log = { 0, 0xEEU, false, true };
+  mb.set_on_close(on_msgbox_close, &log);
+
+  // the close callback shows the next message: "first" (30 pixel) is 34 wide, the button at x 50
+  mb.show(nullptr, "first");
+  widget::base::event({ 64, 37 }, widget::event_tap);
+  CHECK_EQ(log.count, 1);
+  CHECK_EQ(log.result, 0U);
+  CHECK(mb.is_open());
+  CHECK(mb.has_focus());
+
+  // a show() on an open box closes it first
+  mb.show(nullptr, "third");
+  CHECK_EQ(log.count, 2);
+  CHECK_EQ(log.result, widget::msgbox::RESULT_NONE);
+  CHECK(mb.is_open());
+
+  // close() with an own result, a closed box isn't closed again
+  mb.close(5U);
+  CHECK_EQ(log.count, 3);
+  CHECK_EQ(log.result, 5U);
+  CHECK_EQ(mb.get_result(), 5U);
+  mb.close();
+  CHECK_EQ(log.count, 3);
+  CHECK_EQ(mb.get_result(), 5U);
+  CHECK(!mb.has_focus());
+
+  // without a callback the box just closes
+  mb.set_on_close(nullptr);
+  mb.show(nullptr, "x");
+  mb.close();
+  CHECK(!mb.is_open());
+  CHECK_EQ(log.count, 3);
+}
+
+
+TEST_CASE(widget_msgbox_icons)
+{
+  // the icon is two lines high (16 pixel), the disc has a radius of 7, the glyph has a 1 pixel stroke:
+  // "x" (6 pixel) right of it, no buttons: 2 + 16 + 2 + 6 + 2 wide, 2 + 16 + 2 high, the icon at 52 / 24
+  const color::value_type std_color[4] = { 0xFF1E88E5U, 0xFFFFB300U, 0xFFE53935U, 0xFF1E88E5U };
+  for (std::uint8_t icon = widget::msgbox::ICON_INFO; icon <= widget::msgbox::ICON_QUESTION; ++icon) {
+    msgbox_head h;
+    const color::value_type bg = h.pixel({ 0, 0 });
+    widget::msgbox mb(h, msgbox_config());
+    mb.show(nullptr, "x", icon, nullptr);
+    CHECK((drawn_rect(h, bg) == rect_type{ 50, 22, 78, 42 }));
+    const color::value_type c = std_color[icon - 1U];
+    CHECK(count_in(h, { 52, 24, 68, 40 }, c) > 70U);
+    CHECK_EQ(vic_test::count_pixels(h, c), count_in(h, { 52, 24, 68, 40 }, c));
+    // the glyph is cut out in the box color, at the center
+    CHECK_PIXELS(h, { { 59, 31 }, color::gray }, { { 59, 25 }, c });
+    // one color for all icons
+    msgbox_head h2;
+    widget::msgbox mb2(h2, msgbox_config(0U, color::magenta));
+    mb2.show(nullptr, "x", icon, nullptr);
+    CHECK_EQ(vic_test::count_pixels(h2, c), 0U);
+    CHECK_EQ(vic_test::count_pixels(h2, color::magenta), count_in(h, { 52, 24, 68, 40 }, c));
+  }
+  {
+    // XPM icon, 4 x 2: 2 + 4 + 2 + 6 + 2 wide, 2 + 8 + 2 high, the icon at the body top
+    msgbox_head h;
+    widget::msgbox mb(h, msgbox_config());
+    static const char* xpm[] = { "4 2 2 1", "a c #FF0000", "  c None", "aaaa", " aa " };
+    mb.show(nullptr, "x", xpm, nullptr);
+    CHECK_EQ(vic_test::count_pixels(h, color::red), 6U);
+    CHECK_PIXELS(h, { { 58, 28 }, color::red }, { { 61, 28 }, color::red }, { { 59, 29 }, color::red }, { { 58, 29 }, color::gray });
+    // the XPM renderer takes no events
+    CHECK(widget::base::event({ 58, 28 }, widget::event_tap) == &mb);
+  }
+  {
+    // larger icons scale, the glyph stroke grows
+    msgbox_head h;
+    widget::msgbox::config_type cfg = msgbox_config();
+    cfg.font = &ti_font_12;
+    widget::msgbox mb(h, cfg);
+    mb.anti_aliasing_enable(true);
+    mb.show(nullptr, nullptr, widget::msgbox::ICON_ERROR, nullptr);
+    CHECK(vic_test::count_pixels(h, std_color[2]) > 200U);
+  }
+}
+
+
+TEST_CASE(widget_msgbox_delta)
+{
+  // the reference: the box drawn with button "B" selected
+  msgbox_head ref;
+  {
+    widget::msgbox m(ref, msgbox_config());
+    m.show(nullptr, "Hi", widget::msgbox::ICON_INFO, "A\nB", 1U);
+  }
+  msgbox_head h;
+  widget::msgbox mb(h, msgbox_config());
+  mb.show(nullptr, "Hi", widget::msgbox::ICON_INFO, "A\nB", 0U);
+  CHECK_EQ(mb.get_selected(), 0U);
+
+  // NEXT draws only the two buttons (22 x 10 each) and gives the same picture
+  h.reset_counters();
+  widget::base::focus(widget::event_next);
+  CHECK_EQ(mb.get_selected(), 1U);
+  CHECK(h.pixel_set_count() >= 2U * 22U * 10U);
+  CHECK(h.pixel_set_count() <= 2U * (22U * 10U + 6U * 8U));
+  CHECK_SAME_BUFFER(h, ref);
+
+  // press and release draw one button
+  h.reset_counters();
+  widget::base::focus(widget::event_down);
+  CHECK(h.pixel_set_count() >= 22U * 10U);
+  CHECK(h.pixel_set_count() <= 22U * 10U + 6U * 8U);
+  h.reset_counters();
+  widget::base::event({ 0, 0 }, widget::event_up);
+  CHECK(h.pixel_set_count() <= 22U * 10U + 6U * 8U);
+  CHECK_SAME_BUFFER(h, ref);
+  // a second up draws nothing
+  h.reset_counters();
+  widget::base::event({ 0, 0 }, widget::event_up);
+  CHECK_EQ(h.pixel_set_count(), 0U);
 }
