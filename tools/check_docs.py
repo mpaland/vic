@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Checks that every head and widget header has a page on the website and vice versa.
+"""Checks that every head, widget and GUI adapter header has a page on the website and vice versa.
 
   src/head/<Name>.h      -> site/src/content/docs/heads/<name>.md             (lower case, '_' -> '-')
   src/widget/<name>.h    -> site/src/content/docs/reference/widgets/<name>.md
+  src/gui/<name>.h       -> site/src/content/docs/gui/<name>.md
 
 Run from anywhere: python tools/check_docs.py
 Exit code 1 if a page is missing or a page has no header (orphan).
@@ -19,6 +20,7 @@ DOCS = ROOT / 'site' / 'src' / 'content' / 'docs'
 CHECKS = [
     ('src/head', 'heads', set(), {'index'}),
     ('src/widget', 'reference/widgets', {'widget'}, {'index'}),
+    ('src/gui', 'gui', set(), {'index'}),
 ]
 
 

@@ -41,6 +41,7 @@ if(VIC_TOP_LEVEL)
   option(VIC_TEST_ASAN          "Build the tests with sanitizers"     OFF)
   option(VIC_BUILD_DEMOS        "Build the demos (graphic demos need Windows, X11 or SDL3)" ${WIN32})
   option(VIC_DEMO_SDL           "Build the graphic demos with the SDL head (needs SDL3)" OFF)
+  set(VIC_LVGL_DIR "" CACHE PATH "LVGL 9 checkout (the folder lvgl) for the test of the LVGL adapter gui/lvgl.h, empty = no LVGL")
 
   if(VIC_BUILD_TESTS)
     include(CTest)

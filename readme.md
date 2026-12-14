@@ -53,7 +53,8 @@ TFT, your controller has RAM for a framebuffer and you need advanced controls, t
 for the other cases: Write only or serial displays, controllers with their own GRAM and native fill commands,
 monochrome and odd devices (OLEDs, LED matrices, VFD text displays, seven segment), heterogeneous multihead setups and
 MCUs with a few KB of RAM. Both can be combined: a GUI framework's flush callback is exactly a `blit()`, so a VIC head
-can serve as its display driver.
+can serve as its display driver. For LVGL 9 the adapter `gui/lvgl.h` does it, `vic::gui::lvgl gui(head, buffer, size);`
+makes any head LVGL's display.
 
 ## VIC compared to other libraries
 How VIC compares to other popular embedded display libraries:
@@ -751,6 +752,8 @@ On Linux the demos need the Xlib headers (`sudo apt install libx11-dev`) and `-D
 `CMAKE_PREFIX_PATH` set to its `cmake` folder).
 The tests are compiled with `/W4 /WX /permissive-` (MSVC) resp. `-Wall -Wextra -Wpedantic -Wshadow -Werror` in strict
 C++11 mode (GCC, Clang); `-DVIC_TEST_ASAN=ON` builds them with address and undefined behaviour sanitizers.
+`-DVIC_LVGL_DIR=<path>/lvgl` (an LVGL 9 checkout) builds the test of the LVGL adapter `gui/lvgl.h` too (`vic_tests_lvgl`),
+VIC itself never needs LVGL.
 The test framework (`test/vic_test.h`) is self contained, the tests render on the `memory` head and compare the result
 with ASCII art rasters, so new primitives and heads are easy to test.
 

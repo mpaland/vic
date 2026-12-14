@@ -68,6 +68,34 @@ foreach(mod util color drv gpr dc shader txr tc sprite multihead heads avl perf 
   add_test(NAME vic.${mod} COMMAND vic_tests --filter ${mod}_)
 endforeach()
 
+# LVGL adapter (src/gui/lvgl.h): its own test program, only with -DVIC_LVGL_DIR=<LVGL 9 checkout, the folder
+# lvgl>, vic itself never needs LVGL. LVGL is built with its default warnings and test/lvgl/lv_conf.h, its
+# headers are system headers for the test (the vic warning set is not LVGL's).
+if(VIC_LVGL_DIR)
+  enable_language(C)
+  file(GLOB_RECURSE VIC_LVGL_SOURCES ${VIC_LVGL_DIR}/src/*.c)
+  add_library(vic_lvgl STATIC ${VIC_LVGL_SOURCES})
+  get_filename_component(VIC_LVGL_PARENT ${VIC_LVGL_DIR} DIRECTORY)
+  target_include_directories(vic_lvgl SYSTEM PUBLIC ${VIC_LVGL_PARENT} ${CMAKE_CURRENT_SOURCE_DIR}/lvgl)
+  target_compile_definitions(vic_lvgl PUBLIC LV_CONF_INCLUDE_SIMPLE)
+
+  add_executable(vic_tests_lvgl test_main.cpp test_gui_lvgl.cpp)
+  target_link_libraries(vic_tests_lvgl PRIVATE vic::vic vic_lvgl)
+  set_target_properties(vic_tests_lvgl PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+  if(MSVC)
+    target_compile_options(vic_tests_lvgl PRIVATE
+      /W4 /permissive- /utf-8 /EHsc /std:c++14 /Zc:__cplusplus
+      $<$<BOOL:${VIC_WARNINGS_AS_ERRORS}>:/WX>
+    )
+  else()
+    target_compile_options(vic_tests_lvgl PRIVATE
+      -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion
+      $<$<BOOL:${VIC_WARNINGS_AS_ERRORS}>:-Werror>
+    )
+  endif()
+  add_test(NAME vic.gui_lvgl COMMAND vic_tests_lvgl --filter gui_lvgl_)
+endif()
+
 # micro benchmark (not a test)
 add_executable(vic_bench bench.cpp)
 target_link_libraries(vic_bench PRIVATE vic::vic)

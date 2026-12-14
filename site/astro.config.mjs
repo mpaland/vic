@@ -84,6 +84,7 @@ export default defineConfig({
 					],
 				},
 				{ label: 'Heads', collapsed: true, items: [{ autogenerate: { directory: 'heads' } }] },
+				{ label: 'GUI frameworks', collapsed: true, items: [{ autogenerate: { directory: 'gui' } }] },
 				{ label: 'Examples', items: [{ autogenerate: { directory: 'examples' } }] },
 				...page('changelog'),
 			],
