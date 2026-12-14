@@ -128,4 +128,5 @@ int main()
 
 (`get_text_singlehead()`, a 16 x 4 `windows_text`, is left out above.) CMake builds every demo as `vic_<demo>`
 together with `windows/main.cpp` and links `user32` and `gdi32`; `build.cmd` locates Visual Studio, see
-[Installation](/vic/getting-started/installation/). The Linux counterpart is the [`x11`](/vic/heads/x11/) head.
+[Installation](/vic/getting-started/installation/). The Linux counterpart is the [`x11`](/vic/heads/x11/) head, the
+[`sdl`](/vic/heads/sdl/) head runs on every platform.

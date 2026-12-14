@@ -10,7 +10,7 @@ Every vic program has the same three parts: a **head** (the display driver), a *
 
 ## 1. Create the head
 
-A head is the driver of one display with its controller. On the desktop the `windows` and `x11` heads emulate a
+A head is the driver of one display with its controller. On the desktop the `windows`, `x11` and `sdl` heads emulate a
 display in a window, which is the fastest way to develop:
 
 ```cpp
@@ -28,6 +28,15 @@ On Linux the `x11` head takes the same parameters and only needs Xlib (link with
 #include "head/X11.h"
 
 vic::head::x11<240, 120, 240, 120> head(0U, 0U, 100U, 100U, 4U, 4U);
+head.init();
+```
+
+The [`sdl`](/vic/heads/sdl/) head takes the same parameters on Windows, Linux and macOS and needs SDL3:
+
+```cpp
+#include "head/SDL.h"
+
+vic::head::sdl<240, 120, 240, 120> head(0U, 0U, 100U, 100U, 4U, 4U);
 head.init();
 ```
 

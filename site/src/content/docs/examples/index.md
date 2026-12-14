@@ -20,13 +20,15 @@ cmake --build build
 ```
 
 `VIC_BUILD_DEMOS` is on by default on Windows. On Linux the demos need the Xlib headers (`sudo apt install libx11-dev`),
-without X11 they are skipped. Every demo becomes a target `vic_<demo>`, e.g. `vic_demo_gauges`, built as C++14 with
+without X11 they are skipped. With `-DVIC_DEMO_SDL=ON` they run on the [SDL head](/vic/heads/sdl/) on any platform
+(Windows, Linux, macOS). Every demo becomes a target `vic_<demo>`, e.g. `vic_demo_gauges`, built as C++14 with
 `/W4` (MSVC) resp. `-Wall -Wextra`. See [Installation](/vic/getting-started/installation/) for the tests.
 
 ## How a demo runs
 
-`demo/windows/main.cpp` (linked on Windows, with the [Windows head](/vic/heads/windows/)) and `demo/linux/main.cpp`
-(linked on Linux, with the [X11 head](/vic/heads/x11/)) provide three things:
+`demo/windows/main.cpp` (linked on Windows, with the [Windows head](/vic/heads/windows/)), `demo/linux/main.cpp`
+(linked on Linux, with the [X11 head](/vic/heads/x11/)) and `demo/sdl/main.cpp` (linked with `-DVIC_DEMO_SDL=ON`, with
+the [SDL head](/vic/heads/sdl/)) provide three things:
 
 ```cpp
 // a 320 x 200 pixel window with zoom factor 2

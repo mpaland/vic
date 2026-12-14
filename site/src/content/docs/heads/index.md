@@ -38,6 +38,7 @@ hardware only through the I/O functions declared in `src/io.h`, which your platf
 | [`dummy`](/vic/heads/dummy/) | null head, swallows everything | none | none |
 | [`windows`](/vic/heads/windows/), [`windows_text`](/vic/heads/windows/) | display emulation in a Win32 window | RGB888 | Win32 GDI |
 | [`x11`](/vic/heads/x11/) | display emulation in an X11 window | RGB888 | Xlib |
+| [`sdl`](/vic/heads/sdl/) | display emulation in an SDL window (Windows, Linux, macOS) | RGB888 | SDL3 |
 | [`skeleton`](/vic/heads/skeleton/) | template for a new head |  |  |
 
 Every device head has a small demo program in `demo/heads/<head>.cpp` (CMake target `vic_head_<head>`), linked
@@ -148,7 +149,7 @@ demos name it.
 `drv` distinguishes the screen (the drawing buffer) from the viewport (the visible window of the physical
 display). `viewport_set()` moves the viewport over a larger screen and calls `present()`. Only heads with their
 own buffer support a viewport larger than the display: [`memory`](/vic/heads/memory/),
-[`dummy`](/vic/heads/dummy/), [`windows`](/vic/heads/windows/), [`x11`](/vic/heads/x11/) and the
+[`dummy`](/vic/heads/dummy/), [`windows`](/vic/heads/windows/), [`x11`](/vic/heads/x11/), [`sdl`](/vic/heads/sdl/) and the
 [skeleton](/vic/heads/skeleton/) template take viewport sizes and offsets. The device heads have screen = viewport.
 
 ## I/O abstraction

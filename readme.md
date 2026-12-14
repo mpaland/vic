@@ -86,7 +86,7 @@ How VIC compares to other popular embedded display libraries:
 | UTF-8 | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
 | Widgets | 28 (charts, gauges, sliders, buttons, keyboard, menu ...) | 30+ with layouts, styles, themes | one button | one button | one button | menus and dialogs |
 | Input | touch event routing, focus with NEXT / ENTER or a rotary knob | touch, keypad, encoder | touch drivers | touch driver (XPT2046) | ❌ | buttons, encoder |
-| PC simulator | Windows, X11 | SDL, X11, Wayland, Windows | SDL, OpenCV, Linux framebuffer | ❌ | ❌ | SDL |
+| PC simulator | Windows, X11, SDL | SDL, X11, Wayland, Windows | SDL, OpenCV, Linux framebuffer | ❌ | ❌ | SDL |
 | Unit tests on every commit | ✅ | ✅ | build checks | ❌ | one host test | build tests |
 
 Status November 2026: LVGL 9.6, LovyanGFX 1.3, TFT_eSPI 2.5.43, Adafruit GFX 1.13, U8g2 2.36.
@@ -281,6 +281,7 @@ Available heads are:
 | `dummy` | Null head |
 | `windows` | Emulates a display in a Win32 window |
 | `x11` | Emulates a display in an X11 window (Linux, only Xlib needed) |
+| `sdl` | Emulates a display in an SDL window (Windows, Linux, macOS, needs SDL3) |
 | `skeleton` | Template for new heads |
 
 `skeleton.h` is the template for new heads. `src/head/doc/` holds a programming summary (`*.md`) of each
@@ -459,6 +460,13 @@ On Linux the `x11` head takes the same parameters, it only needs Xlib (link with
 #include "head/X11.h"
 
 vic::head::x11<240, 120, 240, 120> _head(0U, 0U, 100U, 100U, 4U, 4U);
+_head.init();
+```
+The `sdl` head takes the same parameters on Windows, Linux and macOS, it needs SDL3 (CMake: `SDL3::SDL3`):
+```c++
+#include "head/SDL.h"
+
+vic::head::sdl<240, 120, 240, 120> _head(0U, 0U, 100U, 100U, 4U, 4U);
 _head.init();
 ```
 
@@ -712,8 +720,8 @@ util::isqrt(value);  util::distance_squared(v0, v1);  util::abs(value);  util::m
 
 ## Building and testing
 VIC itself is header only and needs no build. The repository contains a CMake project which builds the unit tests
-(`test/`) and, on Windows and Linux (X11), the demos (`demo/`): a clock, a sprite demo (`demo_sprite.cpp` with sprite sheets,
-rotation and anti aliasing), the anti aliasing comparison (`demo_aa.cpp`), a font demo (`demo_font.cpp`, cycles
+(`test/`) and, on Windows, Linux (X11) and with SDL3 on any platform, the demos (`demo/`): a clock, a sprite demo
+(`demo_sprite.cpp` with sprite sheets, rotation and anti aliasing), the anti aliasing comparison (`demo_aa.cpp`), a font demo (`demo_font.cpp`, cycles
 through all fonts with a pangram, digits and Latin-1 samples), the widget demo (`demo_widget.cpp`, every widget
 with its features), the gauge demo (`demo_gauges.cpp`, an aircraft engine page), the input demo
 (`demo_input.cpp`, a settings page operated by a simulated touch), the keyboard demo (`demo_keyboard.cpp`, text
@@ -733,6 +741,9 @@ ctest --test-dir build --output-on-failure
 ```
 On Windows just run `build.cmd [Debug|Release]` from a normal shell, it locates Visual Studio and does the above.
 On Linux the demos need the Xlib headers (`sudo apt install libx11-dev`) and `-DVIC_BUILD_DEMOS=ON`.
+`-DVIC_DEMO_SDL=ON` builds the demos with the `sdl` head instead, on Windows, Linux and macOS (SDL3, e.g.
+`sudo apt install libsdl3-dev`, `brew install sdl3` or the `SDL3-devel-<version>-VC.zip` release with
+`CMAKE_PREFIX_PATH` set to its `cmake` folder).
 The tests are compiled with `/W4 /WX /permissive-` (MSVC) resp. `-Wall -Wextra -Wpedantic -Wshadow -Werror` in strict
 C++11 mode (GCC, Clang); `-DVIC_TEST_ASAN=ON` builds them with address and undefined behaviour sanitizers.
 The test framework (`test/vic_test.h`) is self contained, the tests render on the `memory` head and compare the result

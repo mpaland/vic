@@ -202,7 +202,7 @@ shows on monochrome displays.
 
 `demo/demo_focus.cpp` operates a 128 x 64 monochrome display (a 1 bit `framebuffer`) with a rotary knob: a
 [menu](/vic/reference/widgets/menu/) with a submenu with OK / Cancel, values and editor pages for a name (QWERTY
-keyboard) and a PIN (numeric pad with OK / Cancel buttons). On Windows the mouse wheel turns the knob and a click
+keyboard) and a PIN (numeric pad with OK / Cancel buttons). On Windows and with the [SDL head](/vic/heads/sdl/) the mouse wheel turns the knob and a click
 presses it (a long click is a long press). Without knob input the demo plays a script.
 
 A rotary knob maps to the focus like this: turn right / left = `event_next` / `event_prev`, press = `event_down`, then

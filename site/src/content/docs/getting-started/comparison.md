@@ -35,7 +35,7 @@ How vic compares to other popular embedded display libraries:
 | UTF-8 | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
 | [Widgets](/vic/reference/widgets/) | 28 (charts, gauges, sliders, buttons, keyboard, menu ...) | 30+ with layouts, styles, themes | one button | one button | one button | menus and dialogs |
 | Input | touch event routing, focus with NEXT / ENTER or a rotary knob | touch, keypad, encoder | touch drivers | touch driver (XPT2046) | ❌ | buttons, encoder |
-| PC simulator | Windows, X11 | SDL, X11, Wayland, Windows | SDL, OpenCV, Linux framebuffer | ❌ | ❌ | SDL |
+| PC simulator | Windows, X11, SDL | SDL, X11, Wayland, Windows | SDL, OpenCV, Linux framebuffer | ❌ | ❌ | SDL |
 | Unit tests on every commit | ✅ | ✅ | build checks | ❌ | one host test | build tests |
 
 Status November 2026: LVGL 9.6, LovyanGFX 1.3, TFT_eSPI 2.5.43, Adafruit GFX 1.13, U8g2 2.36.

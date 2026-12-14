@@ -59,7 +59,7 @@ for the details.
 ## Building the tests and demos
 
 vic itself needs no build. The repository contains a CMake project which builds the unit tests (`test/`) and, on
-Windows and Linux (X11), the demos (`demo/`):
+Windows, Linux (X11) and with SDL3 on any platform, the demos (`demo/`):
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -68,7 +68,9 @@ ctest --test-dir build --output-on-failure
 ```
 
 On Windows `build.cmd [Debug|Release]` locates Visual Studio and does the above. On Linux the demos need the Xlib
-headers (`sudo apt install libx11-dev`) and `-DVIC_BUILD_DEMOS=ON`.
+headers (`sudo apt install libx11-dev`) and `-DVIC_BUILD_DEMOS=ON`. `-DVIC_DEMO_SDL=ON` builds the demos with the
+[`sdl`](/vic/heads/sdl/) head instead, on Windows, Linux and macOS (SDL3, e.g. `sudo apt install libsdl3-dev`,
+`brew install sdl3` or the `SDL3-devel-<version>-VC.zip` release with `CMAKE_PREFIX_PATH` set to its `cmake` folder).
 
 The tests are compiled with `/W4 /WX /permissive-` (MSVC) and `-Wall -Wextra -Wpedantic -Wshadow -Werror` in strict
 C++11 mode (GCC, Clang). `-DVIC_TEST_ASAN=ON` builds them with address and undefined behaviour sanitizers. The test
