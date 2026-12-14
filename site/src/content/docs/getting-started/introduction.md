@@ -38,7 +38,8 @@ uses no heap, no STL and no floating point.
 
 vic is not a fully loaded window manager with dialogs and a theme engine. If you need an advanced windowed GUI, there
 are libraries like LVGL, µC/GUI or StWin for that. Such a library can use vic as its rendering and display driver
-layer: a GUI framework's flush callback is exactly a `blit()`, so a vic head can serve as its display driver.
+layer: a GUI framework's flush callback is exactly a `blit()`, so a vic head can serve as its display driver. The
+[`lvgl`](/vic/gui/lvgl/) adapter does that for LVGL.
 
 **vic or a GUI framework?** vic is a graphic and widget rendering and display driver layer. If your display is a TFT,
 your controller has RAM for a framebuffer and you need advanced controls and themes, a GUI framework is the right
