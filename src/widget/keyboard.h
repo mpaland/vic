@@ -58,6 +58,8 @@
 // - focus (see base::focus()): the focused key is drawn like a pressed key, NEXT / PREV move to the next /
 //   previous key, past the last / first key the focus passes on, ENTER enters the focused key, after
 //   enter and cancel the focus passes on, the entry is done
+// - keep_focus() keeps the focus on the keyboard: NEXT / PREV wrap around at the last / first key, enter and
+//   cancel keep the focus, e.g. for a modal entry which ends itself (see textinput.h)
 // - monochrome displays: keys black, border and text white, pressed key white with color_text_pressed black,
 //   and a font without anti aliasing (LCD_6x8, LCD_6x10), anti aliased edges switch on and make the glyphs bold
 //
@@ -125,6 +127,7 @@ private:
   std::uint8_t  focus_row_;   // row of the focused key, valid while has_focus()
   std::uint8_t  focus_idx_;   // index of the focused key in its row
   std::uint16_t key_;         // last entered key
+  bool          keep_;        // the focus stays on the keyboard, see keep_focus()
 
 
 public:
@@ -145,6 +148,7 @@ public:
     , focus_row_(0U)
     , focus_idx_(0U)
     , key_(KEY_NONE)
+    , keep_(false)
   { }
 
 
@@ -221,6 +225,17 @@ public:
 
 
   /**
+   * Keep the focus on the keyboard: NEXT / PREV wrap around at the last / first key, enter and cancel don't
+   * pass the focus on, the owner of the keyboard ends the entry (e.g. a modal text input)
+   * \param keep True to keep the focus
+   */
+  inline void keep_focus(bool keep = true)
+  {
+    keep_ = keep;
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
@@ -277,7 +292,8 @@ protected:
 
   /**
    * Focus: NEXT / PREV move to the next / previous key, past the last / first key the focus passes on,
-   * ENTER acts like a tap on the focused key, after enter and cancel the focus passes on
+   * ENTER acts like a tap on the focused key, after enter and cancel the focus passes on;
+   * with keep_focus() NEXT / PREV wrap around and the focus stays after enter and cancel
    */
   virtual bool on_focus(event_type ev) final
   {
@@ -293,11 +309,13 @@ protected:
       if (ev == event_next) {
         if (key_code(row, static_cast<std::uint8_t>(idx + 1U)) != 0U) { ++idx; }
         else if (row + 1U < rows)                                       { ++row; idx = 0U; }
+        else if (keep_)                                                 { row = 0U; idx = 0U; }
         else                                                            { return false; }
       }
       else {
         if (idx > 0U)      { --idx; }
         else if (row > 0U) { --row; idx = last_key(row); }
+        else if (keep_)    { row = static_cast<std::uint8_t>(rows - 1U); idx = last_key(row); }
         else               { return false; }
       }
       const std::uint8_t r0 = focus_row_, i0 = focus_idx_;
@@ -312,9 +330,9 @@ protected:
     rect_type c;
     key_at(focus_row_, focus_idx_, c);
     on_event({ static_cast<std::int16_t>(c.left + c.width() / 2), static_cast<std::int16_t>(c.top + c.height() / 2) }, ev);
-    // enter and cancel end the entry: the focus passes on
+    // enter and cancel end the entry: the focus passes on, unless the keyboard keeps it
     const std::uint16_t code = key_code(focus_row_, focus_idx_);
-    return !(((ev == event_tap) || (ev == event_long_tap)) && ((code == KEY_ENTER) || (code == KEY_CANCEL)));
+    return keep_ || !(((ev == event_tap) || (ev == event_long_tap)) && ((code == KEY_ENTER) || (code == KEY_CANCEL)));
   }
 
 

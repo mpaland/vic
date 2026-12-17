@@ -34,7 +34,7 @@ How vic compares to other popular embedded display libraries:
 | Scalable [vector fonts](/vic/reference/fonts/) | ✅ | optional (Tiny TTF, FreeType) | ✅ (own vector format, TTF via FreeType) | ❌ | ❌ | ❌ | ❌ |
 | [SVG](/vic/reference/widgets/svg/) rendering | ✅ (SVG Tiny subset, no heap, no float) | optional (ThorVG) | optional (ThorVG, NanoVG, OpenVG, VGLite or NemaVG) | ❌ | ❌ | ❌ | ❌ |
 | UTF-8 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (custom fonts) | ✅ |
-| [Widgets](/vic/reference/widgets/) | 29 (charts, gauges, sliders, buttons, keyboard, menu, message box ...) | 30+ with layouts, styles, themes | 31 with dialogs and skinning | one button | one button | one button | menus and dialogs |
+| [Widgets](/vic/reference/widgets/) | 30 (charts, gauges, sliders, buttons, keyboard, menu, message box ...) | 30+ with layouts, styles, themes | 31 with dialogs and skinning | one button | one button | one button | menus and dialogs |
 | Input | touch event routing, focus with NEXT / ENTER or a rotary knob | touch, keypad, encoder | touch, multi-touch, mouse, joystick, keyboard focus | touch drivers | touch driver (XPT2046) | ❌ | buttons, encoder |
 | PC simulator | Windows, X11, SDL | SDL, X11, Wayland, Windows | Windows, web browser (emWin4Web) | SDL, OpenCV, Linux framebuffer | ❌ | ❌ | SDL |
 | Unit tests on every commit | ✅ | ✅ | not public | build checks | ❌ | one host test | build tests |

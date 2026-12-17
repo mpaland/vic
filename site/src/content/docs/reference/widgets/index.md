@@ -149,6 +149,7 @@ Widgets react to these events by themselves:
 | `menu` | A tap acts on the item like ENTER, a long tap cancels / goes back, in value edit mode taps on the row halves step the value |
 | `roller` | Dragging (`event_down` at every move) selects one option per slot height, `event_tap` on an outer slot selects its option |
 | `msgbox` | While open it takes every event: `event_down` / `event_up` press and release a button, `event_tap` / `event_long_tap` on a button close the box with its index |
+| `textinput` | While open it takes every event: its keyboard and field get theirs like with an `editor`, enter closes the box accepted, cancel / long enter not accepted |
 | all others | no own reaction, the event handler is still called (a LED can act as a button) |
 
 The [input example](/vic/examples/input/) operates a complete settings page with a simulated touch.
@@ -194,6 +195,7 @@ if (enter_released) {
 | `menu` | Its list | Next / previous item, in value edit mode the value up / down (wraps) | Opens, toggles, edits or accepts the item; long ENTER cancels / goes back |
 | `roller` | Frame in `color_text` | Next / previous option, NEXT wraps from the last to the first | Accepts: the handler gets the tap, the focus moves on |
 | `msgbox` | Takes the focus at `show()`, the selected button is inverted | Next / previous button, wraps | Closes the box with the selected button, the focus goes back |
+| `textinput` | Its keyboard takes the focus at `show()` if a widget had it | Next / previous key, wraps | Enters the focused key, enter / cancel close the box, the focus goes back |
 | all others | Not focusable | | |
 
 With NEXT wrapping around, two buttons reach every value of a slider or spinbox. A focus change redraws the two
@@ -241,4 +243,5 @@ on release `event_up` and `event_tap`, or `event_long_tap` after a long press.
 | [`svg`](/vic/reference/widgets/svg/) | `widget/svg.h` | SVG icons out of the flash, tinted or in their own colors |
 | [`toggle`](/vic/reference/widgets/switch/) | `widget/switch.h` | On / off switch with a sliding knob |
 | [`textbox`](/vic/reference/widgets/textbox/) | `widget/textbox.h` | Multi line text with word wrap and scrolling |
+| [`textinput`](/vic/reference/widgets/textinput/) | `widget/textinput.h` | Modal text input: a caption, an edit field and an on-screen keyboard |
 | [`vumeter`](/vic/reference/widgets/vumeter/) | `widget/vumeter.h` | Segmented level meter with color zones or a gradient |

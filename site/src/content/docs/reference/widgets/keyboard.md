@@ -188,6 +188,16 @@ bool get_shift() const;
 Set the shift state: `shift` for a one-shot shift, with `lock` for caps lock. Only the keys whose caption changes
 and the shift key are drawn.
 
+### keep_focus
+
+```cpp
+void keep_focus(bool keep = true);
+```
+
+Keep the focus on the keyboard: NEXT / PREV wrap around at the last / first key, and enter and cancel don't pass
+the focus on. The owner of the keyboard ends the entry, as the modal [textinput](/vic/reference/widgets/textinput/)
+does.
+
 ### redraw
 
 ```cpp
@@ -217,4 +227,5 @@ With `base::focus()` the keyboard is operated by buttons (see
 `event_prev` at its last key), the focused key is drawn like a pressed key. `event_next` / `event_prev` move to the
 next / previous key, row by row, past the last / first key the focus moves to the next widget. ENTER
 (`event_down`, `event_up`, `event_tap`, `event_long_tap`) acts on the focused key like a touch. The focus stays, except
-on enter and cancel: they end the entry, so the focus moves to the next widget.
+on enter and cancel: they end the entry, so the focus moves to the next widget. With `keep_focus()` the focus stays
+in the keyboard: NEXT / PREV wrap around, and enter and cancel keep it.

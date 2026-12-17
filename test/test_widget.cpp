@@ -33,6 +33,7 @@
 #include "widget/chart.h"
 #include "widget/qrcode.h"
 #include "widget/msgbox.h"
+#include "widget/textinput.h"
 #include "font/LCD_6x8.h"
 #include "font/Montserrat_12_aa2.h"
 #include "font/Orbitron_24_aa4.h"
@@ -4709,4 +4710,303 @@ TEST_CASE(widget_msgbox_delta)
   h.reset_counters();
   widget::base::event({ 0, 0 }, widget::event_up);
   CHECK_EQ(h.pixel_set_count(), 0U);
+}
+
+
+TEST_CASE(widget_keyboard_keep_focus)
+{
+  // numeric pad, 3 x 4 keys of 10 x 10 pixel, the bottom row is '.', '0' and enter
+  head::memory<96, 30> t;
+  widget::editfield ti(t, editfield_config(&test_font, 0U, 0U));
+  head::memory<30, 40> h;
+  const kb_type::layout_type* layouts[] = { &kb_type::layout_numeric() };
+  kb_type kb(h, keyboard_config(layouts, 1U, { 0, 0, 30, 40 }));
+  const widget::button::config_type bt_cfg = { { 0, 0, 20, 10 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none };
+  head::memory<20, 10> hb;
+  widget::button bt(hb, bt_cfg);
+  ti.init(); kb.init(); bt.init();
+  const widget::editor::config_type ed_cfg = { &kb, &ti };
+  widget::editor ed(t, ed_cfg);
+  event_count_type cnt = { 0, 0, 0, 0 };
+  ed.set_event_handler(count_event, &cnt);
+  kb.keep_focus();
+
+  // PREV at the first key wraps to the last key, NEXT at the last key back to the first one
+  CHECK(widget::base::focus(widget::event_next) == &kb);
+  CHECK(widget::base::focus(widget::event_prev) == &kb);
+  CHECK(count_in(h, { 20, 30, 30, 40 }, color::red) > 50U);
+  CHECK_EQ(count_in(h, { 0, 0, 10, 10 }, color::red), 0U);
+  CHECK(widget::base::focus(widget::event_next) == &kb);
+  CHECK(count_in(h, { 0, 0, 10, 10 }, color::red) > 50U);
+  widget::base::focus(widget::event_tap);                       // '1'
+  CHECK(strcmp(ti.get_text(), "1") == 0);
+
+  // enter keeps the focus, the editor reports the end
+  widget::base::focus(widget::event_prev);
+  CHECK(widget::base::focus(widget::event_tap) == &kb);
+  CHECK_EQ(kb.get_key(), kb_type::KEY_ENTER);
+  CHECK_EQ(cnt.tap, 1);
+  CHECK(kb.has_focus());
+  CHECK(!bt.has_focus());
+
+  // without keep_focus() the focus passes on again
+  kb.keep_focus(false);
+  CHECK(widget::base::focus(widget::event_tap) == &bt);
+}
+
+
+///////////////////////////////////////////////////////////////////////////////
+// T E X T   I N P U T
+//
+
+namespace {
+
+// 104 x 64, sharp corners, no border, padding 2, LCD 6x8 (8 pixel high, 6 wide), QWERTY + symbols:
+// caption bar 0..10, field 2..102 x 12..24, keyboard 2..102 x 26..62, 4 rows of 9 pixel, a unit is 10 pixel
+typedef head::memory<104, 64> textinput_head;
+
+widget::textinput::config_type textinput_config()
+{
+  const widget::textinput::config_type cfg = { { 0, 0, 0, 0 }, 0U, 2U, 0U, 0U, 0U, &test_font, nullptr, nullptr, 0U,
+                                               color::white, color::gray, color::none,
+                                               color::yellow, color::blue,
+                                               color::black, color::cyan,
+                                               color::darkgray, color::green, color::red, color::black };
+  return cfg;
+}
+
+// close callback log
+struct textinput_log_type {
+  int   count;        // calls
+  bool  accepted;     // last result
+  bool  open;         // is_open() in the callback
+  char  text[16];     // get_text() in the callback
+};
+
+void on_textinput_close(widget::textinput& box, bool accepted, void* arg)
+{
+  textinput_log_type* log = static_cast<textinput_log_type*>(arg);
+  log->count++;
+  log->accepted = accepted;
+  log->open     = box.is_open();
+  std::size_t n = 0U;
+  for (const char* t = box.get_text(); (*t != 0) && (n < sizeof(log->text) - 1U); ++t) {
+    log->text[n++] = *t;
+  }
+  log->text[n] = 0;
+}
+
+// key centers of the QWERTY layout in the textinput_head
+const vertex_type ti_key_q      = { 7, 30 };
+const vertex_type ti_key_w      = { 17, 30 };
+const vertex_type ti_key_a      = { 12, 39 };
+const vertex_type ti_key_shift  = { 9, 48 };
+const vertex_type ti_key_bs     = { 94, 48 };
+const vertex_type ti_key_switch = { 12, 57 };
+const vertex_type ti_key_cancel = { 27, 57 };
+const vertex_type ti_key_space  = { 52, 57 };
+const vertex_type ti_key_enter  = { 92, 57 };
+
+} // namespace
+
+
+TEST_CASE(widget_textinput_layout)
+{
+  textinput_head h;
+  const color::value_type bg = h.pixel({ 0, 0 });
+  widget::textinput in(h, textinput_config());
+  CHECK((in.get_field_rect() == rect_type{ 2, 12, 102, 24 }));
+  CHECK((in.get_keyboard_rect() == rect_type{ 2, 26, 102, 62 }));
+
+  // closed: draws nothing, takes no events
+  in.init();
+  CHECK_EQ(h.pixel_set_count(), 0U);
+  CHECK(!in.is_open());
+  CHECK(widget::base::event({ 50, 30 }, widget::event_tap) == nullptr);
+  CHECK(widget::base::event({ 50, 18 }, widget::event_tap) == nullptr);
+
+  // open: the whole screen, caption bar, field with the text, keys
+  in.show("Find", "ab");
+  CHECK(in.is_open());
+  CHECK((drawn_rect(h, bg) == rect_type{ 0, 0, 104, 64 }));
+  CHECK(count_in(h, { 0, 0, 104, 10 }, color::blue) > 600U);              // caption bar
+  CHECK(count_in(h, { 2, 1, 40, 9 }, color::yellow) > 0U);               // caption
+  CHECK_EQ(count_in(h, { 0, 10, 104, 64 }, color::blue), 0U);
+  CHECK(count_in(h, { 2, 12, 102, 24 }, color::white) > 0U);             // the text in the field
+  CHECK(count_in(h, { 2, 12, 102, 24 }, color::cyan) > 0U);              // the cursor
+  CHECK(count_in(h, { 2, 26, 102, 44 }, color::darkgray) > 1000U);       // char keys
+  CHECK(count_in(h, { 82, 53, 102, 62 }, color::green) > 100U);          // enter is a special key
+  CHECK(strcmp(in.get_text(), "ab") == 0);
+
+  // redraw() / init() of the open box draw it again
+  h.reset_counters();
+  in.init();
+  CHECK(h.pixel_set_count() >= 104U * 64U);
+
+  // a configured rect: the box stays inside it
+  textinput_head h2;
+  widget::textinput::config_type cfg = textinput_config();
+  cfg.rect         = { 10, 4, 94, 60 };
+  cfg.radius       = 3U;
+  cfg.color_border = color::magenta;
+  widget::textinput in2(h2, cfg);
+  CHECK((in2.get_field_rect() == rect_type{ 13, 17, 91, 29 }));
+  CHECK((in2.get_keyboard_rect() == rect_type{ 13, 31, 91, 57 }));
+  in2.show(nullptr);
+  CHECK((drawn_rect(h2, bg) == rect_type{ 10, 4, 94, 60 }));
+  CHECK_PIXELS(h2, { { 10, 4 }, bg }, { { 93, 59 }, bg }, { { 50, 4 }, color::magenta }, { { 10, 30 }, color::magenta });
+  CHECK_EQ(in2.get_text()[0], 0);
+  in2.close();
+  in.close();
+}
+
+
+TEST_CASE(widget_textinput_touch)
+{
+  textinput_head h;
+  // a button below the box, the box is created last
+  const widget::button::config_type under_cfg = { { 0, 0, 104, 64 }, 0U, &test_font, nullptr, color::white, color::darkgray, color::magenta, color::none };
+  widget::button under(h, under_cfg);
+  under.init();
+  event_count_type cnt = { 0, 0, 0, 0 };
+  under.set_event_handler(count_event, &cnt);
+  widget::textinput in(h, textinput_config());
+  textinput_log_type log = { 0, false, false, "" };
+  in.set_on_close(on_textinput_close, &log);
+
+  // closed: transparent for events
+  CHECK(widget::base::event({ 50, 30 }, widget::event_tap) == &under);
+  CHECK_EQ(cnt.tap, 1);
+
+  // typing: chars, shift, backspace, space
+  in.show("Find", "ab");
+  tap(ti_key_q);
+  tap(ti_key_w);
+  CHECK(strcmp(in.get_text(), "abqw") == 0);
+  tap(ti_key_bs);
+  tap(ti_key_shift);
+  tap(ti_key_a);
+  tap(ti_key_space);
+  CHECK(strcmp(in.get_text(), "abqA ") == 0);
+  CHECK_EQ(cnt.tap, 1);                                                   // nothing reached the button
+
+  // the open box takes every event: caption, padding and the key gaps
+  CHECK(widget::base::event({ 50, 5 }, widget::event_tap) == &in);
+  CHECK(widget::base::event({ 1, 40 }, widget::event_tap) == &in);
+  CHECK(widget::base::event({ 50, 18 }, widget::event_tap) != &under);   // the field
+  CHECK_EQ(cnt.tap, 1);
+
+  // enter accepts: closed in the callback, the text stays readable
+  tap(ti_key_enter);
+  CHECK(!in.is_open());
+  CHECK_EQ(log.count, 1);
+  CHECK(log.accepted);
+  CHECK(!log.open);
+  CHECK(strcmp(log.text, "abqA ") == 0);
+  CHECK(in.is_accepted());
+  CHECK(strcmp(in.get_text(), "abqA ") == 0);
+  CHECK(widget::base::event({ 50, 30 }, widget::event_tap) == &under);
+
+  // cancel restores the text of show()
+  in.show(nullptr, "xy");
+  tap(ti_key_q);
+  tap(ti_key_cancel);
+  CHECK_EQ(log.count, 2);
+  CHECK(!log.accepted);
+  CHECK(!in.is_accepted());
+  CHECK(strcmp(log.text, "xy") == 0);
+
+  // a long tap on enter cancels too
+  in.show(nullptr, "xy");
+  tap(ti_key_q);
+  tap(ti_key_enter, widget::event_long_tap);
+  CHECK_EQ(log.count, 3);
+  CHECK(!log.accepted);
+  CHECK(strcmp(log.text, "xy") == 0);
+
+  // the next show() starts without shift and with the first layout
+  in.show(nullptr, nullptr);
+  tap(ti_key_shift);
+  in.close(true);
+  CHECK_EQ(log.count, 4);
+  CHECK(log.accepted);
+  in.show(nullptr, nullptr);
+  tap(ti_key_q);
+  CHECK(strcmp(in.get_text(), "q") == 0);
+  tap(ti_key_switch);
+  in.close();
+  CHECK_EQ(log.count, 5);
+  CHECK(strcmp(log.text, "") == 0);
+  in.show(nullptr, nullptr);
+  tap(ti_key_q);
+  CHECK(strcmp(in.get_text(), "q") == 0);
+
+  // show() on an open box closes it first, not accepted
+  in.show("next", "z");
+  CHECK_EQ(log.count, 6);
+  CHECK(!log.accepted);
+  CHECK(in.is_open());
+  CHECK(strcmp(in.get_text(), "z") == 0);
+
+  // close() cancels, a second close() does nothing
+  in.close();
+  in.close();
+  CHECK_EQ(log.count, 7);
+  CHECK(!log.accepted);
+  CHECK(strcmp(in.get_text(), "z") == 0);
+}
+
+
+TEST_CASE(widget_textinput_focus)
+{
+  textinput_head h;
+  const widget::button::config_type bt_cfg = { { 0, 0, 20, 10 }, 0U, &test_font, nullptr, color::white, color::darkgray, color::magenta, color::none };
+  widget::button bt(h, bt_cfg);
+  bt.init();
+  widget::textinput in(h, textinput_config());
+  textinput_log_type log = { 0, false, false, "" };
+  in.set_on_close(on_textinput_close, &log);
+
+  // a touch application: nothing has the focus, the box takes none, no key is drawn focused
+  in.show(nullptr, nullptr);
+  CHECK(widget::base::focus(widget::event_tap) == nullptr);
+  CHECK_EQ(count_in(h, in.get_keyboard_rect(), color::red), 0U);
+  in.close();
+
+  // with a focused widget the keyboard takes the focus at show()
+  CHECK(widget::base::focus(widget::event_next) == &bt);
+  in.show(nullptr, nullptr);
+  CHECK(!bt.has_focus());
+  CHECK(count_in(h, { 2, 26, 12, 35 }, color::red) > 50U);              // 'q' drawn focused
+  widget::base* const kb = widget::base::focus(widget::event_tap);
+  CHECK(kb != nullptr);
+  CHECK(kb != &bt);
+  CHECK(kb != &in);
+  CHECK(strcmp(in.get_text(), "q") == 0);
+
+  // PREV wraps to enter, NEXT back to 'q': the focus stays in the box
+  CHECK(widget::base::focus(widget::event_prev) == kb);
+  CHECK(count_in(h, { 82, 53, 102, 62 }, color::red) > 100U);
+  CHECK(widget::base::focus(widget::event_next) == kb);
+  widget::base::focus(widget::event_tap);
+  CHECK(strcmp(in.get_text(), "qq") == 0);
+  for (int i = 0; i < 40; ++i) {
+    CHECK(widget::base::focus(widget::event_next) == kb);
+  }
+  CHECK(!bt.has_focus());
+
+  // enter closes the box, the focus goes back to the button: 35 keys, 40 x NEXT from 'q' is 'y', 6 x PREV enter
+  for (int i = 0; i < 6; ++i) {
+    widget::base::focus(widget::event_prev);
+  }
+  CHECK(count_in(h, { 82, 53, 102, 62 }, color::red) > 100U);
+  widget::base::focus(widget::event_down);
+  widget::base::focus(widget::event_up);
+  widget::base::focus(widget::event_tap);
+  CHECK(!in.is_open());
+  CHECK_EQ(log.count, 2);
+  CHECK(log.accepted);
+  CHECK(strcmp(log.text, "qq") == 0);
+  CHECK(bt.has_focus());
+  CHECK(widget::base::focus(widget::event_next) == &bt);                 // the closed box takes no focus
 }

@@ -32,7 +32,7 @@
 - Platform and CPU independent code, NO dependencies, NO STL, NO new/delete, NO `float` - just clean and pure C++(11)
 - Platform independent low level driver design with I/O abstraction, **the very same low level display driver runs everywhere**
 - Simple widgets like bitmaps (raw and XPM), SVG icons, QR codes, charts, gauges, checkboxes, progress bars, etc.
-- Text entry, menus and message boxes: edit field, on-screen keyboard, list, roller, a `static const` menu tree and a modal message box, by touch or with NEXT / ENTER
+- Text entry, menus and message boxes: edit field, on-screen keyboard, a modal text input, list, roller, a `static const` menu tree and a modal message box, by touch or with NEXT / ENTER
 - Support of scaling vector fonts
 - Support of different font formats (proportional, monospace), ASCII/UTF-8 support and text/font rendering
 - Framebuffer, viewport and blitter support
@@ -85,7 +85,7 @@ How VIC compares to other popular embedded display libraries:
 | Scalable vector fonts | ✅ | optional (Tiny TTF, FreeType) | ✅ (own vector format, TTF via FreeType) | ❌ | ❌ | ❌ | ❌ |
 | SVG rendering | ✅ (SVG Tiny subset, no heap, no float) | optional (ThorVG) | optional (ThorVG, NanoVG, OpenVG, VGLite or NemaVG) | ❌ | ❌ | ❌ | ❌ |
 | UTF-8 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (custom fonts) | ✅ |
-| Widgets | 29 (charts, gauges, sliders, buttons, keyboard, menu, message box ...) | 30+ with layouts, styles, themes | 31 with dialogs and skinning | one button | one button | one button | menus and dialogs |
+| Widgets | 30 (charts, gauges, sliders, buttons, keyboard, menu, message box ...) | 30+ with layouts, styles, themes | 31 with dialogs and skinning | one button | one button | one button | menus and dialogs |
 | Input | touch event routing, focus with NEXT / ENTER or a rotary knob | touch, keypad, encoder | touch, multi-touch, mouse, joystick, keyboard focus | touch drivers | touch driver (XPT2046) | ❌ | buttons, encoder |
 | PC simulator | Windows, X11, SDL | SDL, X11, Wayland, Windows | Windows, web browser (emWin4Web) | SDL, OpenCV, Linux framebuffer | ❌ | ❌ | SDL |
 | Unit tests on every commit | ✅ | ✅ | not public | build checks | ❌ | one host test | build tests |
@@ -340,6 +340,7 @@ takes its value from the tap position and `widget::spinbox` steps its value with
 Text entry: `widget::editfield` is a single line edit field (a text and a cursor, with a
 mask for PINs),  
 `widget::keyboard` an on-screen keyboard with backspace, enter, cancel, cursor keys, shift and numeric, decimal, hex, QWERTY, QWERTZ and symbol layouts, and `widget::editor` glues them together: the keys edit the text at the cursor, enter accepts, cancel or a long enter restores the text.  
+`widget::textinput` puts the three into a modal box with a caption, drawn over the screen: `show(caption, text)` asks for a line of text, its `on_close` callback gets whether it was accepted and redraws the screen.  
 Menus:  
 `widget::list` is a scrollable list with a selection, check / radio marks, values and a scrollbar,  
 `widget::menu` puts a menu tree on it which is completely `static const` (submenus, check, radio and value items, OK / Cancel pages which restore their values on cancel).  
@@ -685,12 +686,13 @@ Every widget takes the head and a `config_type` struct, `init()` draws it.
 | `slider` | `set_value()`, `set_range()`, value follows the tap / down position |
 | `spinbox` | `set_value()`, `set_range()`, `set_step()`, tap / long tap on the minus and plus cells |
 | `editfield` | `insert()`, `erase()`, `set_text()`, `get_text()`, `clear()`, `set_cursor()`, `cursor_at()`, `show_cursor()` |
-| `keyboard` | `get_key()`, `set_layout()`, `set_shift()`, `layout_numeric()` / `_decimal()` / `_hex()` / `_qwerty()` / `_qwertz()` / `_symbols()` |
+| `keyboard` | `get_key()`, `set_layout()`, `set_shift()`, `keep_focus()`, `layout_numeric()` / `_decimal()` / `_hex()` / `_qwerty()` / `_qwertz()` / `_symbols()` |
 | `editor` | `set_field()`, `accept()`, `cancel()`, `get_key()`, handler: `event_tap` accepted, `event_long_tap` cancelled |
 | `list` | `set_source()`, `set_rows()`, `set_selected()`, `refresh()`, `set_edit()`, `row_at()` |
 | `menu` | `set_root()`, `get_node()`, `get_item()`, `back()`, `refresh()`, `event_enable()` |
 | `roller` | `set_options()`, `set_range()`, `set_source()`, `set_selected()`, `set_value()`, `refresh()` |
 | `msgbox` | `show(caption, text, icon, buttons, default_button)`, `close()`, `set_on_close()`, `get_result()`, `get_button_rect()` |
+| `textinput` | `show(caption, text)`, `close(accept)`, `set_on_close()`, `get_text()`, `is_accepted()`, `show_cursor()` |
 
 Input routing:
 ```cpp
