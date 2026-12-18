@@ -29,7 +29,8 @@
 // - progress: all four orientations, with and without border, bouncing with step_it(),
 //   the top bar changes its color with set_color()
 // - bitmap:   an XPM3 icon, a monochrome L1 pattern with a cycling color, a spinning coin
-//   out of a RGB565 sprite sheet rendered as raw bitmap rows and an ARGB8888 alpha ramp
+//   out of a RGB565 sprite sheet rendered as raw bitmap rows, an ARGB8888 alpha ramp and a JPEG photo,
+//   which is decoded by vicpic directly in 1/8 of its size
 // - label:    left / center / right alignment, border and background, a fixed point value
 //   readout without floating point and inline color escapes
 // - gauge:    a 270 degree gauge with bands, ticks, hub, background disc and anti aliasing
@@ -95,6 +96,11 @@
 
 #include <cstdint>
 
+// the JPEG decoder of the bitmap widget: the image decoders are switched off in vic_cfg.h by default,
+// a project switches them on there
+#include "vic_cfg.h"
+#undef VICPIC_DISABLE_SUPPORT_JPEG
+
 #include "dc.h"
 #include "widget/progress.h"
 #include "widget/bitmap.h"
@@ -134,6 +140,9 @@
 
 // the coin sprite sheet is used as raw RGB565 bitmap
 #include "sprite_sheets/coin.h"
+
+// image files (the JPEG photo of the bitmap group)
+#include "images/images.h"
 
 // SVG icons for the svg widget
 #include "svg_icons/bootstrap.h"
@@ -238,8 +247,8 @@ const char* l1_art[16] = {
 };
 std::uint8_t l1_data[32];
 
-// ARGB8888 alpha ramp, 48 x 12, yellow with alpha 0 .. 255 from left to right (B G R A)
-const std::uint16_t ARGB_W = 48U;
+// ARGB8888 alpha ramp, 40 x 12, yellow with alpha 0 .. 255 from left to right (B G R A)
+const std::uint16_t ARGB_W = 40U;
 const std::uint16_t ARGB_H = 12U;
 std::uint8_t argb_data[ARGB_W * ARGB_H * 4U];
 
@@ -342,16 +351,20 @@ void page1(std::uint32_t frames)
   label_type    p_val(head(), label_cfg(36, 52, 64U, 18U, font_16, label_type::align_center, COL_TEXT));
   label_type    p_txt(head(), label_cfg(36, 72, 64U, 12U, font_lcd, label_type::align_center, COL_NAME));
 
-  // B I T M A P  -  XPM, L1, RGB565 and ARGB8888
+  // B I T M A P  -  XPM, L1, RGB565, ARGB8888 and a JPEG file
   vic::widget::bitmap bmp_xpm (head());
   vic::widget::bitmap bmp_l1  (head());
   vic::widget::bitmap bmp_coin(head());
   vic::widget::bitmap bmp_argb(head());
+  vic::widget::bitmap bmp_jpeg(head());
+  static std::uint8_t jpeg_ram[vicpic::jpeg::RAM_SIZE];   // RAM of the JPEG decoder, an image buffer is not needed
+  vicpic::jpeg        jpeg(bmp_jpeg.output(), jpeg_ram, sizeof(jpeg_ram));
   // static captions leave the background untouched (color::none), so they may overlap the group box frame
   label_type bmp_txt1(head(), label_cfg(108, 38, 36U, 12U, font_lcd, label_type::align_center, COL_NAME, vic::color::none));
   label_type bmp_txt2(head(), label_cfg(138, 38, 36U, 12U, font_lcd, label_type::align_center, COL_NAME, vic::color::none));
   label_type bmp_txt3(head(), label_cfg(168, 38, 36U, 12U, font_lcd, label_type::align_center, COL_NAME, vic::color::none));
-  label_type bmp_txt4(head(), label_cfg(120, 70, 80U, 12U, font_lcd, label_type::align_center, COL_NAME, vic::color::none));
+  label_type bmp_txt4(head(), label_cfg(114, 79, 48U, 12U, font_lcd, label_type::align_center, COL_NAME, vic::color::none));
+  label_type bmp_txt5(head(), label_cfg(164, 79, 40U, 12U, font_lcd, label_type::align_center, COL_NAME, vic::color::none));
 
   // L A B E L  -  alignment, border, value, color escapes
   label_type l_left  (head(), label_cfg(220, 14, 90U, 13U, font_lcd, label_type::align_left,   COL_TEXT, COL_BG, COL_FRAME));
@@ -393,16 +406,18 @@ void page1(std::uint32_t frames)
   // I N I T  -  group boxes first, then the widgets inside
   grp_progress.init(); grp_bitmap.init(); grp_label.init(); grp_gauge.init(); grp_bar.init();
   p_ltr.init(); p_rtl.init(); p_btt.init(); p_ttb.init(); p_val.init(); p_txt.init();
-  bmp_txt1.init(); bmp_txt2.init(); bmp_txt3.init(); bmp_txt4.init();
+  bmp_txt1.init(); bmp_txt2.init(); bmp_txt3.init(); bmp_txt4.init(); bmp_txt5.init();
   l_left.init(); l_center.init(); l_right.init(); l_value.init(); l_color.init();
   g_full.init(); g_plain.init(); g_full_val.init(); g_full_txt.init(); g_plain_val.init(); g_plain_txt.init();
   b_btt.init(); b_ttb.init(); b_ltr.init(); b_rtl.init(); b_val1.init(); b_val2.init(); b_txt.init();
 
-  // static bitmaps: the XPM icon and the ARGB8888 ramp over a blue box (shows the alpha blending)
+  // static bitmaps: the XPM icon, the ARGB8888 ramp over a blue box (shows the alpha blending) and the JPEG photo:
+  // the file has 640 x 360 pixel, the decoder renders it directly in 1/8 size and the widget fits it into the box
   bmp_xpm.render_xpm({ 118, 20 }, xpm_icon);
   _dc.set_color(vic::color::navy);
-  _dc.box({ 136, 54, 184, 66 });
-  bmp_argb.render_raw({ 136, 54 }, ARGB_W, ARGB_H, vic::color::format_ARGB8888, argb_data);
+  _dc.box({ 118, 58, 158, 70 });
+  bmp_argb.render_raw({ 118, 58 }, ARGB_W, ARGB_H, vic::color::format_ARGB8888, argb_data);
+  (void)bmp_jpeg.render_image({ 164, 53, 204, 76 }, jpeg, image_kingfisher, sizeof(image_kingfisher));
 
   // static texts
   p_txt.set_text("step_it()");
@@ -410,6 +425,7 @@ void page1(std::uint32_t frames)
   bmp_txt2.set_text("L1");
   bmp_txt3.set_text("RGB565");
   bmp_txt4.set_text("ARGB8888");
+  bmp_txt5.set_text("JPEG");
   l_left.set_text("left");
   l_center.set_text("center");
   l_right.set_text("right");

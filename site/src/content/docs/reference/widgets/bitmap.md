@@ -161,6 +161,11 @@ while (decoder.result() == vicpic::need_data) {
 `decoder.ram_needed()` returns the size which the image takes once its header is decoded, a buffer which is too small
 ends with `vicpic::limit_ram`.
 
+`demo/demo_slideshow.cpp` is a slide show of JPEG and PNG files which come in packets of 256 byte, with all scale
+modes and thumbnails:
+
+![slide show demo](/vic/media/demo_slideshow.gif)
+
 ### output
 
 ```cpp

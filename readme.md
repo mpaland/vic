@@ -385,6 +385,13 @@ layout, operated by a simulated touch:
 
 ![](doc/demo_keyboard.png)
 
+`demo/demo_slideshow.cpp` is an image slide show with the bitmap widget: JPEG and PNG files come in packets of 256 byte and are
+drawn while they come in, in every scale mode, an interlaced PNG with an alpha channel and thumbnails which the decoder renders
+directly in 1/4 and 1/8 size. The decoders share a RAM buffer of 8 KB, there is no buffer for the file or the image (25 s recording,
+the photos are CC0 / public domain from Wikimedia Commons, see `demo/images/images.h`):
+
+![](doc/demo_slideshow.gif)
+
 
 ## Anti aliasing
 Anti aliasing is switched on per drawing context with `dc.anti_aliasing_enable(true)` (and off again with `false`).
@@ -721,8 +728,8 @@ through all fonts with a pangram, digits and Latin-1 samples), the widget demo (
 with its features), the gauge demo (`demo_gauges.cpp`, an aircraft engine page), the input demo
 (`demo_input.cpp`, a settings page operated by a simulated touch), the keyboard demo (`demo_keyboard.cpp`, text
 entry with the on-screen keyboards), the focus demo (`demo_focus.cpp`, a menu on a 128 x 64 monochrome display
-operated by a rotary knob) and the fill demo (`demo_fill.cpp`, the flood fill
-in slow motion on a RGB565 framebuffer).
+operated by a rotary knob), the fill demo (`demo_fill.cpp`, the flood fill
+in slow motion on a RGB565 framebuffer) and the slide show demo (`demo_slideshow.cpp`, JPEG and PNG files decoded out of a byte stream).
 
 `demo/heads/` holds one small portable program per head (`vic_head_<name>`): it instantiates the head for a common
 module with the orientation the module needs, draws a test scene and runs with the tracing io layer
