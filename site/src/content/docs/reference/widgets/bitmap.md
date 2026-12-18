@@ -125,8 +125,8 @@ supported and render transparent.
 ## Image files
 
 `render_image()` and `render_stream()` render image files (JPEG, PNG, BMP, ICO and XPM) out of the memory or as a
-stream of byte packets. The files are decoded by vicpic (`lib/vicpic.h`, no heap, no float) and scaled into a box, an
-image buffer is not needed.
+stream of byte packets. The files are decoded by [vicpic](/vic/reference/vicpic/) (`lib/vicpic.h`, no heap, no float) and
+scaled into a box, an image buffer is not needed.
 
 All decoders are switched off in `vic_cfg.h` by default, so the widget has no code for image files and both functions
 do not exist. Remove the define of a format to switch its decoder on, see

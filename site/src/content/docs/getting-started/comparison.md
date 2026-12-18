@@ -33,6 +33,7 @@ How vic compares to other popular embedded display libraries:
 | Anti aliased fonts | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | - |
 | Scalable [vector fonts](/vic/reference/fonts/) | ✅ | optional (Tiny TTF, FreeType) | ✅ (own vector format, TTF via FreeType) | ❌ | ❌ | ❌ | ❌ |
 | [SVG](/vic/reference/widgets/svg/) rendering | ✅ (SVG Tiny subset, no heap, no float) | optional (ThorVG) | optional (ThorVG, NanoVG, OpenVG, VGLite or NemaVG) | ❌ | ❌ | ❌ | ❌ |
+| [Image files](/vic/reference/vicpic/) | ✅ JPEG, PNG, BMP, ICO and XPM out of a byte stream, scaled into a box, no heap, no image buffer (JPEG in 3.8 KB RAM) | optional: BMP, JPEG (TJpgDec, libjpeg-turbo), PNG (LodePNG, libpng), GIF, WebP | BMP, JPEG, GIF, PNG (with a PNG library), out of the memory or by a read callback | BMP, JPEG, PNG, QOI | ❌ (separate libraries like TJpg_Decoder and PNGdec) | ❌ (BMP with the Adafruit ImageReader library) | ❌ (XBM arrays) |
 | UTF-8 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (custom fonts) | ✅ |
 | [Widgets](/vic/reference/widgets/) | 30 (charts, gauges, sliders, buttons, keyboard, menu, message box ...) | 30+ with layouts, styles, themes | 31 with dialogs and skinning | one button | one button | one button | menus and dialogs |
 | Input | touch event routing, focus with NEXT / ENTER or a rotary knob | touch, keypad, encoder | touch, multi-touch, mouse, joystick, keyboard focus | touch drivers | touch driver (XPT2046) | ❌ | buttons, encoder |

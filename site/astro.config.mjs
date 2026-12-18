@@ -78,6 +78,7 @@ export default defineConfig({
 						...page('reference/sprite'),
 						...page('reference/shader'),
 						{ label: 'Widgets', collapsed: true, items: [{ autogenerate: { directory: 'reference/widgets' } }] },
+						...page('reference/vicpic'),
 						...page('reference/color-util'),
 						...page('reference/fonts'),
 						...page('reference/config'),

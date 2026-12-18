@@ -1,0 +1,160 @@
+---
+title: Image decoders
+description: vicpic, the streaming decoders for JPEG, PNG, BMP, ICO and XPM files with their functions, scale modes and RAM needs.
+sidebar:
+  order: 6
+---
+
+vicpic (`lib/vicpic.h`, namespace `vicpic`) decodes JPEG, PNG, BMP, ICO and XPM files. It is made for embedded systems:
+
+- The file comes as a **stream of byte packets** of any size, like over a serial line, a network connection or out
+  of a file system. Every decoder can stop at any byte and goes on with the next packet.
+- The pixels are drawn **while the stream is decoded**, scaled and positioned into a box. There is no buffer for the
+  file and none for the image.
+- No heap, no floating point, no library function. All working memory is one RAM buffer given by the caller.
+- It is a stand alone single header library which needs no other vic header.
+
+The [`bitmap`](/vic/reference/widgets/bitmap/#image-files) widget draws image files with these decoders. Inside of vic
+they are switched off by default, see [image decoders](/vic/reference/config/#image-decoders) of the configuration.
+
+![slide show demo](/vic/media/demo_slideshow.gif)
+
+## Header
+
+```cpp
+#include "lib/vicpic.h"
+```
+
+## Example
+
+```cpp
+#include "dc.h"
+#include "lib/vicpic.h"
+
+// the output draws the pixels, here to a vic drawing context
+class display : public vicpic::output
+{
+  vic::dc& dc_;
+public:
+  display(vic::dc& dc) : dc_(dc) { }
+  void pixel(std::int16_t x, std::int16_t y, vicpic::color_type color) override { dc_.pixel_set({ x, y }, color); }
+  void done(vicpic::result_type) override { dc_.present(); }     // optional: the image is finished
+};
+
+display screen(_dc);
+static std::uint8_t ram[vicpic::jpeg::RAM_SIZE];                 // RAM of the decoder
+vicpic::jpeg decoder(screen, ram, sizeof(ram));                  // or vicpic::png, bmp, ico, xpm
+
+decoder.begin({ 10, 10, 170, 130 }, vicpic::fit);                // render into the box (10,10) - (170,130)
+while (decoder.result() == vicpic::need_data) {
+  decoder.write(packet, len);                                    // a packet of any size
+}
+```
+
+## Decoders
+
+All decoders have the same functions, they are created with the output and the RAM buffer:
+`vicpic::jpeg decoder(output, ram, ram_size);`
+
+| Decoder | Files | RAM buffer |
+|---|---|---|
+| `vicpic::jpeg` | Baseline and extended sequential JPEG, gray and color. Progressive files are `unsupported` | `vicpic::jpeg::RAM_SIZE` (3.8 KB) for any image, 1.8 KB without the Huffman lookup tables |
+| `vicpic::png` | All color types and bit depths, palette and color key transparency, interlaced files | Window + one row of the image + 2.3 KB + 4 byte per palette color. The window has 32 KB, or the size of the uncompressed image if that is smaller (4.2 KB for 32 x 32 pixel of 32 bit) |
+| `vicpic::bmp` | 1 to 32 bit, RLE4 and RLE8, bit fields, bottom up and top down | 4 byte per palette color, nothing for 16, 24 and 32 bit images |
+| `vicpic::ico` | Icons and cursors with bitmap or PNG entries, the entry which fits the box best is rendered | As PNG or BMP, a bitmap with less than 32 bit takes also its pixels (1 KB for 32 x 32 pixel of 8 bit) |
+| `vicpic::xpm` | The text of an XPM3 file, hex colors, `None` and basic color names | 8 byte per color, the number of colors is rounded up to a power of two |
+
+A JPEG which is at least two, four or eight times bigger than its target is decoded directly in 1/2, 1/4 or 1/8 of its
+size, which is much faster than decoding and scaling it. All other scaling is nearest neighbor.
+
+## Member functions
+
+### begin
+
+```cpp
+void begin(const rect_type& box, scale_type scale = fit);
+```
+
+Starts a new image. `box` is the target `{ left, top, right, bottom }`, right and bottom are outside of it. The image
+is centered in the box and clipped by it, nothing is drawn outside.
+
+| Scale mode | Meaning |
+|---|---|
+| `vicpic::original` | No scaling |
+| `vicpic::fit` | The complete image inside of the box, the aspect ratio is kept |
+| `vicpic::fit_width` | The width of the box, the aspect ratio is kept |
+| `vicpic::fit_height` | The height of the box, the aspect ratio is kept |
+| `vicpic::stretch` | The complete box, the aspect ratio is given up |
+
+### write
+
+```cpp
+result_type write(const std::uint8_t* data, std::size_t len);
+```
+
+Decodes a packet and draws its pixels. Returns `need_data` until the image is finished, data after the end of the
+image is ignored.
+
+| Result | Meaning |
+|---|---|
+| `vicpic::complete` | The image is decoded completely |
+| `vicpic::need_data` | The image is not complete, more data is needed |
+| `vicpic::unsupported` | The format or a feature of it is not supported |
+| `vicpic::corrupt` | The data is not valid |
+| `vicpic::limit_ram` | The RAM buffer is too small, see `ram_needed()` |
+
+### result
+
+```cpp
+result_type result() const;
+```
+
+Returns the result of the last `write()`.
+
+### info
+
+```cpp
+const info_type& info() const;
+```
+
+Returns `width`, `height`, `bpp` and `alpha` of the image. The width is 0 as long as the header is not decoded.
+
+### ram_needed
+
+```cpp
+std::size_t ram_needed() const;
+```
+
+Returns the bytes which the image takes of the RAM buffer, valid once the header is decoded.
+
+### detect
+
+```cpp
+format_type detect(const std::uint8_t* data, std::size_t len);
+```
+
+A free function, it returns the format of a file by its first bytes: `format_jpeg`, `format_png`, `format_bmp`,
+`format_ico`, `format_xpm` or `format_unknown`.
+
+## Output
+
+The decoders draw through `vicpic::output`, only `pixel()` has to be implemented:
+
+| Function | Description |
+|---|---|
+| `pixel(x, y, color)` | Draw a pixel. The color is ARGB, alpha 255 is opaque |
+| `box(rect, color)` | Fill a rectangle, used when an image is scaled up. The default draws it with `pixel()` |
+| `done(result)` | Called once when the image is finished or the decoding is stopped, e.g. to present the screen |
+
+## Options
+
+Defined before the include, or in `vicpic_cfg.h` if `VICPIC_INCLUDE_CONFIG_H` is defined:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `VICPIC_DISABLE_SUPPORT_JPEG`, `_PNG`, `_BMP`, `_ICO`, `_XPM` | undefined | Remove the decoder of a format. Inside of vic they are defined in `vic_cfg.h` |
+| `VICPIC_DISABLE_SUPPORT_INTERLACE` | undefined | No interlaced PNG files |
+| `VICPIC_DISABLE_SUPPORT_CRC` | undefined | No check of the PNG checksums, a damaged image is drawn as it comes |
+| `VICPIC_DISABLE_SUPPORT_RLE` | undefined | No run length encoded BMP files |
+| `VICPIC_CFG_JPEG_HUFF_LUT_BITS` | 8 | Index bits of the JPEG Huffman lookup tables, 0 is for no tables: slower, but 2 KB less RAM |
+| `VICPIC_CFG_PNG_HUFF_LUT_BITS` | 9 | Index bits of the PNG Huffman lookup table (1 KB) |

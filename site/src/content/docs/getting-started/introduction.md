@@ -27,6 +27,8 @@ uses no heap, no STL and no floating point.
   displays into one big screen.
 - Platform independent [head drivers](/vic/heads/) with an I/O abstraction: the very same display driver runs
   everywhere.
+- Streaming [image decoders](/vic/reference/vicpic/) for JPEG, PNG, BMP, ICO and XPM files: drawn scaled into a box while the
+  byte packets come in, without heap and without an image buffer.
 - [Widgets](/vic/reference/widgets/) like bitmaps (raw and XPM), QR codes, gauges, labels, checkboxes, progress bars, sliders,
   an on-screen keyboard with edit field, a list and a `static const` menu tree, by touch or with NEXT / ENTER.
 - Bitmap and scaling [vector fonts](/vic/reference/fonts/), proportional and monospaced, ASCII / UTF-8.

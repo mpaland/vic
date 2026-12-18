@@ -27,7 +27,7 @@ command line as well leads to a redefinition.
 
 ## Image decoders
 
-The [`bitmap`](/vic/reference/widgets/bitmap/#image-files) widget renders image files by the decoders of vicpic
+The [`bitmap`](/vic/reference/widgets/bitmap/#image-files) widget renders image files by the decoders of [vicpic](/vic/reference/vicpic/)
 (`lib/vicpic.h`). All decoders are switched off in `vic_cfg.h` by default, so the widget has no code for image files.
 Remove the define of a format to switch its decoder on:
 
