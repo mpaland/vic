@@ -91,11 +91,11 @@ public:
           Viewport_Size_X, Viewport_Size_Y,
           viewport_x, viewport_y,
           orientation_0)
+    , caption_(caption)
     , window_x_(window_x)
     , window_y_(window_y)
     , zoom_x_(zoom_x)
     , zoom_y_(zoom_y)
-    , caption_(caption)
   {
     // create the frame buffer
     frame_buffer_ = static_cast<std::uint32_t*>(new std::uint32_t[Screen_Size_X * zoom_x * Screen_Size_Y * zoom_y]);
@@ -363,9 +363,9 @@ public:
           Viewport_Size_X, Viewport_Size_Y,
           viewport_x, viewport_y,
           orientation_0)
+    , caption_(caption)
     , window_x_(window_x)
     , window_y_(window_y)
-    , caption_(caption)
   {
     font_height_    = 50U;    // font height in pixel
     font_width_     = font_height_ * 40U / 75U;
