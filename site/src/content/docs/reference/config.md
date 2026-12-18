@@ -25,6 +25,22 @@ command line as well leads to a redefinition.
 | `VIC_TXR_VECTOR_MAX_WIDTH` | `128` | [`tc`](/vic/reference/tc/) with a vector font | Maximum width in pixel of a rendered vector font glyph, wider glyphs are clipped. The text renderer allocates a row buffer of `(VIC_TXR_VECTOR_MAX_WIDTH + 1) * 2` byte on the CPU stack. |
 | `VIC_FONT_VECTOR_ASCII_ONLY` | `0` | [Vector fonts](/vic/reference/fonts/#vector-fonts) `src/font/*_vec.h` | `1` keeps only the ASCII chars (`0x20` - `0x7E`) of the vector fonts, without the chars beyond ASCII (Latin-1: umlauts, accents, symbols). That is less than half of the font data, e.g. 11 KB instead of 27 KB for `Montserrat_vec`. |
 
+## Image decoders
+
+The [`bitmap`](/vic/reference/widgets/bitmap/#image-files) widget renders image files by the decoders of vicpic
+(`lib/vicpic.h`). All decoders are switched off in `vic_cfg.h` by default, so the widget has no code for image files.
+Remove the define of a format to switch its decoder on:
+
+| Option | Default | Decoder | Code size |
+|---|---|---|---|
+| `VICPIC_DISABLE_SUPPORT_JPEG` | defined | `vicpic::jpeg` | about 9 KB |
+| `VICPIC_DISABLE_SUPPORT_PNG` | defined | `vicpic::png` | about 10 KB |
+| `VICPIC_DISABLE_SUPPORT_BMP` | defined | `vicpic::bmp` | about 6 KB |
+| `VICPIC_DISABLE_SUPPORT_ICO` | defined | `vicpic::ico`, it takes the decoder of PNG and / or BMP, one of them has to be on with it | |
+| `VICPIC_DISABLE_SUPPORT_XPM` | defined | `vicpic::xpm` | about 4 KB |
+
+The code sizes are measured on x86-64 with `-Os`. A decoder which is switched on takes its code only when it is used.
+
 ## Widget limits
 
 Some widgets have their own size limits, defined in their headers and documented with the

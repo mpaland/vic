@@ -27,6 +27,19 @@
 // The raw data is read byte wise with the least significant byte first, so there
 // are no alignment requirements.
 //
+// Image files (JPEG, PNG, BMP, ICO and XPM) are rendered by the decoders of vicpic (lib/vicpic.h), out of
+// the memory or as a stream of byte packets. They are scaled into a box, an image buffer is not needed.
+// All decoders are switched off in vic_cfg.h by default, the widget has no code for image files then.
+// A decoder is created with the output of the widget and a RAM buffer, the size of the buffer depends
+// on the format (see lib/vicpic.h):
+//
+// static std::uint8_t ram[vicpic::jpeg::RAM_SIZE];
+// vicpic::jpeg decoder(bmp.output(), ram, sizeof(ram));                    // or vicpic::png, bmp, ico, xpm
+// bmp.render_image({ 10, 10, 170, 130 }, decoder, photo, sizeof(photo));   // complete file, fitted into the box
+//
+// bmp.render_stream({ 10, 10, 170, 130 }, decoder, vicpic::stretch);       // file which comes in packets,
+// decoder.write(packet, len);                                              // it is presented when it is done
+//
 ///////////////////////////////////////////////////////////////////////////////
 
 #ifndef _VIC_WIDGET_BITMAP_H_
@@ -34,6 +47,13 @@
 
 #include <string.h>   // memcpy/memcmp/memset
 #include "widget.h"
+
+// image files are decoded by vicpic if a decoder is switched on in vic_cfg.h (ICO takes the decoder of PNG or BMP)
+#if !defined(VICPIC_DISABLE_SUPPORT_JPEG) || !defined(VICPIC_DISABLE_SUPPORT_PNG) || \
+    !defined(VICPIC_DISABLE_SUPPORT_BMP)  || !defined(VICPIC_DISABLE_SUPPORT_XPM)
+#include "../lib/vicpic.h"
+#define VIC_WIDGET_BITMAP_IMAGE
+#endif
 
 
 // defines the maximum chars per XPM pixel
@@ -88,6 +108,9 @@ public:
     , bmp_height_(0U)
     , bmp_origin_({ 0, 0 })
     , clut_idx_(0U)
+#ifdef VIC_WIDGET_BITMAP_IMAGE
+    , output_(dc_)
+#endif
   {
     xpm_data_.colors        = 0U;
     xpm_data_.char_on_pixel = 0U;
@@ -227,6 +250,86 @@ public:
     }
     dc_.present_lock(false);
   }
+
+
+#ifdef VIC_WIDGET_BITMAP_IMAGE
+
+private:
+  // output of the image decoders: the pixels are set by the drawing context, the image is presented when it is done
+  class output_type : public ::vicpic::output
+  {
+    dc& dc_;
+
+  public:
+    output_type(dc& _dc)
+      : dc_(_dc)
+    { }
+
+    virtual void pixel(std::int16_t x, std::int16_t y, ::vicpic::color_type c) override
+    {
+      dc_.pixel_set({ x, y }, c);
+    }
+
+    virtual void done(::vicpic::result_type) override
+    {
+      dc_.present();
+    }
+  };
+
+  output_type   output_;            // output of the image decoders
+
+public:
+  /**
+   * Get the output of the image decoders
+   * \return Output with which the decoder of an image file is created, like vicpic::png decoder(bmp.output(), ram, sizeof(ram))
+   */
+  inline ::vicpic::output& output()
+  {
+    return output_;
+  }
+
+
+  /**
+   * Render an image file (JPEG, PNG, BMP, ICO or XPM) which is complete in the memory
+   * \param box Box into which the image is rendered, right and bottom are outside. Nothing is drawn outside of the box
+   * \param decoder Decoder of the format of the file, created with the output() of this widget
+   * \param data Image file
+   * \param len Length of the image file in bytes
+   * \param scale Scale mode: vicpic::original, fit, fit_width, fit_height or stretch. The image is centered in the box
+   * \return vicpic::complete if the image is rendered, else the reason why it is not: vicpic::need_data (the file is not
+   *         complete), unsupported, corrupt or limit_ram (the RAM buffer of the decoder is too small)
+   */
+  ::vicpic::result_type render_image(const rect_type& box, ::vicpic::decoder& decoder, const std::uint8_t* data, std::size_t len,
+                                     ::vicpic::scale_type scale = ::vicpic::fit)
+  {
+    render_stream(box, decoder, scale);
+    const ::vicpic::result_type result = decoder.write(data, len);
+    if (result == ::vicpic::need_data) {
+      // the file is not complete, it is presented as far as it is drawn
+      dc_.present();
+    }
+    return result;
+  }
+
+
+  /**
+   * Begin an image file which comes as a stream of byte packets
+   * The packets are written to the decoder by decoder.write(), its result is vicpic::need_data until the image is done.
+   * The image is presented when it is done
+   * \param box Box into which the image is rendered, right and bottom are outside. Nothing is drawn outside of the box
+   * \param decoder Decoder of the format of the file, created with the output() of this widget
+   * \param scale Scale mode: vicpic::original, fit, fit_width, fit_height or stretch. The image is centered in the box
+   */
+  void render_stream(const rect_type& box, ::vicpic::decoder& decoder, ::vicpic::scale_type scale = ::vicpic::fit)
+  {
+    bmp_origin_ = { box.left, box.top };
+    bmp_width_  = static_cast<std::uint16_t>(box.right  > box.left ? box.right  - box.left : 0);
+    bmp_height_ = static_cast<std::uint16_t>(box.bottom > box.top  ? box.bottom - box.top  : 0);
+    const ::vicpic::rect_type target = { box.left, box.top, box.right, box.bottom };
+    decoder.begin(target, scale);
+  }
+
+#endif  // VIC_WIDGET_BITMAP_IMAGE
 
 
 protected:

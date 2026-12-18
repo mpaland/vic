@@ -219,7 +219,7 @@ on release `event_up` and `event_tap`, or `event_long_tap` after a long press.
 | [`arc`](/vic/reference/widgets/arc/) | `widget/arc.h` | Ring which fills with the value, a round progress bar, continuous or segmented |
 | [`bargauge`](/vic/reference/widgets/bargauge/) | `widget/bargauge.h` | Linear scale with bands, ticks, fill bar and up to two markers |
 | [`battery`](/vic/reference/widgets/battery/) | `widget/battery.h` | Battery symbol with a level from 0 to 100 %, low level color and charging symbol |
-| [`bitmap`](/vic/reference/widgets/bitmap/) | `widget/bitmap.h` | Raw bitmaps (L1, RGB332, RGB555, RGB565, RGB888, ARGB8888) and XPM3 images |
+| [`bitmap`](/vic/reference/widgets/bitmap/) | `widget/bitmap.h` | Raw bitmaps (L1, RGB332, RGB555, RGB565, RGB888, ARGB8888), XPM3 images and image files (JPEG, PNG, BMP, ICO, XPM) |
 | [`button`](/vic/reference/widgets/button/) | `widget/button.h` | Push button with a caption |
 | [`chart`](/vic/reference/widgets/chart/) | `widget/chart.h` | Line, area, bar and point series or xy plot with grid, thresholds and labels |
 | [`checkbox`](/vic/reference/widgets/checkbox/) | `widget/checkbox.h` | Box with a check mark and a caption |

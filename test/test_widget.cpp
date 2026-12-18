@@ -4,6 +4,15 @@
 
 #include "vic_test.h"
 #include "helpers.h"
+
+// the image decoders of the bitmap widget are switched off by default, the tests take all of them
+#include "vic_cfg.h"
+#undef VICPIC_DISABLE_SUPPORT_JPEG
+#undef VICPIC_DISABLE_SUPPORT_PNG
+#undef VICPIC_DISABLE_SUPPORT_BMP
+#undef VICPIC_DISABLE_SUPPORT_ICO
+#undef VICPIC_DISABLE_SUPPORT_XPM
+
 #include "widget/progress.h"
 #include "widget/bitmap.h"
 #include "widget/label.h"
@@ -362,6 +371,134 @@ TEST_CASE(widget_bitmap_xpm)
   b3.render_xpm({ 0, 0 }, xpm3);
   CHECK_EQ(h3.pixel({ 0, 0 }), color::white);
   CHECK_EQ(h3.pixel({ 1, 0 }), color::black);
+}
+
+
+TEST_CASE(widget_bitmap_image)
+{
+  // BMP file, 4 x 2 pixel, 24 bit: "RGBW" over "WBGR"
+  static const std::uint8_t BMP[] = {
+    0x42U, 0x4DU, 0x4EU, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x36U, 0x00U, 0x00U, 0x00U, 0x28U, 0x00U, 0x00U, 0x00U, 0x04U, 0x00U,
+    0x00U, 0x00U, 0x02U, 0x00U, 0x00U, 0x00U, 0x01U, 0x00U, 0x18U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x18U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
+    0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0xFFU, 0xFFU, 0xFFU, 0xFFU, 0x00U, 0x00U,
+    0x00U, 0xFFU, 0x00U, 0x00U, 0x00U, 0xFFU, 0x00U, 0x00U, 0xFFU, 0x00U, 0xFFU, 0x00U, 0xFFU, 0x00U, 0x00U, 0xFFU, 0xFFU, 0xFFU
+  };
+  // PNG file, 2 x 1 pixel, RGBA: red, half transparent red
+  static const std::uint8_t PNG[] = {
+    0x89U, 0x50U, 0x4EU, 0x47U, 0x0DU, 0x0AU, 0x1AU, 0x0AU, 0x00U, 0x00U, 0x00U, 0x0DU, 0x49U, 0x48U, 0x44U, 0x52U, 0x00U, 0x00U, 0x00U, 0x02U,
+    0x00U, 0x00U, 0x00U, 0x01U, 0x08U, 0x06U, 0x00U, 0x00U, 0x00U, 0xF4U, 0x22U, 0x7FU, 0x8AU, 0x00U, 0x00U, 0x00U, 0x0FU, 0x49U, 0x44U, 0x41U,
+    0x54U, 0x78U, 0xDAU, 0x63U, 0xF8U, 0xCFU, 0xC0U, 0xF0U, 0x1FU, 0x88U, 0x1BU, 0x00U, 0x11U, 0x78U, 0x03U, 0x7EU, 0xF5U, 0x70U, 0x95U, 0x30U,
+    0x00U, 0x00U, 0x00U, 0x00U, 0x49U, 0x45U, 0x4EU, 0x44U, 0xAEU, 0x42U, 0x60U, 0x82U
+  };
+  // JPEG file, 8 x 8 pixel, gray 200
+  static const std::uint8_t JPEG[] = {
+    0xFFU, 0xD8U, 0xFFU, 0xE0U, 0x00U, 0x10U, 0x4AU, 0x46U, 0x49U, 0x46U, 0x00U, 0x01U, 0x01U, 0x00U, 0x00U, 0x01U, 0x00U, 0x01U, 0x00U, 0x00U,
+    0xFFU, 0xDBU, 0x00U, 0x43U, 0x00U, 0x08U, 0x06U, 0x06U, 0x07U, 0x06U, 0x05U, 0x08U, 0x07U, 0x07U, 0x07U, 0x09U, 0x09U, 0x08U, 0x0AU, 0x0CU,
+    0x14U, 0x0DU, 0x0CU, 0x0BU, 0x0BU, 0x0CU, 0x19U, 0x12U, 0x13U, 0x0FU, 0x14U, 0x1DU, 0x1AU, 0x1FU, 0x1EU, 0x1DU, 0x1AU, 0x1CU, 0x1CU, 0x20U,
+    0x24U, 0x2EU, 0x27U, 0x20U, 0x22U, 0x2CU, 0x23U, 0x1CU, 0x1CU, 0x28U, 0x37U, 0x29U, 0x2CU, 0x30U, 0x31U, 0x34U, 0x34U, 0x34U, 0x1FU, 0x27U,
+    0x39U, 0x3DU, 0x38U, 0x32U, 0x3CU, 0x2EU, 0x33U, 0x34U, 0x32U, 0xFFU, 0xC0U, 0x00U, 0x0BU, 0x08U, 0x00U, 0x08U, 0x00U, 0x08U, 0x01U, 0x01U,
+    0x11U, 0x00U, 0xFFU, 0xC4U, 0x00U, 0x14U, 0x00U, 0x01U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
+    0x00U, 0x00U, 0x00U, 0x07U, 0xFFU, 0xC4U, 0x00U, 0x14U, 0x10U, 0x01U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U,
+    0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0xFFU, 0xDAU, 0x00U, 0x08U, 0x01U, 0x01U, 0x00U, 0x00U, 0x3FU, 0x00U, 0x48U, 0x7FU, 0xFFU, 0xD9U
+  };
+  // XPM file, 2 x 2 pixel, the text of the C source with a color name
+  static const char XPM[] = "/* XPM */\nstatic char* icon[] = {\n\"2 2 2 1\",\n\"a c red\",\n\". c None\",\n\"a.\",\n\".a\"\n};\n";
+
+  head_type h;
+  dc d(h);
+  widget::bitmap b(h);
+  std::uint8_t ram[vicpic::jpeg::RAM_SIZE];
+  vicpic::bmp  bmp(b.output(), ram, sizeof(ram));
+  vicpic::png  png(b.output(), ram, sizeof(ram));
+  vicpic::jpeg jpeg(b.output(), ram, sizeof(ram));
+  vicpic::xpm  xpm(b.output(), ram, sizeof(ram));
+
+  // complete file in its original size: centered in the box and presented once
+  CHECK(b.render_image({ 2, 1, 8, 5 }, bmp, BMP, sizeof(BMP), vicpic::original) == vicpic::complete);
+  CHECK_RASTER_AT(h, vic_test::PAL_RG, (vertex_type{ 3, 2 }),
+    "RGBW",
+    "WBGR");
+  CHECK_EQ(h.present_count(), 1U);
+  // the hit area is the box
+  CHECK_EQ(static_cast<const void*>(b.find({ 2, 1 })), static_cast<const void*>(&b));
+  CHECK_EQ(static_cast<const void*>(b.find({ 7, 4 })), static_cast<const void*>(&b));
+  CHECK_EQ(static_cast<const void*>(b.find({ 8, 4 })), static_cast<const void*>(nullptr));
+  CHECK_EQ(static_cast<const void*>(b.find({ 1, 1 })), static_cast<const void*>(nullptr));
+
+  // fitted into the box: twice the size, centered
+  d.cls();
+  CHECK(b.render_image({ 0, 0, 8, 10 }, bmp, BMP, sizeof(BMP)) == vicpic::complete);
+  CHECK_RASTER_AT(h, vic_test::PAL_RG, (vertex_type{ 0, 3 }),
+    "RRGGBBWW",
+    "RRGGBBWW",
+    "WWBBGGRR",
+    "WWBBGGRR");
+
+  // stretched to the box: every pixel takes 6 x 5 pixel
+  d.cls();
+  std::size_t presented = h.present_count();
+  CHECK(b.render_image({ 0, 0, 24, 10 }, bmp, BMP, sizeof(BMP), vicpic::stretch) == vicpic::complete);
+  CHECK_EQ(h.present_count(), presented + 1U);
+  CHECK_EQ(vic_test::count_pixels(h, color::red),   60U);
+  CHECK_EQ(vic_test::count_pixels(h, color::white), 60U);
+  CHECK_EQ(h.pixel({ 5, 4 }),  color::red);
+  CHECK_EQ(h.pixel({ 6, 4 }),  color::green);
+  CHECK_EQ(h.pixel({ 23, 4 }), color::white);
+  CHECK_EQ(h.pixel({ 0, 5 }),  color::white);
+  CHECK_EQ(h.pixel({ 23, 9 }), color::red);
+
+  // PNG with an alpha channel: the half transparent pixel is blended with the background
+  d.cls(color::blue);
+  CHECK(b.render_image({ 0, 0, 2, 1 }, png, PNG, sizeof(PNG)) == vicpic::complete);
+  CHECK_EQ(h.pixel({ 0, 0 }), color::red);
+  const color::value_type m = h.pixel({ 1, 0 });
+  CHECK(color::is_opaque(m));
+  CHECK(color::get_red(m)  >= 127U && color::get_red(m)  <= 129U);
+  CHECK(color::get_blue(m) >= 126U && color::get_blue(m) <= 128U);
+
+  // XPM file
+  d.cls();
+  CHECK(b.render_image({ 1, 1, 3, 3 }, xpm, reinterpret_cast<const std::uint8_t*>(XPM), sizeof(XPM) - 1U, vicpic::original) == vicpic::complete);
+  CHECK_RASTER_AT(h, vic_test::PAL_RG, (vertex_type{ 1, 1 }),
+    "R.",
+    ".R");
+
+  // JPEG as a stream of single bytes: it is presented once, when the image is done
+  d.cls();
+  presented = h.present_count();
+  b.render_stream({ 4, 1, 12, 9 }, jpeg);
+  for (std::size_t i = 0U; i < sizeof(JPEG); ++i) {
+    CHECK_EQ(h.present_count(), presented + (jpeg.result() == vicpic::complete ? 1U : 0U));
+    (void)jpeg.write(&JPEG[i], 1U);
+  }
+  CHECK(jpeg.result() == vicpic::complete);
+  CHECK_EQ(h.present_count(), presented + 1U);
+  CHECK_EQ(vic_test::count_pixels_not(h, color::none), 64U);
+  for (std::int16_t y = 1; y < 9; ++y) {
+    for (std::int16_t x = 4; x < 12; ++x) {
+      const color::value_type c = h.pixel({ x, y });
+      CHECK(color::get_red(c) >= 198U && color::get_red(c) <= 202U && color::get_green(c) == color::get_red(c) && color::get_blue(c) == color::get_red(c));
+    }
+  }
+  CHECK_EQ(static_cast<const void*>(b.find({ 11, 8 })), static_cast<const void*>(&b));
+  CHECK_EQ(static_cast<const void*>(b.find({ 12, 8 })), static_cast<const void*>(nullptr));
+
+  // a file which is not complete is presented as far as it is drawn (the rows of this BMP are bottom up)
+  d.cls();
+  presented = h.present_count();
+  CHECK(b.render_image({ 0, 0, 4, 2 }, bmp, BMP, sizeof(BMP) - 12U) == vicpic::need_data);
+  CHECK_EQ(h.present_count(), presented + 1U);
+  CHECK_RASTER_AT(h, vic_test::PAL_RG, (vertex_type{ 0, 0 }),
+    "....",
+    "WBGR");
+
+  // a file of another format and a RAM buffer which is too small render nothing
+  d.cls();
+  const vicpic::result_type r = b.render_image({ 0, 0, 4, 2 }, bmp, PNG, sizeof(PNG));
+  CHECK((r == vicpic::corrupt) || (r == vicpic::unsupported));
+  vicpic::jpeg small(b.output(), ram, 100U);
+  CHECK(b.render_image({ 0, 0, 8, 8 }, small, JPEG, sizeof(JPEG)) == vicpic::limit_ram);
+  CHECK_EQ(vic_test::count_pixels_not(h, color::none), 0U);
 }
 
 

@@ -310,7 +310,7 @@ alpha blending, z-order and the collision detection (the ghosts turn red when th
 
 ### widget
 Simple widgets which are useful in nearly every embedded project:  
-`widget::bitmap` renders raw bitmaps (L1, RGB332, RGB555, RGB565, RGB888, ARGB8888) and XPM3 images.  
+`widget::bitmap` renders raw bitmaps (L1, RGB332, RGB555, RGB565, RGB888, ARGB8888) and XPM3 images. It also renders JPEG, PNG, BMP, ICO and XPM files out of the memory or a stream of byte packets, scaled into a box without an image buffer. The files are decoded by vicpic (`lib/vicpic.h`, no heap, no float), its decoders are **switched off by default** in `vic_cfg.h`, so the widget has no code for them until a format is switched on.  
 `widget::progress` is a progress bar with four orientations and delta drawing.  
 For instrument style displays there are `widget::gauge` (round arc gauge with colored bands, ticks and a needle).  
 `widget::bargauge` (linear band strip with up to two triangle markers and an optional fill bar).  
@@ -665,7 +665,7 @@ Every widget takes the head and a `config_type` struct, `init()` draws it.
 | Widget | Main functions |
 |---|---|
 | `progress` | `set_pos()`, `set_range()`, `set_step()`, `step_it()`, `set_color()` |
-| `bitmap` | `render_raw(origin, w, h, format, data)`, `render_xpm(origin, xpm)` |
+| `bitmap` | `render_raw(origin, w, h, format, data)`, `render_xpm(origin, xpm)`, `render_image(box, decoder, data, len, scale)`, `render_stream(box, decoder, scale)` |
 | `label` | `set_text()`, `set_value(value, decimals, suffix)`, `set_color()` |
 | `textbox` | `set_text()`, `scroll()`, `set_first_line()`, `get_line_count()` |
 | `groupbox` | `set_title()` |

@@ -55,4 +55,14 @@
 // This is not used as default here
 //#define SVG_PROFILE_ICON
 
+// Image decoders (lib/vicpic.h) of the bitmap widget, they render image files by render_image() and render_stream()
+// All decoders are switched off by default, so the bitmap widget has no code for image files
+// To switch a decoder on, remove its define. ICO takes the decoder of PNG and / or BMP, one of them has to be on with it
+// The code size is about 9 KB for JPEG, 10 KB for PNG, 6 KB for BMP and 4 KB for XPM (x86-64, -Os)
+#define VICPIC_DISABLE_SUPPORT_JPEG
+#define VICPIC_DISABLE_SUPPORT_PNG
+#define VICPIC_DISABLE_SUPPORT_BMP
+#define VICPIC_DISABLE_SUPPORT_ICO
+#define VICPIC_DISABLE_SUPPORT_XPM
+
 #endif  // _VIC_CFG_H_
