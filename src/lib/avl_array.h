@@ -1,6 +1,6 @@
 ///////////////////////////////////////////////////////////////////////////////
 // \author (c) Marco Paland (info@paland.com)
-//             2017-2020, paland consult, Hannover, Germany
+//             2017-2020, PALANDesign Hannover, Germany
 //
 // \license The MIT License (MIT)
 //
