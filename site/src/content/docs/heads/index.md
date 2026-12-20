@@ -33,6 +33,7 @@ hardware only through the I/O functions declared in `src/io.h`, which your platf
 | [`ST7920`](/vic/heads/st7920/) | ST7920 128 x 64 graphic LCD | 1 bit | serial, 4 / 8 bit parallel |
 | [`STPxxP05`](/vic/heads/stpxxp05/) | STP08xP05, STP16xP05, STP24DP05 LED drivers | 1 bit | SPI |
 | [`framebuffer`](/vic/heads/framebuffer/) | RAM framebuffer with dirty rect transfer in front of any head | ARGB8888, RGB565, RGB332, L1 | none (bound head) |
+| [`RGB565`](/vic/heads/rgb565/) | frame buffer that the display controller of the MCU scans out (LTDC, parallel RGB, MIPI-DSI video mode) | RGB565 | none (the controller reads the buffer) |
 | [`memory`](/vic/heads/memory/) | pure RAM head with statistics, unit tests and off screen rendering | ARGB8888 | none |
 | [`multihead`](/vic/heads/multihead/) | combines several heads to one screen | of the heads | none (bound heads) |
 | [`dummy`](/vic/heads/dummy/) | null head, swallows everything | none | none |
@@ -136,7 +137,7 @@ How a head rotates depends on the controller:
 
 - TFT and RGB OLED controllers (MIPI DCS, ILI9325, SSD1331, SSD1351) use their address mode / remap registers, all
   eight orientations at full speed.
-- Heads with a RAM framebuffer (JD79667, PCD8544, SSD1322, SSD1680, ST7565, ST7920) and the IT8951 head map the pixels in software, all eight
+- Heads with a RAM framebuffer (JD79667, PCD8544, SSD1322, SSD1680, ST7565, ST7920), the IT8951 and the RGB565 head map the pixels in software, all eight
   orientations.
 - The SSD1306 head supports `orientation_0`, `0m`, `180` and `180m` with the controller mirror bits.
 - Alpha numeric heads and the virtual heads have no orientation.

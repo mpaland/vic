@@ -280,6 +280,7 @@ Available heads are:
 | `STPxxP05` | STP08xP05 / STP16xP05 / STP24DP05 LED array drivers |
 | `seven_segment` | Seven segment displays |
 | `framebuffer` | RAM framebuffer with dirty rect transfer in front of any other head, dirty rect transfer |
+| `RGB565` | RGB565 frame buffer that a display controller scans out on its own (LTDC, parallel RGB, MIPI-DSI video mode), any orientation, dirty lines to a flush hook |
 | `multihead` | Combines several heads to one screen |
 | `memory` | Pure RAM head with statistics, ideal for unit tests and off screen rendering |
 | `dummy` | Null head |
@@ -289,7 +290,8 @@ Available heads are:
 | `skeleton` | Template for new heads |
 
 `skeleton.h` is the template for new heads. `src/head/doc/` holds a programming summary (`*.md`) of each
-controller datasheet with the register / command tables, the orientation bits and what the head sends. The vendor
+controller datasheet with the register / command tables, the orientation bits and what the head sends;
+`RGB565.md` covers the scan-out frame buffer of `RGB565`. The vendor
 datasheets (PDF) are not part of the repository.
 
 ### sprite

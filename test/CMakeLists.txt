@@ -26,6 +26,7 @@ add_executable(vic_tests
   test_perf.cpp
   test_widget.cpp
   test_framebuffer.cpp
+  test_rgb565.cpp
   test_fonts.cpp
   test_vector_font.cpp
 )
@@ -65,7 +66,7 @@ else()
 endif()
 
 # one ctest entry per module
-foreach(mod util color drv gpr dc shader txr tc sprite multihead heads avl vicpic perf widget framebuffer fonts)
+foreach(mod util color drv gpr dc shader txr tc sprite multihead heads avl vicpic perf widget framebuffer rgb565 fonts)
   add_test(NAME vic.${mod} COMMAND vic_tests --filter ${mod}_)
 endforeach()
 
