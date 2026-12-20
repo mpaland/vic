@@ -15,6 +15,7 @@ const count = (dir: string, skip: string[]) =>
 const heads = count('src/head/', ['skeleton.h']);
 const widgets = count('src/widget/', ['widget.h']);
 const fonts = count('src/font/', []);
+const vecfonts = readdirSync(new URL('src/font/', repo)).filter((f) => f.endsWith('_vec.h')).length;
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const docs = (p: string) => `${base}${p}`;
@@ -158,7 +159,7 @@ target_link_libraries(my_app PRIVATE vic::vic)`,
 			<section class="stats reveal" aria-label="vic in numbers">
 				<div><b data-count={heads}>{heads}</b><span>display heads</span></div>
 				<div><b data-count={widgets}>{widgets}</b><span>widgets</span></div>
-				<div><b data-count={fonts}>{fonts}</b><span>fonts, 3 scalable</span></div>
+				<div><b data-count={fonts}>{fonts}</b><span>fonts, {vecfonts} scalable</span></div>
 				<div><b data-count="0">0</b><span>heap allocations</span></div>
 				<div><b data-count="0">0</b><span>float operations</span></div>
 			</section>

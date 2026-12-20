@@ -234,6 +234,7 @@ on release `event_up` and `event_tap`, or `event_long_tap` after a long press.
 | [`led`](/vic/reference/widgets/led/) | `widget/led.h` | Round or square indicator |
 | [`list`](/vic/reference/widgets/list/) | `widget/list.h` | Scrollable list of rows with a selection, marks, values and a scrollbar |
 | [`menu`](/vic/reference/widgets/menu/) | `widget/menu.h` | Menu tree in flash with submenus, check / radio / value items and OK / Cancel pages |
+| [`msgbox`](/vic/reference/widgets/msgbox/) | `widget/msgbox.h` | Modal message box: a caption, an icon, a text and up to four buttons |
 | [`progress`](/vic/reference/widgets/progress/) | `widget/progress.h` | Progress bar in four orientations |
 | [`qrcode`](/vic/reference/widgets/qrcode/) | `widget/qrcode.h` | QR code of a text, versions 1 to 40, all ECC levels, own encoder |
 | [`roller`](/vic/reference/widgets/roller/) | `widget/roller.h` | Vertical value wheel with the selection in the center slot, a date or time picker |
