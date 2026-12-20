@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.7.0](https://github.com/mpaland/vic/compare/v2.6.0...v2.7.0) (2026-12-20)
+
+
+### Features
+
+* **demo:** Added the image slide show demo and a JPEG photo to the widget demo ([2c45e95](https://github.com/mpaland/vic/commit/2c45e95538792e05e261fb058162e1d8ee3f1777))
+* **head:** Added the RGB565 scan-out frame buffer head ([82ba140](https://github.com/mpaland/vic/commit/82ba140c43e3c7b888b9dfcbc0ed1645e4c1dd40))
+* **lib:** Added vicpic, the streaming image decoders for JPEG, PNG, BMP, ICO and XPM ([2116615](https://github.com/mpaland/vic/commit/2116615ed28c5ccd8e7bb040fde7f9cbb3bd12af))
+* **widget:** Added image files to the bitmap widget, decoded by vicpic and switched off by default ([285548b](https://github.com/mpaland/vic/commit/285548b57b72945b5d26ff87161b5dbb30062729))
+* **widget:** Added the modal text input ([f29e0f4](https://github.com/mpaland/vic/commit/f29e0f41273019380e26c77fe96b2ea40356b254))
+
+
+### Bug Fixes
+
+* **head:** Fixed the member initializer order warning of the Windows head ([96ef5f7](https://github.com/mpaland/vic/commit/96ef5f7cfeaaf4017e1c74553230d9fbcc7acfb2))
+
+
+### Documentation
+
+* Added the image decoders to the readme, the site and the comparison ([5ff510d](https://github.com/mpaland/vic/commit/5ff510df7ed53124f72c06e240319477ddc553e7))
+* **site:** Fixed the scalable font count and added the message box to the widget list ([1e0845b](https://github.com/mpaland/vic/commit/1e0845bd726a143bd6f7450fddb9370e84e22d38))
+
 ## [2.6.0](https://github.com/mpaland/vic/compare/v2.5.0...v2.6.0) (2026-12-14)
 
 
