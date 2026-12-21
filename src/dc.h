@@ -357,12 +357,22 @@ public:
     if ((rect.right <= rect.left) || (rect.bottom <= rect.top)) {
       return;
     }
+    rect_type r = rect;
     bool native = !shader_is_active();
     if (native && shader_output_.alpha_blending_is_enabled()) {
-      // the head can't blend, so all pixels have to be opaque
-      const color::value_type* row = pixels;
-      for (std::int16_t y = rect.top; native && (y < rect.bottom); ++y, row += stride) {
-        for (std::size_t x = 0U; x < static_cast<std::size_t>(rect.width()); ++x) {
+      // Only visible pixels affect the opacity check. A shader may move pixels into view.
+      if (r.left < 0) { r.left = 0; }
+      if (r.top  < 0) { r.top  = 0; }
+      if (r.right  > static_cast<std::int16_t>(screen_width()))  { r.right  = static_cast<std::int16_t>(screen_width()); }
+      if (r.bottom > static_cast<std::int16_t>(screen_height())) { r.bottom = static_cast<std::int16_t>(screen_height()); }
+      if ((r.left >= r.right) || (r.top >= r.bottom)) {
+        present();
+        return;
+      }
+      pixels += static_cast<std::size_t>(r.top - rect.top) * stride + static_cast<std::size_t>(r.left - rect.left);
+      for (std::int16_t y = r.top; native && (y < r.bottom); ++y) {
+        const color::value_type* row = pixels + static_cast<std::size_t>(y - r.top) * stride;
+        for (std::size_t x = 0U; x < static_cast<std::size_t>(r.width()); ++x) {
           if (!color::is_opaque(row[x])) {
             native = false;
             break;
@@ -371,14 +381,13 @@ public:
       }
     }
     if (native) {
-      head_.blit(rect, pixels, stride);
+      head_.blit(r, pixels, stride);
     }
     else {
       shader::base* const pipe = shader_pipe();
-      const color::value_type* row = pixels;
-      for (std::int16_t y = rect.top; y < rect.bottom; ++y, row += stride) {
-        const color::value_type* p = row;
-        for (std::int16_t x = rect.left; x < rect.right; ++x) {
+      for (std::int16_t y = r.top; y < r.bottom; ++y) {
+        const color::value_type* p = pixels + static_cast<std::size_t>(y - r.top) * stride;
+        for (std::int16_t x = r.left; x < r.right; ++x) {
           pipe->pixel_set({ x, y }, *p++);
         }
       }

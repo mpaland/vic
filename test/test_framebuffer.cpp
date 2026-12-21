@@ -109,6 +109,19 @@ TEST_CASE(framebuffer_formats)
 }
 
 
+TEST_CASE(framebuffer_l1_clear)
+{
+  head::memory<5, 3> m;
+  head::framebuffer<5, 3, 1, color::format_L1> fb(m);
+  dc d(fb);
+  d.cls(color::white);
+  CHECK_EQ(d.pixel_get({ 0, 0 }), color::white);
+  CHECK_EQ(d.pixel_get({ 4, 2 }), color::white);   // partially used last byte
+  d.cls(color::black);
+  CHECK_EQ(d.pixel_get({ 4, 2 }), color::black);
+}
+
+
 TEST_CASE(framebuffer_dirty_present)
 {
   head_type m;

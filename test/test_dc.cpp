@@ -300,6 +300,37 @@ TEST_CASE(dc_bg_color)
 }
 
 
+TEST_CASE(dc_blit_clipped_alpha)
+{
+  head_type h;
+  dc d(h);
+  const color::value_type block[] = {
+    color::none, color::none,  color::none,  color::none,
+    color::none, color::red,   color::green, color::none,
+    color::none, color::blue,  color::white, color::none
+  };
+
+  // Only the clipped margins and row padding are transparent.
+  d.blit({ -1, -1, 2, 2 }, block, 4U);
+  CHECK_EQ(h.blit_count(), 1U);
+  CHECK_EQ(h.blit_pixels(), 4U);
+  CHECK_EQ(h.pixel({ 0, 0 }), color::red);
+  CHECK_EQ(h.pixel({ 1, 1 }), color::white);
+
+  h.reset_counters();
+  d.blit({ -3, 0, 0, 3 }, block, 4U);
+  CHECK_EQ(h.blit_count(), 0U);
+  CHECK_EQ(h.pixel_set_count(), 0U);
+  CHECK_EQ(h.present_count(), 1U);
+
+  shader::offset offset({ 3, 0 });
+  d.shader_register(&offset);
+  d.blit({ -3, 0, 0, 3 }, block, 4U);
+  CHECK_EQ(h.pixel({ 1, 1 }), color::red);
+  CHECK_EQ(h.pixel({ 2, 2 }), color::white);
+}
+
+
 TEST_CASE(dc_blit)
 {
   static const color::value_type block[6] = { color::red, color::green, color::blue, color::white, color::red, color::green };

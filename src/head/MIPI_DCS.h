@@ -435,11 +435,7 @@ protected:
   virtual void cls(color::value_type bg_color = color::none)
   {
     set_window(0, static_cast<std::int16_t>(Screen_Size_X - 1U), 0, static_cast<std::int16_t>(Screen_Size_Y - 1U));
-    stream_begin();
-    for (std::uint32_t i = 0U; i < static_cast<std::uint32_t>(Screen_Size_X) * Screen_Size_Y; ++i) {
-      stream_pixel(bg_color);
-    }
-    stream_end();
+    stream_solid(bg_color, static_cast<std::uint32_t>(Screen_Size_X) * Screen_Size_Y);
     pos_ = { -1, -1 };    // the pointer wrapped to the window start, don't rely on it
   }
 
@@ -574,11 +570,7 @@ protected:
       return;
     }
     set_window(r.left, static_cast<std::int16_t>(r.right - 1), r.top, static_cast<std::int16_t>(r.bottom - 1));
-    stream_begin();
-    for (std::uint32_t i = 0U; i < static_cast<std::uint32_t>(r.width()) * static_cast<std::uint32_t>(r.height()); ++i) {
-      stream_pixel(color);
-    }
-    stream_end();
+    stream_solid(color, static_cast<std::uint32_t>(r.width()) * static_cast<std::uint32_t>(r.height()));
     advance(static_cast<std::size_t>(r.width()) * static_cast<std::size_t>(r.height()));
   }
 
@@ -793,6 +785,22 @@ private:
     }
     if (stream_idx_ >= STREAM_PIXELS * PIXEL_BYTES) {
       stream_end();
+    }
+  }
+
+  // Encode the first block once. stream_end() leaves its bytes in stream_.
+  void stream_solid(color::value_type color, std::uint32_t count)
+  {
+    stream_begin();
+    for (std::size_t i = 0U; (i < STREAM_PIXELS) && (count != 0U); ++i, --count) {
+      stream_pixel(color);
+    }
+    stream_end();
+    while (count != 0U) {
+      const std::size_t n = count < STREAM_PIXELS ? static_cast<std::size_t>(count) : STREAM_PIXELS;
+      stream_idx_ = n * PIXEL_BYTES;
+      stream_end();
+      count -= static_cast<std::uint32_t>(n);
     }
   }
 

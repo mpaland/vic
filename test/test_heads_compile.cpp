@@ -869,6 +869,35 @@ TEST_CASE(heads_HD44780)
 }
 
 
+TEST_CASE(heads_MIPI_DCS_solid_stream)
+{
+  // 513 pixels: two full blocks and a one-pixel tail.
+  head::MIPI_DCS<head::MIPI_DCS_ILI9341, 19, 27> lcd(nullptr);
+  dc d(lcd);
+  io_stub::clear();
+  d.cls(color::red);
+  REQUIRE(io_stub::written_size() == 11U + 513U * 2U);
+  CHECK_EQ(io_stub::write_calls(), 5U + 3U);
+  for (std::size_t i = 11U; i < io_stub::written_size(); i += 2U) {
+    CHECK_EQ(io_stub::written()[i], 0xF8U);
+    CHECK_EQ(io_stub::written()[i + 1U], 0U);
+  }
+
+  head::MIPI_DCS<head::MIPI_DCS_ILI9488, 320, 480> big(nullptr);
+  dc db(big);
+  io_stub::clear();
+  db.set_color(color::blue);
+  db.box({ 1, 2, 20, 29 });
+  REQUIRE(io_stub::written_size() == 11U + 513U * 3U);
+  CHECK_EQ(io_stub::write_calls(), 5U + 3U);
+  for (std::size_t i = 11U; i < io_stub::written_size(); i += 3U) {
+    CHECK_EQ(io_stub::written()[i], 0U);
+    CHECK_EQ(io_stub::written()[i + 1U], 0U);
+    CHECK_EQ(io_stub::written()[i + 2U], 0xFCU);
+  }
+}
+
+
 TEST_CASE(heads_MIPI_DCS)
 {
   io_stub::clear();

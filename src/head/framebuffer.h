@@ -473,8 +473,16 @@ private:
 
   inline void clear_plane(std::size_t plane, color::value_type bg_color)
   {
-    for (std::size_t i = 0U; i < PIXELS; ++i) {
-      store(plane, i, bg_color);
+    if (Format == color::format_L1) {
+      const std::uint8_t v = color::color_to_L1(bg_color) ? 0xFFU : 0U;
+      for (std::size_t i = 0U; i < PLANE_BYTES; ++i) {
+        buffer_[plane][i] = v;
+      }
+    }
+    else {
+      for (std::size_t i = 0U; i < PIXELS; ++i) {
+        store(plane, i, bg_color);
+      }
     }
   }
 

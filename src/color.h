@@ -223,6 +223,8 @@ namespace color {
   inline bool is_opaque(value_type color)
   { return (color & 0xFF000000UL) == 0xFF000000UL; }
 
+  inline value_type argb_to_rgb(value_type front_color, value_type opaque_background);
+
   /**
    * Combine two colors in relation to the alpha channel
    * Porter-Duff composition is used: C = (aF * F + (255 - aF) * aB * B) / (aF + (255 - aF) * aB)
@@ -238,6 +240,10 @@ namespace color {
     }
 
     const std::uint16_t aB = get_alpha(back_color);
+    if (aB == 255U) {
+      // back color is opaque
+      return argb_to_rgb(front_color, back_color);
+    }
     if (aB == 0U) {
       // back color is transparent
       return front_color;

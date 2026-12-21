@@ -348,13 +348,20 @@ private:
       return;
     }
     const std::uint16_t pixel = color::color_to_RGB565(color);
-    for (std::int16_t y = r.top; y < r.bottom; ++y) {
-      std::uint16_t* dst = buffer_ + index_of(r.left, y);
-      for (std::int16_t x = r.left; x < r.right; ++x, dst += STEP_X) {
-        *dst = pixel;
+    // Fill contiguous panel rows even when the logical screen is rotated.
+    vertex_type a = to_panel({ r.left, r.top });
+    vertex_type b = to_panel({ static_cast<std::int16_t>(r.right - 1), static_cast<std::int16_t>(r.bottom - 1) });
+    util::min_max_swap(a.x, b.x);
+    util::min_max_swap(a.y, b.y);
+    const std::size_t width = static_cast<std::size_t>(b.x - a.x + 1);
+    for (std::int16_t y = a.y; y <= b.y; ++y) {
+      std::uint16_t* row = buffer_ + static_cast<std::ptrdiff_t>(y) * PANEL_LINE_ + a.x;
+      for (std::size_t x = 0U; x < width; ++x) {
+        row[x] = pixel;
       }
     }
-    mark_rect(r);
+    mark_line(static_cast<std::uint16_t>(a.y));
+    mark_line(static_cast<std::uint16_t>(b.y));
   }
 
 
