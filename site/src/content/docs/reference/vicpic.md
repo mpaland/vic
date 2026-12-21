@@ -1,11 +1,11 @@
 ---
 title: Image decoders
-description: vicpic, the streaming decoders for JPEG, PNG, BMP, GIF, ICO and XPM files with their functions, scale modes and RAM needs.
+description: vicpic, the streaming decoders for JPEG, PNG, BMP, GIF, ICO and XPM files and raw pixels with their functions, scale modes and RAM needs.
 sidebar:
   order: 6
 ---
 
-vicpic (`lib/vicpic.h`, namespace `vicpic`) decodes JPEG, PNG, BMP, GIF, ICO and XPM files. It is made for embedded systems:
+vicpic (`lib/vicpic.h`, namespace `vicpic`) decodes JPEG, PNG, BMP, GIF, ICO and XPM files and raw pixels. It is made for embedded systems:
 
 - The file comes as a **stream of byte packets** of any size, like over a serial line, a network connection or out
   of a file system. Every decoder can stop at any byte and goes on with the next packet.
@@ -14,8 +14,9 @@ vicpic (`lib/vicpic.h`, namespace `vicpic`) decodes JPEG, PNG, BMP, GIF, ICO and
 - No heap, no floating point, no library function. All working memory is one RAM buffer given by the caller.
 - It is a stand alone single header library which needs no other vic header.
 
-The [`bitmap`](/vic/reference/widgets/bitmap/#image-files) widget draws image files with these decoders. Inside of vic
-they are switched off by default, see [image decoders](/vic/reference/config/#image-decoders) of the configuration.
+The [`image`](/vic/reference/widgets/image/) widget draws all its images with these decoders. Inside of vic the
+decoders of the image files are switched off by default, see [image decoders](/vic/reference/config/#image-decoders)
+of the configuration.
 
 ![slide show demo](/vic/media/demo_slideshow.gif)
 
@@ -66,7 +67,71 @@ All decoders have the same functions, they are created with the output and the R
 | `vicpic::xpm` | The text of an XPM3 file, hex colors, `None` and basic color names | 8 byte per color, the number of colors is rounded up to a power of two |
 
 A JPEG which is at least two, four or eight times bigger than its target is decoded directly in 1/2, 1/4 or 1/8 of its
-size, which is much faster than decoding and scaling it. All other scaling is nearest neighbor.
+size, which is much faster than decoding and scaling it. All other scaling is nearest neighbor, or averaged:
+
+### Smooth scaling down
+
+An image which is scaled down a lot looks pixelated with the nearest neighbor, because most of its pixels are
+dropped: at 512 to 60 pixel one of 73 is drawn. With `VICPIC_SUPPORT_SMOOTH` a target pixel gets the average of all
+its source pixels, weighted by their alpha. Left the nearest neighbor, right the average of the same 512 x 512 image
+in 60 x 60 pixel (shown enlarged):
+
+![nearest neighbor and averaged](/vic/media/demo_vicpic_smooth.png)
+
+- The pixels of a row are summed up exactly. The rows are averaged in a buffer of one target row, which holds the
+  average of the rows so far: **4 byte per pixel of the target width**, 240 byte for 60 pixel. The rounding of the
+  running average is at most a few steps of 255.
+- The buffer is taken from the end of the RAM buffer of the decoder, and only if the decoder keeps what it needs
+  itself. Without it only the pixels of a row are averaged and the rows are taken by the nearest neighbor, the
+  image is never refused. `ram_needed()` includes the buffer, so a RAM buffer of that size scales smoothly.
+  `vicpic::raw` takes an optional RAM buffer for it: `vicpic::raw decoder(output, ram, ram_size);`
+- A target row is drawn when its last source row is decoded, every target pixel is drawn once.
+- Not averaged are images which are not scaled down in both directions, interlaced PNG and GIF files, icons and
+  JPEG files, which are reduced by their own decoding.
+- It is slower, because every source pixel is converted, takes about 1.2 KB of code and 72 byte in the object
+  of a decoder (64 bit).
+
+Inside of vic it is switched off by default, see [image decoders](/vic/reference/config/#image-decoders).
+
+### Any format
+
+`vicpic::any` decodes a file of any format: it has a decoder of every format which is switched on and takes the one
+which it detects by the first 6 bytes of the file. All of them use the same RAM buffer, which has to be big enough
+for the formats that may come. The output is given with the image, so one object can be shared by all which draw
+images, like the [`image`](/vic/reference/widgets/image/#image-files) widgets do. It decodes one image at a time, a
+`begin()` ends the image before.
+
+```cpp
+static std::uint8_t ram[8192];
+vicpic::any decoder(ram, sizeof(ram));
+
+decoder.begin(screen, { 10, 10, 170, 130 }, vicpic::fit);        // the output and the box of this image
+while (decoder.write(packet, len) == vicpic::need_data) { }      // unsupported: unknown format or switched off
+```
+
+It has `write()`, `result()`, `info()` and `ram_needed()` like every decoder and `format()`, which returns the
+detected `format_type` (`format_unknown` as long as the first 6 bytes are not there). Its object has the size of all
+its decoders together, about 2.8 KB with all formats on a 64 bit system, and its own code is below 1 KB.
+
+### Raw pixels
+
+`vicpic::raw` draws pixels without a header, like an array of the program or a part of a frame buffer. It needs no RAM
+buffer. Size and format are set before the image is begun, then it is scaled and fed in packets like a file:
+
+```cpp
+vicpic::raw decoder(screen);
+decoder.set(64U, 48U, vicpic::raw::RGB565);                      // width, height, format
+decoder.begin({ 10, 10, 138, 106 }, vicpic::stretch);
+decoder.write(pixels, 64U * 48U * 2U);
+```
+
+| Format | Data |
+|---|---|
+| `vicpic::raw::L1` | 1 bit per pixel, the lowest bit first, a row begins with a new byte. A set bit is drawn in the color which is the fourth parameter of `set()` (default white), a clear bit is transparent |
+| `vicpic::raw::RGB332` | 1 byte |
+| `vicpic::raw::RGB555`, `RGB565` | 2 byte, the low byte first |
+| `vicpic::raw::RGB888` | 3 byte: blue, green, red |
+| `vicpic::raw::ARGB8888` | 4 byte: blue, green, red, alpha |
 
 ### RAM of a GIF
 
@@ -167,8 +232,9 @@ Defined before the include, or in `vicpic_cfg.h` if `VICPIC_INCLUDE_CONFIG_H` is
 
 | Option | Default | Meaning |
 |---|---|---|
-| `VICPIC_DISABLE_SUPPORT_JPEG`, `_PNG`, `_BMP`, `_GIF`, `_ICO`, `_XPM` | undefined | Remove the decoder of a format. Inside of vic they are defined in `vic_cfg.h` |
+| `VICPIC_DISABLE_SUPPORT_JPEG`, `_PNG`, `_BMP`, `_GIF`, `_ICO`, `_XPM`, `_RAW` | undefined | Remove the decoder of a format. Inside of vic they are defined in `vic_cfg.h` |
 | `VICPIC_DISABLE_SUPPORT_INTERLACE` | undefined | No interlaced PNG and GIF files |
+| `VICPIC_DISABLE_SUPPORT_SMOOTH` | undefined | No [smooth scaling down](#smooth-scaling-down), all scaling is nearest neighbor. Inside of vic it is defined in `vic_cfg.h` |
 | `VICPIC_DISABLE_SUPPORT_CRC` | undefined | No check of the PNG checksums, a damaged image is drawn as it comes |
 | `VICPIC_DISABLE_SUPPORT_RLE` | undefined | No run length encoded BMP files |
 | `VICPIC_CFG_JPEG_HUFF_LUT_BITS` | 8 | Index bits of the JPEG Huffman lookup tables, 0 is for no tables: slower, but 2 KB less RAM |

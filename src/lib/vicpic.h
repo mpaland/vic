@@ -23,7 +23,7 @@
 // THE SOFTWARE.
 //
 // \brief vicpic - streaming image decoders
-// Decoders for JPEG, PNG, BMP, GIF, ICO and XPM images, designed for embedded systems.
+// Decoders for JPEG, PNG, BMP, GIF, ICO and XPM images and raw pixels, designed for embedded systems.
 // They use no heap, no floating point and no library function. The image comes
 // as a stream of byte packets of any size, every decoder can stop at any byte
 // and goes on with the next packet. The pixels are drawn by an output interface
@@ -41,6 +41,14 @@
 // decoder.begin({ 10, 10, 60, 60 }, vicpic::fit);      // render into the box (10,10) - (60,60)
 // while (...) { decoder.write(packet, len); }          // vicpic::need_data until the image is complete
 //
+// A file of any format: one decoder object for all formats, which may be shared by all who draw images
+// static std::uint8_t ram[8192];
+// vicpic::any decoder(ram, sizeof(ram));               // the format is detected by the first bytes
+// decoder.begin(screen, { 10, 10, 60, 60 });           // the output is given with the image
+// while (...) { decoder.write(packet, len); }
+//
+// Raw pixels: vicpic::raw decoder(screen); decoder.set(width, height, vicpic::raw::RGB565); then begin() and write()
+//
 // RAM buffer, see ram_needed():
 // JPEG  3.8 KB for any image, 1.8 KB without the Huffman lookup tables (vicpic::jpeg::RAM_SIZE)
 // PNG   window + one row of the image + 2.3 KB + 4 byte per palette color. The window has 32 KB, or the
@@ -51,6 +59,9 @@
 // GIF   3 byte per color + 2.5 byte per code of the dictionary: up to 10.4 KB for 256 colors, but not more
 //       codes than the image has pixels (2.6 KB for 32 x 32 pixel of 16 colors). A file which uses less
 //       codes is decoded in a smaller buffer, ram_needed() of a complete image is what it has used
+// RAW   nothing
+// An image which is scaled down smoothly takes 4 byte per pixel of the width of its target in addition, if the
+// RAM buffer has them left. If not, only the pixels of a row are averaged and the rows are taken by the nearest neighbor
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -102,6 +113,18 @@
 // default: activated
 #ifndef VICPIC_DISABLE_SUPPORT_GIF
 #define VICPIC_SUPPORT_GIF
+#endif
+
+// support for raw pixels
+// default: activated
+#ifndef VICPIC_DISABLE_SUPPORT_RAW
+#define VICPIC_SUPPORT_RAW
+#endif
+
+// support for smooth scaling down: the source pixels of a target pixel are averaged
+// default: activated
+#ifndef VICPIC_DISABLE_SUPPORT_SMOOTH
+#define VICPIC_SUPPORT_SMOOTH
 #endif
 
 // support for interlaced PNG and GIF images
@@ -289,7 +312,12 @@ protected:
 // by the source: the source position s of an axis is at the target position (2 * s * dst + src - 1) / (2 * src)
 // and the source pixel s covers the target pixels from its position up to the position of s + 1.
 // So every target pixel is drawn once, in any order of the source pixels, and pixels which are not drawn
-// are never converted
+// are never converted.
+// An image which is scaled down can be averaged instead, if its decoder gives the rows in their order and the
+// pixels of a row from the left: the source pixel s belongs to the target pixel s * dst / src and a target pixel
+// gets the average of its source pixels, weighted by their alpha. The pixels of a row are summed up, the rows
+// are averaged in a buffer of one target row which has the average of the rows so far. It is taken from the end of
+// the RAM buffer. Without it the rows are taken by the nearest neighbor
 
 class decoder
 {
@@ -320,6 +348,23 @@ class decoder
   std::uint32_t         step_;        // cursor: source pixels of a step
   std::uint32_t         q_[2];        // cursor: quotient  of one source pixel and of a step
   std::uint32_t         r_[2];        // cursor: remainder of one source pixel and of a step
+
+#ifdef VICPIC_SUPPORT_SMOOTH
+  // averaging
+  bool                  avg_;         // the image is averaged
+  color_type*           avg_row_;     // target row with the average of the source rows so far, nullptr for none
+  std::size_t           avg_top_;     // bytes which are taken from the end of the RAM buffer
+  std::size_t           avg_want_;    // bytes which the target row needs
+  std::uint32_t         avg_x_;       // target column of the next source pixel
+  std::uint32_t         avg_rem_;     // remainder of the target column
+  std::uint32_t         avg_step_;    // step of the remainder
+  std::uint32_t         avg_col_;     // target column of the sums
+  std::uint32_t         avg_n_;       // source pixels in the sums
+  std::uint32_t         avg_sum_[4];  // sums of alpha and of red, green and blue weighted by alpha
+  std::uint32_t         avg_y_;       // target row of the buffer
+  std::uint32_t         avg_rows_;    // source rows in the buffer
+  std::uint32_t         avg_src_;     // actual source row
+#endif
 
 protected:
 
@@ -358,6 +403,9 @@ protected:
     info_.width = info_.height = 0U;
     info_.bpp   = 0U;
     info_.alpha = false;
+#ifdef VICPIC_SUPPORT_SMOOTH
+    avg_x_ = avg_rem_ = avg_step_ = avg_col_ = 0U;
+#endif
     setup(1U, 1U);
   }
 
@@ -392,6 +440,13 @@ protected:
       in_     = data;
       end_    = data + len;
       result_ = parse();
+#ifdef VICPIC_SUPPORT_SMOOTH
+      if (result_ != need_data) {
+        // the last pixel and the last row of an averaged image
+        mix();
+        flush();
+      }
+#endif
     }
     return result_;
   }
@@ -443,7 +498,7 @@ protected:
   {
     const std::size_t at = need_;
     need_ += (size + 3U) & ~static_cast<std::size_t>(3U);
-    return need_ <= ram_size_ ? ram_ + at : nullptr;
+    return need_ <= limit() ? ram_ + at : nullptr;
   }
 
 
@@ -465,8 +520,22 @@ protected:
    */
   inline std::uint8_t* rest(std::size_t& size) const
   {
-    size = need_ <= ram_size_ ? ram_size_ - need_ : 0U;
+    size = need_ <= limit() ? limit() - need_ : 0U;
     return ram_ + (size ? need_ : 0U);
+  }
+
+
+  /**
+   * Get the size of the RAM buffer which alloc() and rest() can take
+   * \return Size in bytes
+   */
+  inline std::size_t limit() const
+  {
+#ifdef VICPIC_SUPPORT_SMOOTH
+    return ram_size_ - avg_top_;
+#else
+    return ram_size_;
+#endif
   }
 
 
@@ -516,7 +585,97 @@ protected:
     x0_ = x1_ = y0_ = y1_ = pos_ = 0;
     rem_ = 0U;
     (void)reduce(0U);
+#ifdef VICPIC_SUPPORT_SMOOTH
+    avg_      = false;
+    avg_row_  = nullptr;
+    avg_top_  = avg_want_ = 0U;
+    avg_n_    = avg_rows_ = avg_y_ = 0U;
+    avg_src_  = 0xFFFFFFFFU;
+    avg_sum_[0] = avg_sum_[1] = avg_sum_[2] = avg_sum_[3] = 0U;
+#endif
   }
+
+
+  /**
+   * Average the pixels of the image if it is scaled down, after setup()
+   * Only for a decoder which gives the rows in their order, from the top or from the bottom, every row once and its
+   * pixels from the left. The buffer of the target row is taken from the end of the RAM buffer if the decoder
+   * keeps what it needs, so call it behind the last alloc() and before rest()
+   * \param reserve Bytes of the RAM buffer which the decoder still needs
+   */
+  void average(std::size_t reserve = 0U)
+  {
+#ifdef VICPIC_SUPPORT_SMOOTH
+    if ((dw_ > sw_) || (dh_ > sh_) || ((dw_ == sw_) && (dh_ == sh_))) {
+      return;
+    }
+    avg_ = true;
+    if (dh_ < sh_) {
+      // the end of the RAM buffer is aligned to 4 byte
+      const std::size_t top = dw_ * sizeof(color_type) + (ram_size_ & 3U);
+      avg_want_ = dw_ * sizeof(color_type);
+      if (need_ + reserve + top <= ram_size_) {
+        avg_top_ = top;
+        avg_row_ = reinterpret_cast<color_type*>(static_cast<void*>(ram_ + ram_size_ - top));
+        for (std::uint32_t i = 0U; i < dw_; ++i) {
+          avg_row_[i] = 0U;
+        }
+      }
+    }
+#else
+    (void)reserve;
+#endif
+  }
+
+#ifdef VICPIC_SUPPORT_SMOOTH
+  /**
+   * Take the sums of the source pixels as their target pixel: it is drawn, or mixed into the target row
+   */
+  void mix()
+  {
+    if (!avg_n_) {
+      return;
+    }
+    const std::uint32_t a = (avg_sum_[0] + avg_n_ / 2U) / avg_n_;
+    // weights of the rows so far and of this row
+    const std::uint32_t old = avg_row_ ? avg_row_[avg_col_] : 0U;
+    const std::uint32_t w0  = avg_row_ ? (old >> 24U) * (avg_rows_ - 1U) : 0U;
+    const std::uint32_t w   = w0 + a;
+    const std::uint32_t n   = avg_row_ ? avg_rows_ : 1U;
+    color_type          c   = ((w + n / 2U) / n) << 24U;
+    for (std::uint32_t i = 1U; i < 4U; ++i) {
+      const std::uint32_t shift = 24U - 8U * i;
+      const std::uint32_t v     = avg_sum_[0] ? (avg_sum_[i] + avg_sum_[0] / 2U) / avg_sum_[0] : 0U;
+      c |= (w ? (((old >> shift) & 0xFFU) * w0 + v * a + w / 2U) / w : 0U) << shift;
+      avg_sum_[i] = 0U;
+    }
+    avg_sum_[0] = avg_n_ = 0U;
+    if (avg_row_) {
+      avg_row_[avg_col_] = c;
+    }
+    else if (c >> 24U) {
+      out_.pixel(static_cast<std::int16_t>(ox_ + static_cast<std::int32_t>(avg_col_)), static_cast<std::int16_t>(y0_), c);
+    }
+  }
+
+
+  /**
+   * Draw the target row of the buffer
+   */
+  void flush()
+  {
+    if (avg_row_ && avg_rows_) {
+      const std::int32_t y = oy_ + static_cast<std::int32_t>(avg_y_);
+      for (std::uint32_t i = 0U; i < dw_; ++i) {
+        if (avg_row_[i] >> 24U) {
+          out_.pixel(static_cast<std::int16_t>(ox_ + static_cast<std::int32_t>(i)), static_cast<std::int16_t>(y), avg_row_[i]);
+        }
+        avg_row_[i] = 0U;
+      }
+    }
+    avg_rows_ = 0U;
+  }
+#endif
 
 
   /**
@@ -567,6 +726,25 @@ protected:
    */
   inline bool row(std::uint32_t y)
   {
+#ifdef VICPIC_SUPPORT_SMOOTH
+    if (avg_) {
+      mix();
+      if (avg_row_) {
+        const std::uint32_t t = y * dh_ / sh_;
+        if (y != avg_src_) {
+          if (t != avg_y_) {
+            flush();
+            avg_y_ = t;
+          }
+          avg_src_ = y;
+          ++avg_rows_;
+        }
+        y0_ = oy_ + static_cast<std::int32_t>(t);
+        y1_ = y0_ + 1;
+        return (y0_ >= box_.top) && (y0_ < box_.bottom);
+      }
+    }
+#endif
     y0_ = oy_ + static_cast<std::int32_t>(map(y, sh_, dh_));
     y1_ = oy_ + static_cast<std::int32_t>(map(y + 1U, sh_, dh_));
     y0_ = y0_ > box_.top    ? y0_ : box_.top;
@@ -597,6 +775,11 @@ protected:
       pos_ = ox_ + static_cast<std::int32_t>(q);
       rem_ = n - q * den_;
     }
+#ifdef VICPIC_SUPPORT_SMOOTH
+    avg_x_    = x * dw_ / sw_;
+    avg_rem_  = x * dw_ - avg_x_ * sw_;
+    avg_step_ = step * dw_;
+#endif
   }
 
 
@@ -606,6 +789,24 @@ protected:
    */
   inline bool next()
   {
+#ifdef VICPIC_SUPPORT_SMOOTH
+    if (avg_) {
+      const std::uint32_t t = avg_x_;
+      for (avg_rem_ += avg_step_; avg_rem_ >= sw_; avg_rem_ -= sw_) {
+        ++avg_x_;
+      }
+      if (t != avg_col_) {
+        mix();
+        avg_col_ = t;
+      }
+      x0_ = ox_ + static_cast<std::int32_t>(t);
+      if ((x0_ < box_.left) || (x0_ >= box_.right)) {
+        return false;
+      }
+      ++avg_n_;
+      return true;
+    }
+#endif
     x0_   = pos_;
     x1_   = pos_ + static_cast<std::int32_t>(q_[0] + ((rem_ + r_[0]) >= den_ ? 1U : 0U));
     pos_ += static_cast<std::int32_t>(q_[1]);
@@ -626,6 +827,16 @@ protected:
    */
   inline void put(color_type color)
   {
+#ifdef VICPIC_SUPPORT_SMOOTH
+    if (avg_) {
+      const std::uint32_t a = color >> 24U;
+      avg_sum_[0] += a;
+      avg_sum_[1] += ((color >> 16U) & 0xFFU) * a;
+      avg_sum_[2] += ((color >>  8U) & 0xFFU) * a;
+      avg_sum_[3] += (color & 0xFFU) * a;
+      return;
+    }
+#endif
     if (color >> 24U) {
       if ((x1_ - x0_ == 1) && (y1_ - y0_ == 1)) {
         out_.pixel(static_cast<std::int16_t>(x0_), static_cast<std::int16_t>(y0_), color);
@@ -654,6 +865,10 @@ public:
     fill_   = 0U;
     need_   = 0U;
     skip_   = 0U;
+#ifdef VICPIC_SUPPORT_SMOOTH
+    avg_     = false;
+    avg_top_ = avg_want_ = 0U;
+#endif
     in_     = end_ = nullptr;
     info_.width = info_.height = 0U;
     info_.bpp   = 0U;
@@ -701,11 +916,16 @@ public:
 
   /**
    * Get the size of the RAM buffer which the image needs
-   * \return Size in bytes for a buffer which is aligned to 4 byte, valid if the header of the image is decoded
+   * \return Size in bytes for a buffer which is aligned to 4 byte, valid if the header of the image is decoded.
+   *         With the row of an image which is scaled down smoothly, which is not taken out of a smaller buffer
    */
   inline std::size_t ram_needed() const
   {
+#ifdef VICPIC_SUPPORT_SMOOTH
+    return need_ + avg_want_;
+#else
     return need_;
+#endif
   }
 };
 
@@ -865,6 +1085,10 @@ class bmp : public decoder
       // an icon is transparent by its mask, which comes behind the pixels: they are stored if the RAM buffer
       // has the room, else the icon is drawn opaque
       store_ = static_cast<std::uint8_t*>(alloc(stride_ * h));
+    }
+    if (!icon_) {
+      // an icon gives its rows twice, with the pixels and with the mask
+      average();
     }
     return need_data;
   }
@@ -1995,6 +2219,9 @@ class png : public decoder
     }
     line_ = static_cast<std::uint8_t*>(alloc(8U + row_size(w)));
     void* const tables = alloc(detail::inflate::TABLE_SIZE);
+    if (!interlace_) {
+      average(worst_);
+    }
     std::size_t capacity;
     window_ = rest(capacity);
     (void)alloc(worst_);
@@ -2496,7 +2723,7 @@ protected:
           {
             const result_type r = image_->feed(in_, static_cast<std::size_t>(end_ - in_));
             info_ = image_->info_;
-            need_ = image_->need_;
+            need_ = image_->ram_needed();
             return r;
           }
       }
@@ -3669,6 +3896,7 @@ class xpm : public decoder
     info_.height = static_cast<std::uint16_t>(num_[1]);
     info_.bpp    = 24U;
     setup(num_[0], num_[1]);
+    average();
     left_ = num_[2];
     cpp_  = static_cast<std::uint8_t>(num_[3]);
     part_ = PART_COLORS;
@@ -4231,6 +4459,9 @@ protected:
             clear_   = static_cast<std::uint16_t>(1U << p[0]);
             left_px_ = static_cast<std::uint32_t>(w_) * h_;
             worst_   = static_cast<std::uint16_t>(left_px_ < CODES - 2U - clear_ ? left_px_ : CODES - 2U - clear_);
+            if (!interlace_) {
+              average(bytes(worst_));
+            }
             dict_    = rest(size);
             size     = size * 2U / 5U;
             size_    = static_cast<std::uint16_t>(size < worst_ ? size : worst_);
@@ -4277,6 +4508,369 @@ protected:
 };
 
 #endif  // VICPIC_SUPPORT_GIF
+
+
+#ifdef VICPIC_SUPPORT_RAW
+
+///////////////////////////////////////////////////////////////////////////////
+// R A W
+//
+// Pixels without a header, like an array in the source or a part of a frame buffer. Size and format
+// are set by set() before the image is begun. The rows come from the top, the pixels from the left:
+// L1        1 bit per pixel, the lowest bit first, a row begins with a new byte. A set bit is drawn in the color of set()
+// RGB332    1 byte:  RRRGGGBB
+// RGB555    2 byte:  0RRRRRGG GGGBBBBB, the low byte first
+// RGB565    2 byte:  RRRRRGGG GGGBBBBB, the low byte first
+// RGB888    3 byte:  blue, green, red
+// ARGB8888  4 byte:  blue, green, red, alpha
+// The lower bits of a color with less than 8 bit are 0. A RAM buffer is only taken to scale down smoothly
+
+class raw : public decoder
+{
+public:
+
+  // pixel format
+  typedef enum tag_pixel_type {
+    L1 = 0,
+    RGB332,
+    RGB555,
+    RGB565,
+    RGB888,
+    ARGB8888
+  } pixel_type;
+
+private:
+
+  std::uint8_t    format_;    // pixel format
+  std::uint16_t   w_;         // width
+  std::uint16_t   h_;         // height
+  std::uint16_t   x_;         // actual column
+  std::uint16_t   y_;         // actual row
+  bool            visible_;   // actual row is visible
+  color_type      color_;     // color of a set bit
+
+public:
+
+  /**
+   * ctor
+   * \param out Output which draws the image
+   * \param ram RAM buffer, nullptr for none
+   * \param ram_size Size of the RAM buffer in bytes
+   */
+  raw(output& out, void* ram = nullptr, std::size_t ram_size = 0U)
+    : decoder(out, ram, ram_size)
+    , format_(L1)
+    , w_(0U)
+    , h_(0U)
+    , color_(0xFFFFFFFFU)
+  {
+    start();
+  }
+
+
+  /**
+   * Set size and format of the image, before it is begun
+   * \param width Width in pixel
+   * \param height Height in pixel
+   * \param format Pixel format
+   * \param color Color of the set bits of the format L1, in ARGB format
+   */
+  void set(std::uint16_t width, std::uint16_t height, pixel_type format, color_type color = 0xFFFFFFFFU)
+  {
+    w_      = width;
+    h_      = height;
+    format_ = static_cast<std::uint8_t>(format);
+    color_  = color;
+  }
+
+protected:
+
+  virtual void start() override
+  {
+    info_.width  = w_;
+    info_.height = h_;
+    info_.bpp    = static_cast<std::uint8_t>(format_ == L1 ? 1U : (format_ == RGB332 ? 8U : (format_ <= RGB565 ? 16U : (format_ == RGB888 ? 24U : 32U))));
+    info_.alpha  = (format_ == L1) || (format_ == ARGB8888);
+    x_ = y_ = 0U;
+    if (w_ && h_) {
+      setup(w_, h_);
+      average();
+    }
+  }
+
+
+  virtual result_type parse() override
+  {
+    if (!w_ || !h_ || (format_ > ARGB8888)) {
+      return corrupt;
+    }
+    const std::uint32_t unit = format_ == L1 ? 1U : info_.bpp / 8U;
+    while (y_ < h_) {
+      if (!x_) {
+        visible_ = row(y_);
+        if (visible_) {
+          seek(0U);
+        }
+      }
+      const std::uint8_t* p = get(unit);
+      if (!p) {
+        return need_data;
+      }
+      // a byte of the format L1 has up to 8 pixels
+      for (std::uint32_t bit = 0U; (bit < (format_ == L1 ? 8U : 1U)) && (x_ < w_); ++bit, ++x_) {
+        if (!visible_ || !next()) {
+          continue;
+        }
+        const std::uint32_t v = p[0] | (unit > 1U ? static_cast<std::uint32_t>(p[1]) << 8U : 0U);
+        switch (format_) {
+          case L1 :
+            if ((v >> bit) & 1U) {
+              put(color_);
+            }
+            break;
+          case RGB332 :
+            put(0xFF000000U | ((v & 0xE0U) << 16U) | ((v & 0x1CU) << 11U) | ((v & 0x03U) << 6U));
+            break;
+          case RGB555 :
+            put(0xFF000000U | ((v & 0x7C00U) << 9U) | ((v & 0x03E0U) << 6U) | ((v & 0x001FU) << 3U));
+            break;
+          case RGB565 :
+            put(0xFF000000U | ((v & 0xF800U) << 8U) | ((v & 0x07E0U) << 5U) | ((v & 0x001FU) << 3U));
+            break;
+          default :
+            put((format_ == RGB888 ? 0xFF000000U : static_cast<std::uint32_t>(p[3]) << 24U) | (static_cast<std::uint32_t>(p[2]) << 16U) | v);
+            break;
+        }
+      }
+      if (x_ == w_) {
+        x_ = 0U;
+        ++y_;
+      }
+    }
+    return complete;
+  }
+};
+
+#endif  // VICPIC_SUPPORT_RAW
+
+
+///////////////////////////////////////////////////////////////////////////////
+// A N Y
+//
+// Decoder for an image file of any format: it has a decoder of every format which is switched on and
+// takes the one of the format which it detects by the first bytes of the file. All decoders use the same
+// RAM buffer, which has to be big enough for the formats that may come.
+// The output is given with the image, so one object can be shared by all which draw images, one image at a
+// time: a begin() ends the image before. Raw pixels have no signature and are not detected
+
+class any
+{
+  // output of the decoders, it draws to the output of the actual image
+  class forward : public output
+  {
+  public:
+    output* target;
+
+    forward()
+      : target(nullptr)
+    { }
+
+    virtual void pixel(std::int16_t x, std::int16_t y, color_type color) override
+    {
+      target->pixel(x, y, color);
+    }
+
+    virtual void box(const rect_type& rect, color_type color) override
+    {
+      target->box(rect, color);
+    }
+
+    virtual void done(result_type result) override
+    {
+      target->done(result);
+    }
+  };
+
+  forward         out_;         // output of the decoders
+#ifdef VICPIC_SUPPORT_JPEG
+  jpeg            jpeg_;
+#endif
+#ifdef VICPIC_SUPPORT_PNG
+  png             png_;
+#endif
+#ifdef VICPIC_SUPPORT_BMP
+  bmp             bmp_;
+#endif
+#ifdef VICPIC_SUPPORT_ICO
+  ico             ico_;
+#endif
+#ifdef VICPIC_SUPPORT_XPM
+  xpm             xpm_;
+#endif
+#ifdef VICPIC_SUPPORT_GIF
+  gif             gif_;
+#endif
+  decoder*        decoder_;     // decoder of the detected format
+  rect_type       box_;         // target box
+  scale_type      scale_;       // scale mode
+  result_type     result_;      // result as long as there is no decoder
+  format_type     format_;      // detected format
+  info_type       info_;        // image information as long as there is no decoder
+  std::uint8_t    start_[6];    // first bytes of the file
+  std::uint8_t    fill_;        // number of the first bytes
+
+public:
+
+  /**
+   * ctor
+   * \param ram RAM buffer of the decoders
+   * \param ram_size Size of the RAM buffer in bytes
+   */
+  any(void* ram, std::size_t ram_size)
+    : out_()
+#ifdef VICPIC_SUPPORT_JPEG
+    , jpeg_(out_, ram, ram_size)
+#endif
+#ifdef VICPIC_SUPPORT_PNG
+    , png_(out_, ram, ram_size)
+#endif
+#ifdef VICPIC_SUPPORT_BMP
+    , bmp_(out_, ram, ram_size)
+#endif
+#ifdef VICPIC_SUPPORT_ICO
+    , ico_(out_, ram, ram_size)
+#endif
+#ifdef VICPIC_SUPPORT_XPM
+    , xpm_(out_, ram, ram_size)
+#endif
+#ifdef VICPIC_SUPPORT_GIF
+    , gif_(out_, ram, ram_size)
+#endif
+    , decoder_(nullptr)
+    , scale_(fit)
+    , result_(complete)
+    , format_(format_unknown)
+    , fill_(0U)
+  {
+    (void)ram;
+    (void)ram_size;
+    box_.left   = box_.top = box_.right = box_.bottom = 0;
+    info_.width = info_.height = 0U;
+    info_.bpp   = 0U;
+    info_.alpha = false;
+  }
+
+
+  /**
+   * Begin a new image
+   * \param out Output which draws the image
+   * \param box Target box in device pixel, right and bottom are outside. Nothing is drawn outside of the box
+   * \param scale Scale mode
+   */
+  void begin(output& out, const rect_type& box, scale_type scale = fit)
+  {
+    out_.target = &out;
+    decoder_    = nullptr;
+    box_        = box;
+    scale_      = scale;
+    result_     = need_data;
+    format_     = format_unknown;
+    fill_       = 0U;
+  }
+
+
+  /**
+   * Decode the next packet of the image, the format is detected by the first 6 bytes
+   * \param data Packet
+   * \param len Length of the packet in bytes, any length
+   * \return need_data if the image is not complete, complete if it is drawn, else the reason why the decoding
+   *         is stopped: unsupported also for an unknown format and for one which is switched off
+   */
+  result_type write(const std::uint8_t* data, std::size_t len)
+  {
+    if (!decoder_) {
+      if (result_ != need_data) {
+        return result_;
+      }
+      for (; (fill_ < sizeof(start_)) && len; --len) {
+        start_[fill_++] = *data++;
+      }
+      if (fill_ < sizeof(start_)) {
+        return need_data;
+      }
+      format_ = detect(start_, sizeof(start_));
+      switch (format_) {
+#ifdef VICPIC_SUPPORT_JPEG
+        case format_jpeg : decoder_ = &jpeg_; break;
+#endif
+#ifdef VICPIC_SUPPORT_PNG
+        case format_png  : decoder_ = &png_;  break;
+#endif
+#ifdef VICPIC_SUPPORT_BMP
+        case format_bmp  : decoder_ = &bmp_;  break;
+#endif
+#ifdef VICPIC_SUPPORT_ICO
+        case format_ico  : decoder_ = &ico_;  break;
+#endif
+#ifdef VICPIC_SUPPORT_XPM
+        case format_xpm  : decoder_ = &xpm_;  break;
+#endif
+#ifdef VICPIC_SUPPORT_GIF
+        case format_gif  : decoder_ = &gif_;  break;
+#endif
+        default          : break;
+      }
+      if (!decoder_) {
+        result_ = unsupported;
+        out_.done(result_);
+        return result_;
+      }
+      decoder_->begin(box_, scale_);
+      (void)decoder_->write(start_, sizeof(start_));
+    }
+    return decoder_->write(data, len);
+  }
+
+
+  /**
+   * Get the result of the image
+   * \return Result like returned by write()
+   */
+  inline result_type result() const
+  {
+    return decoder_ ? decoder_->result() : result_;
+  }
+
+
+  /**
+   * Get the image information
+   * \return Information, the width is 0 as long as the header of the image is not decoded
+   */
+  inline const info_type& info() const
+  {
+    return decoder_ ? decoder_->info() : info_;
+  }
+
+
+  /**
+   * Get the size of the RAM buffer which the image needs
+   * \return Size in bytes for a buffer which is aligned to 4 byte, valid if the header of the image is decoded
+   */
+  inline std::size_t ram_needed() const
+  {
+    return decoder_ ? decoder_->ram_needed() : 0U;
+  }
+
+
+  /**
+   * Get the format of the image
+   * \return Format, format_unknown as long as the first 6 bytes are not there
+   */
+  inline format_type format() const
+  {
+    return format_;
+  }
+};
 
 
 } // namespace vicpic

@@ -6,6 +6,9 @@
 #include <cstring>
 
 #include "vic_test.h"
+
+// the smooth scaling down has its own tests in test_vicpic_smooth.cpp, here a scaled image has the nearest neighbor
+#define VICPIC_DISABLE_SUPPORT_SMOOTH
 #include "lib/vicpic.h"
 #include "vicpic_data.h"
 
@@ -831,4 +834,237 @@ TEST_CASE(vicpic_gif_robust)
   check_robust<vicpic::gif>(find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_extensions"));
   check_robust<vicpic::gif>(find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_limit"));
   check_robust<vicpic::gif>(find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_big_limit"));
+}
+
+
+TEST_CASE(vicpic_raw)
+{
+  const vicpic::rect_type box = { 7, 5, 30, 20 };
+  vicpic::raw dec(screen);
+
+  // 1 bit: the lowest bit first, a row begins with a new byte, only the set bits are drawn
+  static const std::uint8_t L1[] = { 0x05U, 0x02U, 0xFFU, 0x01U };
+  dec.set(10U, 2U, vicpic::raw::L1, 0xFF112233U);
+  for (std::size_t packet = 0U; packet < 2U; ++packet) {
+    screen.clear(box);
+    dec.begin(box, vicpic::original);
+    CHECK(feed(dec, L1, sizeof(L1), packet) == vicpic::complete);
+    CHECK_EQ(screen.dones, 1U);
+    CHECK_EQ(screen.outside, 0U);
+    // the image of 10 x 2 pixel is centered in the box of 23 x 15 pixel
+    unsigned hits = 0U;
+    for (unsigned y = 0U; y < canvas::HEIGHT; ++y) {
+      for (unsigned x = 0U; x < canvas::WIDTH; ++x) {
+        hits += screen.hits[y][x];
+      }
+    }
+    CHECK_EQ(hits, 3U + 9U);
+    CHECK_EQ(screen.pixels[11][13], 0xFF112233U);
+    CHECK_EQ(screen.hits[11][14], 0U);
+    CHECK_EQ(screen.pixels[11][15], 0xFF112233U);
+    CHECK_EQ(screen.pixels[11][22], 0xFF112233U);
+    CHECK_EQ(screen.pixels[12][13], 0xFF112233U);
+    CHECK_EQ(screen.pixels[12][21], 0xFF112233U);
+    CHECK_EQ(screen.hits[12][22], 0U);
+  }
+  CHECK_EQ(dec.info().width, 10U);
+  CHECK_EQ(dec.info().height, 2U);
+  CHECK_EQ(dec.info().bpp, 1U);
+  CHECK_EQ(dec.ram_needed(), 0U);
+
+  // colors: the lower bits of a color with less than 8 bit are 0
+  static const struct {
+    vicpic::raw::pixel_type format;
+    std::uint8_t            data[8];
+    std::size_t             size;
+    std::uint32_t           color[2];
+  } CASE[] = {
+    { vicpic::raw::RGB332,   { 0xE0U, 0x1FU }, 2U, { 0xFFE00000U, 0xFF00E0C0U } },
+    { vicpic::raw::RGB555,   { 0x00U, 0x7CU, 0xFFU, 0x03U }, 4U, { 0xFFF80000U, 0xFF00F8F8U } },
+    { vicpic::raw::RGB565,   { 0x00U, 0xF8U, 0xFFU, 0x07U }, 4U, { 0xFFF80000U, 0xFF00FCF8U } },
+    { vicpic::raw::RGB888,   { 0x33U, 0x22U, 0x11U, 0xCCU, 0xBBU, 0xAAU }, 6U, { 0xFF112233U, 0xFFAABBCCU } },
+    { vicpic::raw::ARGB8888, { 0x33U, 0x22U, 0x11U, 0x80U, 0xCCU, 0xBBU, 0xAAU, 0xFFU }, 8U, { 0x80112233U, 0xFFAABBCCU } }
+  };
+  const vicpic::rect_type two = { 3, 4, 5, 5 };
+  for (std::size_t i = 0U; i < sizeof(CASE) / sizeof(CASE[0]); ++i) {
+    dec.set(2U, 1U, CASE[i].format);
+    for (std::size_t packet = 0U; packet < 2U; ++packet) {
+      screen.clear(two);
+      dec.begin(two, vicpic::original);
+      CHECK(feed(dec, CASE[i].data, CASE[i].size, packet) == vicpic::complete);
+      CHECK_EQ(screen.pixels[4][3], CASE[i].color[0]);
+      CHECK_EQ(screen.pixels[4][4], CASE[i].color[1]);
+      CHECK_EQ(screen.outside, 0U);
+    }
+    // a part of the pixels needs more data
+    dec.begin(two, vicpic::original);
+    CHECK(dec.write(CASE[i].data, CASE[i].size - 1U) == vicpic::need_data);
+  }
+
+  // a transparent pixel is not drawn
+  static const std::uint8_t CLEAR[] = { 1U, 2U, 3U, 0U, 4U, 5U, 6U, 255U };
+  dec.set(2U, 1U, vicpic::raw::ARGB8888);
+  screen.clear(two);
+  dec.begin(two, vicpic::original);
+  CHECK(dec.write(CLEAR, sizeof(CLEAR)) == vicpic::complete);
+  CHECK_EQ(screen.hits[4][3], 0U);
+  CHECK_EQ(screen.pixels[4][4], 0xFF060504U);
+  CHECK(dec.info().alpha);
+
+  // without a size there is no image
+  dec.set(0U, 4U, vicpic::raw::RGB888);
+  screen.clear(two);
+  dec.begin(two);
+  CHECK(dec.write(CLEAR, sizeof(CLEAR)) == vicpic::corrupt);
+  CHECK_EQ(screen.dones, 1U);
+
+  // scaled like every image: the pixels of a test image as 24 bit and as 16 bit
+  const image_type& src = find(vicpic_data::BMP, vicpic_data::BMP_COUNT, "bmp_24");
+  static std::uint8_t  bytes[21U * 13U * 3U];
+  static std::uint32_t ref[21U * 13U];
+  for (unsigned n = 0U; n < 21U * 13U; ++n) {
+    bytes[3U * n]      = static_cast<std::uint8_t>(src.ref[n]);
+    bytes[3U * n + 1U] = static_cast<std::uint8_t>(src.ref[n] >> 8U);
+    bytes[3U * n + 2U] = static_cast<std::uint8_t>(src.ref[n] >> 16U);
+  }
+  const image_type img24 = { "raw_888", bytes, sizeof(bytes), 21U, 13U, src.ref, 0U, 0U, vicpic::complete };
+  static const vicpic::rect_type BOX[] = { { 10, 10, 31, 23 }, { 3, 4, 45, 30 }, { 0, 0, 128, 96 }, { 20, 8, 27, 13 }, { 5, 5, 6, 6 }, { 2, 40, 126, 45 } };
+  static const vicpic::scale_type MODE[] = { vicpic::original, vicpic::fit, vicpic::fit_width, vicpic::fit_height, vicpic::stretch };
+  dec.set(21U, 13U, vicpic::raw::RGB888);
+  for (std::size_t bx = 0U; bx < sizeof(BOX) / sizeof(BOX[0]); ++bx) {
+    for (std::size_t m = 0U; m < sizeof(MODE) / sizeof(MODE[0]); ++m) {
+      check_scale(dec, screen, img24, BOX[bx], MODE[m]);
+    }
+  }
+  for (unsigned n = 0U; n < 21U * 13U; ++n) {
+    const std::uint32_t c = src.ref[n];
+    const std::uint32_t v = ((c >> 8U) & 0xF800U) | ((c >> 5U) & 0x07E0U) | ((c >> 3U) & 0x001FU);
+    bytes[2U * n]      = static_cast<std::uint8_t>(v);
+    bytes[2U * n + 1U] = static_cast<std::uint8_t>(v >> 8U);
+    ref[n]             = c & 0xFFF8FCF8U;
+  }
+  const image_type img16 = { "raw_565", bytes, 21U * 13U * 2U, 21U, 13U, ref, 0U, 0U, vicpic::complete };
+  dec.set(21U, 13U, vicpic::raw::RGB565);
+  for (std::size_t bx = 0U; bx < sizeof(BOX) / sizeof(BOX[0]); ++bx) {
+    for (std::size_t m = 0U; m < sizeof(MODE) / sizeof(MODE[0]); ++m) {
+      check_scale(dec, screen, img16, BOX[bx], MODE[m]);
+    }
+  }
+}
+
+
+namespace {
+
+// decode an image by the decoder of any format and compare it with its expected pixels
+void check_any(vicpic::any& dec, canvas& out, const image_type& img, vicpic::format_type format, std::size_t packet)
+{
+  const vicpic::rect_type box = { 7, 5, static_cast<std::int16_t>(7 + img.width), static_cast<std::int16_t>(5 + img.height) };
+  std::uint32_t       seed = 4711U;
+  vicpic::result_type r    = vicpic::need_data;
+  out.clear(box);
+  dec.begin(out, box, vicpic::original);
+  CHECK_MSG(dec.result() == vicpic::need_data, img.name);
+  CHECK_MSG(dec.format() == vicpic::format_unknown, img.name);
+  CHECK_MSG(dec.info().width == 0U, img.name);
+  for (std::size_t pos = 0U; (pos < img.size) && (r == vicpic::need_data);) {
+    seed = seed * 1103515245U + 12345U;
+    std::size_t n = packet == RANDOM ? 1U + ((seed >> 16U) % 41U) : (packet ? packet : img.size);
+    n = n < img.size - pos ? n : img.size - pos;
+    r = dec.write(img.data + pos, n);
+    pos += n;
+  }
+  CHECK_MSG(r == vicpic::complete, img.name);
+  CHECK_MSG(dec.result() == r, img.name);
+  CHECK_MSG(dec.format() == format, img.name);
+  CHECK_MSG((dec.info().width == img.width) && (dec.info().height == img.height), img.name);
+  CHECK_MSG(out.dones == 1U, img.name);
+  CHECK_MSG(out.outside == 0U, img.name);
+  unsigned bad = 0U;
+  for (unsigned y = 0U; y < img.height; ++y) {
+    for (unsigned x = 0U; x < img.width; ++x) {
+      const std::uint32_t ref = img.ref[y * img.width + x];
+      bad += (diff(out.pixels[5U + y][7U + x], ref) > img.tolerance) || (out.hits[5U + y][7U + x] != (ref ? 1U : 0U)) ? 1U : 0U;
+    }
+  }
+  CHECK_MSG(bad == 0U, img.name);
+  // data behind the end is ignored
+  CHECK_MSG(dec.write(img.data, img.size) == r, img.name);
+  CHECK_MSG(out.dones == 1U, img.name);
+}
+
+} // namespace
+
+
+TEST_CASE(vicpic_any)
+{
+  // one decoder object for all formats and all outputs
+  static const struct {
+    const image_type*   images;
+    std::size_t         count;
+    const char*         name;
+    vicpic::format_type format;
+  } CASE[] = {
+    { vicpic_data::JPEG, vicpic_data::JPEG_COUNT, "jpeg_444",        vicpic::format_jpeg },
+    { vicpic_data::PNG,  vicpic_data::PNG_COUNT,  "png_rgba8",       vicpic::format_png  },
+    { vicpic_data::BMP,  vicpic_data::BMP_COUNT,  "bmp_24",          vicpic::format_bmp  },
+    { vicpic_data::ICO,  vicpic_data::ICO_COUNT,  "ico_32",          vicpic::format_ico  },
+    { vicpic_data::XPM,  vicpic_data::XPM_COUNT,  "xpm_1",           vicpic::format_xpm  },
+    { vicpic_data::GIF,  vicpic_data::GIF_COUNT,  "gif_transparent", vicpic::format_gif  }
+  };
+  vicpic::any dec(ram, sizeof(ram));
+  CHECK(dec.result() == vicpic::complete);
+  CHECK(dec.write(ram, 8U) == vicpic::complete);
+  for (std::size_t packet = 0U; packet < 2U; ++packet) {
+    for (std::size_t i = 0U; i < sizeof(CASE) / sizeof(CASE[0]); ++i) {
+      const image_type& img = find(CASE[i].images, CASE[i].count, CASE[i].name);
+      check_any(dec, (i & 1U) ? static_cast<canvas&>(screen_box) : screen, img, CASE[i].format, packet ? RANDOM : WHOLE);
+      check_any(dec, (i & 1U) ? screen : static_cast<canvas&>(screen_box), img, CASE[i].format, 1U);
+    }
+  }
+  CHECK(dec.ram_needed() > 0U);
+
+  // an image which is begun in the middle of another one
+  const image_type& png = find(vicpic_data::PNG, vicpic_data::PNG_COUNT, "png_rgba8");
+  const image_type& gif = find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_transparent");
+  const vicpic::rect_type box = { 7, 5, 28, 18 };
+  screen.clear(box);
+  dec.begin(screen, box, vicpic::original);
+  CHECK(dec.write(png.data, png.size / 2U) == vicpic::need_data);
+  check_any(dec, screen_box, gif, vicpic::format_gif, RANDOM);
+  CHECK_EQ(screen.dones, 0U);
+
+  // less than the first bytes: nothing is known
+  screen.clear(box);
+  dec.begin(screen, box);
+  CHECK(dec.write(png.data, 5U) == vicpic::need_data);
+  CHECK(dec.format() == vicpic::format_unknown);
+  CHECK_EQ(dec.ram_needed(), 0U);
+  CHECK_EQ(screen.dones, 0U);
+  CHECK(dec.write(png.data + 5U, 1U) == vicpic::need_data);
+  CHECK(dec.format() == vicpic::format_png);
+
+  // an unknown format
+  static const std::uint8_t TEXT[] = { 'n', 'o', ' ', 'i', 'm', 'a', 'g', 'e' };
+  screen.clear(box);
+  dec.begin(screen, box);
+  CHECK(dec.write(TEXT, sizeof(TEXT)) == vicpic::unsupported);
+  CHECK(dec.result() == vicpic::unsupported);
+  CHECK_EQ(screen.dones, 1U);
+  CHECK(dec.write(png.data, png.size) == vicpic::unsupported);
+  CHECK_EQ(screen.dones, 1U);
+
+  // a RAM buffer which is too small, and none
+  const image_type& jpeg = find(vicpic_data::JPEG, vicpic_data::JPEG_COUNT, "jpeg_444");
+  vicpic::any small(ram, 100U);
+  screen.clear(box);
+  small.begin(screen, box);
+  CHECK(small.write(jpeg.data, jpeg.size) == vicpic::limit_ram);
+  CHECK_EQ(small.ram_needed(), static_cast<std::size_t>(vicpic::jpeg::RAM_SIZE));
+  CHECK_EQ(screen.dones, 1U);
+  vicpic::any none(nullptr, 0U);
+  screen.clear(box);
+  none.begin(screen, box);
+  CHECK(none.write(gif.data, gif.size) == vicpic::limit_ram);
+  // an image without RAM is drawn
+  check_any(none, screen, find(vicpic_data::BMP, vicpic_data::BMP_COUNT, "bmp_24"), vicpic::format_bmp, RANDOM);
 }

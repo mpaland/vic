@@ -23,6 +23,7 @@ add_executable(vic_tests
   test_heads_compile.cpp
   test_avl_array.cpp
   test_vicpic.cpp
+  test_vicpic_smooth.cpp
   test_perf.cpp
   test_widget.cpp
   test_framebuffer.cpp

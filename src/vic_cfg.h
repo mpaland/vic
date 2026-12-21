@@ -55,15 +55,22 @@
 // This is not used as default here
 //#define SVG_PROFILE_ICON
 
-// Image decoders (lib/vicpic.h) of the bitmap widget, they render image files by render_image() and render_stream()
-// All decoders are switched off by default, so the bitmap widget has no code for image files
+// Image decoders (lib/vicpic.h) of the image widget
+// The decoders of the arrays of a program are switched on: raw pixels (render_raw()) and XPM (render_xpm(), also the
+// icons of the image button and the message box). To take them out, define VICPIC_DISABLE_SUPPORT_RAW / _XPM
+// The decoders of the image files are switched off by default, so the image widget has no code for them
 // To switch a decoder on, remove its define. ICO takes the decoder of PNG and / or BMP, one of them has to be on with it
 // The code size is about 9 KB for JPEG, 10 KB for PNG, 6 KB for BMP, 4 KB for XPM and 4.5 KB for GIF (x86-64, -Os)
 #define VICPIC_DISABLE_SUPPORT_JPEG
 #define VICPIC_DISABLE_SUPPORT_PNG
 #define VICPIC_DISABLE_SUPPORT_BMP
 #define VICPIC_DISABLE_SUPPORT_ICO
-#define VICPIC_DISABLE_SUPPORT_XPM
 #define VICPIC_DISABLE_SUPPORT_GIF
+
+// Smooth scaling down of images: the source pixels of a target pixel are averaged instead of taking the nearest one,
+// which makes an image that is scaled down a lot look much better. It is slower, takes about 1 KB of code and 4 byte
+// per pixel of the target width out of the RAM buffer of the decoder (without them only the pixels of a row are averaged)
+// Switched off by default, remove the define to switch it on
+#define VICPIC_DISABLE_SUPPORT_SMOOTH
 
 #endif  // _VIC_CFG_H_
