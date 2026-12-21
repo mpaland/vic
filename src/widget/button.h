@@ -23,19 +23,29 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 //
-// \brief Button widget, a push button with a caption
+// \brief Button widget, a push button with a caption and an optional XPM icon, also a soft key
 //
 // Usage:
 // vic::widget::button::config_type _cfg = { { 10, 10, 70, 30 }, 4, &_font, "OK",
-//                                           vic::color::white, vic::color::gray04, vic::color::gray08, vic::color::gray10 };
+//                                           vic::color::white, vic::color::gray04, vic::color::gray08, vic::color::gray10,
+//                                           nullptr, vic::color::none };
 // vic::widget::button btn(_head, _cfg);
 // btn.init();
 // btn.set_event_handler(on_button, nullptr);    // called with event_tap when the button is tapped
 //
+// With an icon (soft key):
+// vic::widget::button::config_type _cfg = { { 10, 10, 50, 50 }, 3, &_font, "MAP", vic::color::white, vic::color::black,
+//                                           vic::color::gray06, vic::color::gray08, xpm_icon, vic::color::darkblue };
+// vic::widget::button sk(_head, _cfg);
+// sk.init();
+// sk.set_active(true);    // selected / latched look
+//
 // Behavior:
 // - event_down shows the button pressed (color_bg_pressed), event_up releases it, the tap itself
-//   is reported to the event handler, the button has no state of its own
-// - the caption is centered, nullptr for a blank button
+//   is reported to the event handler
+// - set_active() switches the latched look (color_bg_active), e.g. for the selected page of a soft key bar
+// - the caption is centered, nullptr for a blank button. With an icon, icon and caption are stacked and
+//   centered as a block, the icon above the caption. Without an icon it is a plain button
 // - focus (see base::focus()): a ring in color_text 2 pixel inside the rect, ENTER acts like a tap
 //
 ///////////////////////////////////////////////////////////////////////////////
@@ -44,6 +54,7 @@
 #define _VIC_WIDGET_BUTTON_H_
 
 #include "widget.h"
+#include "image.h"
 
 
 namespace vic {
@@ -63,13 +74,19 @@ public:
     color::value_type       color_bg;           // button color
     color::value_type       color_bg_pressed;   // button color while pressed
     color::value_type       color_border;       // border color, color::none for no border
+    const char**            xpm;                // icon in XPM3 format, nullptr for none, must stay valid
+    color::value_type       color_bg_active;    // button color in active (latched) state
   } config_type;
 
 private:
   dc            dc_;        // drawing context
   tc            tc_;        // text context
+#ifdef VICPIC_SUPPORT_XPM
+  image         icon_;      // icon renderer, not part of the event routing
+#endif
   config_type   config_;    // configuration
   bool          pressed_;   // pressed state
+  bool          active_;    // latched state
 
 
 public:
@@ -82,9 +99,17 @@ public:
     : base(head)
     , dc_(head)
     , tc_(dc_)
+#ifdef VICPIC_SUPPORT_XPM
+    , icon_(head)
+#endif
     , config_(config)
     , pressed_(false)
-  { }
+    , active_(false)
+  {
+#ifdef VICPIC_SUPPORT_XPM
+    icon_.event_enable(false);
+#endif
+  }
 
 
   /**
@@ -108,6 +133,29 @@ public:
 
 
   /**
+   * Set the active (latched) state, redrawn on change
+   * \param active True for the active look
+   */
+  void set_active(bool active)
+  {
+    if (active != active_) {
+      active_ = active;
+      redraw();
+    }
+  }
+
+
+  /**
+   * Returns the active state
+   * \return True if active
+   */
+  inline bool is_active() const
+  {
+    return active_;
+  }
+
+
+  /**
    * Returns the pressed state
    * \return True while the button is pressed (between event_down and event_up)
    */
@@ -122,27 +170,47 @@ public:
    */
   void redraw()
   {
+    const rect_type r = config_.rect;
     dc_.present_lock();
-    dc_.set_color(pressed_ ? config_.color_bg_pressed : config_.color_bg);
-    dc_.box(config_.rect, config_.radius);
+    dc_.set_color(pressed_ ? config_.color_bg_pressed : (active_ ? config_.color_bg_active : config_.color_bg));
+    dc_.box(r, config_.radius);
     if (config_.color_border != color::none) {
       dc_.set_color(config_.color_border);
-      dc_.rectangle(config_.rect, config_.radius);
+      dc_.rectangle(r, config_.radius);
     }
     if (has_focus()) {
       // focus ring inside the border, visible with and without a border and on monochrome displays
       dc_.set_color(config_.color_text);
-      dc_.rectangle({ static_cast<std::int16_t>(config_.rect.left + 2), static_cast<std::int16_t>(config_.rect.top + 2),
-                      static_cast<std::int16_t>(config_.rect.right - 2), static_cast<std::int16_t>(config_.rect.bottom - 2) }, static_cast<std::uint16_t>(config_.radius > 2U ? config_.radius - 2U : 0U));
+      dc_.rectangle({ static_cast<std::int16_t>(r.left + 2), static_cast<std::int16_t>(r.top + 2),
+                      static_cast<std::int16_t>(r.right - 2), static_cast<std::int16_t>(r.bottom - 2) }, static_cast<std::uint16_t>(config_.radius > 2U ? config_.radius - 2U : 0U));
     }
+
+    // icon and caption are stacked and centered as a block
+    std::int16_t icon_h = 0, text_w = 0, text_h = 0;
+    rect_type ext;
+#ifdef VICPIC_SUPPORT_XPM
+    std::int16_t icon_w = 0;
+    if (!!config_.xpm) {
+      xpm_size(config_.xpm[0], icon_w, icon_h);
+    }
+#endif
     if (!!config_.caption && !!config_.font) {
       tc_.set_font(*config_.font);
-      tc_.set_color(config_.color_text);
-      rect_type ext;
       tc_.get_extend(ext, reinterpret_cast<const std::uint8_t*>(config_.caption));
-      tc_.out({ static_cast<std::int16_t>(config_.rect.left + (config_.rect.width()  - ext.width())  / 2),
-                static_cast<std::int16_t>(config_.rect.top  + (config_.rect.height() - ext.height()) / 2) },
-              reinterpret_cast<const std::uint8_t*>(config_.caption));
+      text_w = ext.width();
+      text_h = ext.height();
+    }
+    const std::int16_t gap = ((icon_h > 0) && (text_h > 0)) ? 2 : 0;
+    std::int16_t       y   = static_cast<std::int16_t>(r.top + (r.height() - icon_h - gap - text_h) / 2);
+#ifdef VICPIC_SUPPORT_XPM
+    if (icon_h > 0) {
+      icon_.render_xpm({ static_cast<std::int16_t>(r.left + (r.width() - icon_w) / 2), y }, config_.xpm);
+      y = static_cast<std::int16_t>(y + icon_h + gap);
+    }
+#endif
+    if (text_h > 0) {
+      tc_.set_color(config_.color_text);
+      tc_.out({ static_cast<std::int16_t>(r.left + (r.width() - text_w) / 2), y }, reinterpret_cast<const std::uint8_t*>(config_.caption));
     }
     dc_.present_lock(false);
   }
@@ -187,6 +255,34 @@ protected:
     on_event({ -1, -1 }, ev);                           // ENTER
     return true;
   }
+
+
+#ifdef VICPIC_SUPPORT_XPM
+private:
+
+  // read width and height out of the XPM header line "w h colors cpp"
+  static void xpm_size(const char* header, std::int16_t& w, std::int16_t& h)
+  {
+    std::int16_t v[2] = { 0, 0 };
+    std::size_t  n = 0U;
+    for (const char* p = header; (*p != 0) && (n < 2U); ) {
+      while (*p == ' ') { ++p; }
+      std::int16_t val = 0;
+      bool digit = false;
+      while ((*p >= '0') && (*p <= '9')) {
+        val = static_cast<std::int16_t>(val * 10 + (*p - '0'));
+        digit = true;
+        ++p;
+      }
+      if (!digit) {
+        break;
+      }
+      v[n++] = val;
+    }
+    w = v[0];
+    h = v[1];
+  }
+#endif
 };
 
 

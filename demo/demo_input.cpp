@@ -46,7 +46,6 @@
 #include "widget/slider.h"
 #include "widget/spinbox.h"
 #include "widget/button.h"
-#include "widget/imagebutton.h"
 #include "widget/compass.h"
 
 // fonts
@@ -131,7 +130,7 @@ void on_widget(vic::widget::base& w, vic::vertex_type v, vic::widget::event_type
 }
 
 // soft keys: the tapped key becomes the active one
-vic::widget::imagebutton* softkeys[4] = { nullptr, nullptr, nullptr, nullptr };
+vic::widget::button* softkeys[4] = { nullptr, nullptr, nullptr, nullptr };
 
 void on_softkey(vic::widget::base& w, vic::vertex_type v, vic::widget::event_type ev, void* arg)
 {
@@ -181,8 +180,8 @@ void demo()
   label_type sb_txt(head(), label_cfg(12, 110, 60U, 12U, font_lcd, label_type::align_left, COL_TEXT));
   const vic::widget::spinbox::config_type sb_cfg = { { 70, 108, 146, 126 }, 3U, &font_lcd, 0, 20000, 100, 0, COL_TEXT, COL_BG, COL_CTRL, COL_FRAME };
   vic::widget::spinbox sb_alt(head(), sb_cfg);
-  const vic::widget::button::config_type btn_ok_cfg     = { { 12, 136, 76, 158 },  4U, &font_lcd, "OK",     COL_TEXT, COL_CTRL, COL_PRESSED, COL_FRAME };
-  const vic::widget::button::config_type btn_cancel_cfg = { { 82, 136, 146, 158 }, 4U, &font_lcd, "CANCEL", COL_TEXT, COL_CTRL, COL_PRESSED, COL_FRAME };
+  const vic::widget::button::config_type btn_ok_cfg     = { { 12, 136, 76, 158 },  4U, &font_lcd, "OK",     COL_TEXT, COL_CTRL, COL_PRESSED, COL_FRAME, nullptr, vic::color::none };
+  const vic::widget::button::config_type btn_cancel_cfg = { { 82, 136, 146, 158 }, 4U, &font_lcd, "CANCEL", COL_TEXT, COL_CTRL, COL_PRESSED, COL_FRAME, nullptr, vic::color::none };
   vic::widget::button btn_ok(head(), btn_ok_cfg);
   vic::widget::button btn_cancel(head(), btn_cancel_cfg);
 
@@ -192,16 +191,16 @@ void demo()
   cp.anti_aliasing_enable();
   label_type hdg_txt(head(), label_cfg(168, 140, 40U, 16U, font_lcd, label_type::align_left, COL_TEXT));
   label_type hdg_val(head(), label_cfg(200, 136, 60U, 18U, font_16, label_type::align_center, COL_MAGENTA));   // centered: the "1" glyph starts left of the text position
-  const vic::widget::imagebutton::config_type sk_cfg[4] = {
-    { { 164, 170, 200, 196 }, 3U, xpm_map,  &font_lcd, "MAP",  COL_TEXT, COL_CTRL, COL_PRESSED, COL_ACTIVE, COL_FRAME },
-    { { 203, 170, 239, 196 }, 3U, nullptr,  &font_lcd, "TER",  COL_TEXT, COL_CTRL, COL_PRESSED, COL_ACTIVE, COL_FRAME },
-    { { 242, 170, 278, 196 }, 3U, xpm_eng,  &font_lcd, "ENG",  COL_TEXT, COL_CTRL, COL_PRESSED, COL_ACTIVE, COL_FRAME },
-    { { 281, 170, 317, 196 }, 3U, nullptr,  &font_lcd, "INFO", COL_TEXT, COL_CTRL, COL_PRESSED, COL_ACTIVE, COL_FRAME },
+  const vic::widget::button::config_type sk_cfg[4] = {
+    { { 164, 170, 200, 196 }, 3U, &font_lcd, "MAP",  COL_TEXT, COL_CTRL, COL_PRESSED, COL_FRAME, xpm_map,  COL_ACTIVE },
+    { { 203, 170, 239, 196 }, 3U, &font_lcd, "TER",  COL_TEXT, COL_CTRL, COL_PRESSED, COL_FRAME, nullptr,  COL_ACTIVE },
+    { { 242, 170, 278, 196 }, 3U, &font_lcd, "ENG",  COL_TEXT, COL_CTRL, COL_PRESSED, COL_FRAME, xpm_eng,  COL_ACTIVE },
+    { { 281, 170, 317, 196 }, 3U, &font_lcd, "INFO", COL_TEXT, COL_CTRL, COL_PRESSED, COL_FRAME, nullptr,  COL_ACTIVE },
   };
-  vic::widget::imagebutton sk0(head(), sk_cfg[0]);
-  vic::widget::imagebutton sk1(head(), sk_cfg[1]);
-  vic::widget::imagebutton sk2(head(), sk_cfg[2]);
-  vic::widget::imagebutton sk3(head(), sk_cfg[3]);
+  vic::widget::button sk0(head(), sk_cfg[0]);
+  vic::widget::button sk1(head(), sk_cfg[1]);
+  vic::widget::button sk2(head(), sk_cfg[2]);
+  vic::widget::button sk3(head(), sk_cfg[3]);
   softkeys[0] = &sk0; softkeys[1] = &sk1; softkeys[2] = &sk2; softkeys[3] = &sk3;
 
   // S T A T U S   L I N E

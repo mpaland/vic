@@ -6,7 +6,7 @@ sidebar:
 ---
 
 `demo_input.cpp` is a settings page: checkboxes, a switch, a slider, a spinbox and two buttons on the left, a heading up
-compass with its readout and a soft key bar of image buttons on the right. A simulated touch cursor walks through a
+compass with its readout and a soft key bar of buttons with icons on the right. A simulated touch cursor walks through a
 script of taps and long taps. Every event goes through `widget::base::event()` exactly as a touch driver would send
 it, the widgets react and their event handlers report into a status line.
 
@@ -59,7 +59,7 @@ const vic::widget::spinbox::config_type sb_cfg = { { 70, 108, 146, 126 }, 3U, &f
                                                    COL_TEXT, COL_BG, COL_CTRL, COL_FRAME };
 vic::widget::spinbox sb_alt(head, sb_cfg);
 
-const vic::widget::button::config_type ok_cfg = { { 12, 136, 76, 158 }, 4U, &font_lcd, "OK", COL_TEXT, COL_CTRL, COL_FRAME, COL_FRAME };
+const vic::widget::button::config_type ok_cfg = { { 12, 136, 76, 158 }, 4U, &font_lcd, "OK", COL_TEXT, COL_CTRL, COL_FRAME, COL_FRAME, nullptr, vic::color::none };
 vic::widget::button btn_ok(head, ok_cfg);
 
 const vic::widget::compass::config_type cp_cfg = { { 239, 76 }, 52U, &font_lcd, COL_BG, COL_FRAME, COL_TEXT, COL_TEXT, vic::color::magenta };
@@ -104,7 +104,7 @@ sw_auto.set_event_handler(on_widget, &rep_auto);
 btn_ok.set_event_handler(on_widget, &rep_ok);
 ```
 
-The soft keys are [image buttons](/vic/reference/widgets/imagebutton/), their handler makes the tapped key the active
+The soft keys are [buttons](/vic/reference/widgets/button/) with an icon, their handler makes the tapped key the active
 one with `set_active()`.
 
 ## The simulated touch driver
@@ -182,5 +182,5 @@ for (std::uint32_t t = 0U; ; ++t) {
 See [Widgets](/vic/reference/widgets/#input-routing) for the routing and the reference pages of the input widgets:
 [button](/vic/reference/widgets/button/), [checkbox](/vic/reference/widgets/checkbox/),
 [toggle](/vic/reference/widgets/switch/), [slider](/vic/reference/widgets/slider/),
-[spinbox](/vic/reference/widgets/spinbox/), [imagebutton](/vic/reference/widgets/imagebutton/) and
+[spinbox](/vic/reference/widgets/spinbox/) and
 [compass](/vic/reference/widgets/compass/).

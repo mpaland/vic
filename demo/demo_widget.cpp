@@ -46,7 +46,7 @@
 //             space, base::event() routes the event to the widget and its handler reacts
 // The third page shows the input widgets and the compass:
 // - compass:  a heading up compass rose with a turning heading
-// - imagebutton: soft keys with icon and caption, the tapped one is the active one
+// - button:   soft keys with icon and caption, the tapped one is the active one
 // - checkbox, switch, button, slider, spinbox operated by the simulated touch cursor
 // The fourth page shows the level indicators:
 // - vumeter:  a stereo pair with a three color gradient, a single colored and a two color meter,
@@ -117,7 +117,6 @@
 #include "widget/switch.h"
 #include "widget/slider.h"
 #include "widget/spinbox.h"
-#include "widget/imagebutton.h"
 #include "widget/compass.h"
 #include "widget/vumeter.h"
 #include "widget/battery.h"
@@ -718,7 +717,7 @@ void on_input3(vic::widget::base& w, vic::vertex_type v, vic::widget::event_type
   r->line->set_text(report3_text);
 }
 
-vic::widget::imagebutton* softkeys3[2] = { nullptr, nullptr };
+vic::widget::button* softkeys3[2] = { nullptr, nullptr };
 
 void on_softkey3(vic::widget::base& w, vic::vertex_type v, vic::widget::event_type ev, void* arg)
 {
@@ -733,7 +732,7 @@ void on_softkey3(vic::widget::base& w, vic::vertex_type v, vic::widget::event_ty
 
 
 /**
- * Page 3: compass, image buttons and the input widgets
+ * Page 3: compass, soft keys and the input widgets
  * \param frames Frames to show the page
  */
 void page3(std::uint32_t frames)
@@ -743,7 +742,7 @@ void page3(std::uint32_t frames)
 
   // G R O U P   B O X E S
   group_type grp_compass(head(), group_cfg(  2,   8, 108,  92, "compass"));
-  group_type grp_keys   (head(), group_cfg(112,   8, 208,  92, "imagebutton"));
+  group_type grp_keys   (head(), group_cfg(112,   8, 208,  92, "soft keys"));
   group_type grp_check  (head(), group_cfg(212,   8, 318,  92, "checkbox/switch"));
   group_type grp_ctrl   (head(), group_cfg(  2, 100, 318, 196, "button/slider/spinbox"));
 
@@ -753,11 +752,11 @@ void page3(std::uint32_t frames)
   cp.anti_aliasing_enable();
   label_type cp_val(head(), label_cfg(82, 44, 24U, 12U, font_lcd, label_type::align_right, COL_MAGENTA));
 
-  // I M A G E B U T T O N  -  two soft keys, the tapped one is active
-  const vic::widget::imagebutton::config_type sk0_cfg = { { 118, 24, 158, 56 }, 3U, xpm_map, &font_lcd, "MAP", COL_TEXT, COL_CTRL, COL_PRESSED, COL_ACTIVE, COL_FRAME };
-  const vic::widget::imagebutton::config_type sk1_cfg = { { 162, 24, 202, 56 }, 3U, xpm_eng, &font_lcd, "ENG", COL_TEXT, COL_CTRL, COL_PRESSED, COL_ACTIVE, COL_FRAME };
-  vic::widget::imagebutton sk0(head(), sk0_cfg);
-  vic::widget::imagebutton sk1(head(), sk1_cfg);
+  // S O F T   K E Y S  -  two buttons with icon, the tapped one is active
+  const vic::widget::button::config_type sk0_cfg = { { 118, 24, 158, 56 }, 3U, &font_lcd, "MAP", COL_TEXT, COL_CTRL, COL_PRESSED, COL_FRAME, xpm_map, COL_ACTIVE };
+  const vic::widget::button::config_type sk1_cfg = { { 162, 24, 202, 56 }, 3U, &font_lcd, "ENG", COL_TEXT, COL_CTRL, COL_PRESSED, COL_FRAME, xpm_eng, COL_ACTIVE };
+  vic::widget::button sk0(head(), sk0_cfg);
+  vic::widget::button sk1(head(), sk1_cfg);
   softkeys3[0] = &sk0; softkeys3[1] = &sk1;
   label_type sk_txt(head(), label_cfg(112, 64, 96U, 12U, font_lcd, label_type::align_center, COL_NAME, vic::color::none));
 
@@ -774,8 +773,8 @@ void page3(std::uint32_t frames)
   sw1.anti_aliasing_enable();
 
   // B U T T O N   /   S L I D E R   /   S P I N B O X
-  const vic::widget::button::config_type btn0_cfg = { { 12, 116, 72, 138 }, 4U, &font_lcd, "OK",     COL_TEXT, COL_CTRL, COL_PRESSED, COL_FRAME };
-  const vic::widget::button::config_type btn1_cfg = { { 78, 116, 150, 138 }, 4U, &font_lcd, "CANCEL", COL_TEXT, COL_CTRL, COL_PRESSED, COL_FRAME };
+  const vic::widget::button::config_type btn0_cfg = { { 12, 116, 72, 138 }, 4U, &font_lcd, "OK",     COL_TEXT, COL_CTRL, COL_PRESSED, COL_FRAME, nullptr, vic::color::none };
+  const vic::widget::button::config_type btn1_cfg = { { 78, 116, 150, 138 }, 4U, &font_lcd, "CANCEL", COL_TEXT, COL_CTRL, COL_PRESSED, COL_FRAME, nullptr, vic::color::none };
   vic::widget::button btn0(head(), btn0_cfg);
   vic::widget::button btn1(head(), btn1_cfg);
   const vic::widget::slider::config_type slh_cfg = { { 10, 146 }, 140U, 16U, vic::widget::slider::horizontal, 0, 100, 4U, 6U, COL_CTRL, COL_CYAN, COL_TEXT, COL_BG };

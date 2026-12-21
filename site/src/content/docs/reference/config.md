@@ -29,7 +29,7 @@ command line as well leads to a redefinition.
 
 The [`image`](/vic/reference/widgets/image/) widget renders all images by the decoders of [vicpic](/vic/reference/vicpic/)
 (`lib/vicpic.h`). The decoders of the arrays of a program, raw pixels and XPM, are switched on: the icons of
-`imagebutton` and `msgbox` are XPM arrays. The decoders of the [image files](/vic/reference/widgets/image/#image-files)
+`button` and `msgbox` are XPM arrays. The decoders of the [image files](/vic/reference/widgets/image/#image-files)
 are switched off in `vic_cfg.h` by default, so the widget has no code for them. Remove the define of a format to
 switch its decoder on, add a define to switch one off:
 

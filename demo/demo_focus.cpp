@@ -308,8 +308,8 @@ bool edit_pin(vic::drv& oled)
   kb_type kb(oled, kb_cfg);
   const vic::widget::editor::config_type ed_cfg = { &kb, &field };
   vic::widget::editor ed(oled, ed_cfg);
-  const vic::widget::button::config_type ok_cfg     = { { 72, 14, 126, 36 }, 3U, &font_6x8, "OK",     ON, OFF, OFF, ON };
-  const vic::widget::button::config_type cancel_cfg = { { 72, 40, 126, 62 }, 3U, &font_6x8, "Cancel", ON, OFF, OFF, ON };
+  const vic::widget::button::config_type ok_cfg     = { { 72, 14, 126, 36 }, 3U, &font_6x8, "OK",     ON, OFF, OFF, ON, nullptr, vic::color::none };
+  const vic::widget::button::config_type cancel_cfg = { { 72, 40, 126, 62 }, 3U, &font_6x8, "Cancel", ON, OFF, OFF, ON, nullptr, vic::color::none };
   vic::widget::button ok(oled, ok_cfg);
   vic::widget::button cancel(oled, cancel_cfg);
   page_type page = { false, false };

@@ -8,7 +8,7 @@ sidebar:
 `image` renders the arrays of a program, raw pixels (L1, RGB332, RGB555, RGB565, RGB888 and ARGB8888) and XPM3 images,
 and [image files](#image-files) (JPEG, PNG, BMP, GIF, ICO and XPM) out of the memory or a stream of byte packets.
 All images are decoded by [vicpic](/vic/reference/vicpic/) (`lib/vicpic.h`, no heap, no float), the widget has no image
-buffer. `imagebutton` and `msgbox` use it to render their icons.
+buffer. `button` and `msgbox` use it to render their icons.
 
 ## Header
 

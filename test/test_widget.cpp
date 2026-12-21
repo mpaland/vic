@@ -28,7 +28,6 @@
 #include "widget/switch.h"
 #include "widget/slider.h"
 #include "widget/spinbox.h"
-#include "widget/imagebutton.h"
 #include "widget/compass.h"
 #include "widget/vumeter.h"
 #include "widget/battery.h"
@@ -1489,7 +1488,7 @@ void count_event(widget::base& w, vertex_type v, widget::event_type ev, void* ar
 TEST_CASE(widget_button)
 {
   head_type h;
-  const widget::button::config_type cfg = { { 0, 0, 20, 10 }, 0U, &test_font, "OK", color::white, color::gray, color::red, color::none };
+  const widget::button::config_type cfg = { { 0, 0, 20, 10 }, 0U, &test_font, "OK", color::white, color::gray, color::red, color::none, nullptr, color::none };
   widget::button b(h, cfg);
   b.init();
   CHECK(!b.is_pressed());
@@ -1672,14 +1671,14 @@ TEST_CASE(widget_spinbox)
 }
 
 
-TEST_CASE(widget_imagebutton)
+TEST_CASE(widget_button_icon)
 {
   head::memory<24, 16> h;
   static const char* xpm[] = { "4 2 2 1", "a c #FF0000", "  c None", "aaaa", " aa " };
   // 14 pixel high: icon (2) + gap (2) + caption (8) stacked and centered
-  const widget::imagebutton::config_type cfg = { { 0, 0, 24, 14 }, 0U, xpm, &test_font, "A",
-                                                 color::white, color::gray, color::blue, color::green, color::none };
-  widget::imagebutton ib(h, cfg);
+  const widget::button::config_type cfg = { { 0, 0, 24, 14 }, 0U, &test_font, "A",
+                                            color::white, color::gray, color::blue, color::none, xpm, color::green };
+  widget::button ib(h, cfg);
   ib.init();
   // icon (6 red pixels) and caption on the gray button
   CHECK_EQ(vic_test::count_pixels(h, color::red), 6U);
@@ -3051,8 +3050,8 @@ std::size_t count_in(const Head& h, rect_type r, color::value_type c)
 TEST_CASE(widget_focus)
 {
   head::memory<64, 24> h;
-  const widget::button::config_type b1_cfg = { { 0, 0, 20, 10 },  0U, &test_font, nullptr, color::white, color::gray, color::red, color::none };
-  const widget::button::config_type b2_cfg = { { 30, 0, 50, 10 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none };
+  const widget::button::config_type b1_cfg = { { 0, 0, 20, 10 },  0U, &test_font, nullptr, color::white, color::gray, color::red, color::none, nullptr, color::none };
+  const widget::button::config_type b2_cfg = { { 30, 0, 50, 10 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none, nullptr, color::none };
   const widget::label::config_type  lb_cfg = { { 0, 12 }, 20U, 10U, &test_font, widget::label::align_left, color::white, color::black, color::none };
   const widget::checkbox::config_type cb_cfg = { { 30, 12 }, 8U, &test_font, nullptr, color::white, color::green, color::gray, color::none };
   widget::button   b1(h, b1_cfg);
@@ -3125,7 +3124,7 @@ TEST_CASE(widget_focus_value)
   const widget::slider::config_type  sl_cfg = { { 0, 0 }, 60U, 10U, widget::slider::horizontal, 0, 100, 2U, 3U,
                                                 color::gray, color::none, color::white, color::black };
   const widget::spinbox::config_type sb_cfg = { { 0, 12, 40, 22 }, 0U, &test_font, 0, 100, 10, 0, color::white, color::black, color::gray, color::none };
-  const widget::button::config_type  bt_cfg = { { 0, 24, 20, 34 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none };
+  const widget::button::config_type  bt_cfg = { { 0, 24, 20, 34 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none, nullptr, color::none };
   widget::slider  sl(h, sl_cfg);
   widget::spinbox sb(h, sb_cfg);
   widget::button  bt(h, bt_cfg);
@@ -3175,7 +3174,7 @@ TEST_CASE(widget_keyboard_focus)
   head::memory<30, 40> h;
   const kb_type::layout_type* layouts[] = { &kb_type::layout_numeric() };
   kb_type kb(h, keyboard_config(layouts, 1U, { 0, 0, 30, 40 }));
-  const widget::button::config_type bt_cfg = { { 0, 0, 20, 10 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none };
+  const widget::button::config_type bt_cfg = { { 0, 0, 20, 10 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none, nullptr, color::none };
   head::memory<20, 10> hb;
   widget::button bt(hb, bt_cfg);
   ti.init(); kb.init(); bt.init();
@@ -3302,7 +3301,7 @@ TEST_CASE(widget_editor_buttons_only)
   head::memory<30, 40> h;
   const kb_type::layout_type* layouts[] = { &kb_type::layout_numeric() };
   kb_type kb(h, keyboard_config(layouts, 1U, { 0, 0, 30, 40 }));
-  const widget::button::config_type ok_cfg = { { 0, 0, 20, 10 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none };
+  const widget::button::config_type ok_cfg = { { 0, 0, 20, 10 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none, nullptr, color::none };
   head::memory<20, 10> hb;
   widget::button ok(hb, ok_cfg);
   field.init(); kb.init(); ok.init();
@@ -3590,7 +3589,7 @@ TEST_CASE(widget_list_touch_and_focus)
   CHECK_EQ(lst.get_selected(), 5U);
 
   // with a second widget the focus moves on
-  const widget::button::config_type bt_cfg = { { 0, 0, 20, 10 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none };
+  const widget::button::config_type bt_cfg = { { 0, 0, 20, 10 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none, nullptr, color::none };
   head::memory<20, 10> hb;
   widget::button bt(hb, bt_cfg);
   bt.init();
@@ -4138,7 +4137,7 @@ TEST_CASE(widget_roller_focus)
   CHECK_EQ(rol.get_selected(), 1U);
 
   // with a second widget the focus moves on
-  const widget::button::config_type bt_cfg = { { 0, 0, 20, 10 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none };
+  const widget::button::config_type bt_cfg = { { 0, 0, 20, 10 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none, nullptr, color::none };
   head::memory<20, 10> hb;
   widget::button bt(hb, bt_cfg);
   bt.init();
@@ -4659,8 +4658,8 @@ TEST_CASE(widget_msgbox_touch)
 {
   msgbox_head h;
   // a button below the box and one in a corner, the box is created last
-  const widget::button::config_type under_cfg  = { { 40, 20, 88, 44 }, 0U, &test_font, nullptr, color::white, color::darkgray, color::magenta, color::none };
-  const widget::button::config_type corner_cfg = { { 0, 0, 10, 10 },   0U, &test_font, nullptr, color::white, color::darkgray, color::magenta, color::none };
+  const widget::button::config_type under_cfg  = { { 40, 20, 88, 44 }, 0U, &test_font, nullptr, color::white, color::darkgray, color::magenta, color::none, nullptr, color::none };
+  const widget::button::config_type corner_cfg = { { 0, 0, 10, 10 },   0U, &test_font, nullptr, color::white, color::darkgray, color::magenta, color::none, nullptr, color::none };
   widget::button under(h, under_cfg);
   widget::button corner(h, corner_cfg);
   under.init();
@@ -4735,7 +4734,7 @@ TEST_CASE(widget_msgbox_touch)
 TEST_CASE(widget_msgbox_focus)
 {
   msgbox_head h;
-  const widget::button::config_type b_cfg = { { 0, 0, 10, 10 }, 0U, &test_font, nullptr, color::white, color::darkgray, color::magenta, color::none };
+  const widget::button::config_type b_cfg = { { 0, 0, 10, 10 }, 0U, &test_font, nullptr, color::white, color::darkgray, color::magenta, color::none, nullptr, color::none };
   widget::button b(h, b_cfg);
   b.init();
   widget::msgbox mb(h, msgbox_config());
@@ -4933,7 +4932,7 @@ TEST_CASE(widget_keyboard_keep_focus)
   head::memory<30, 40> h;
   const kb_type::layout_type* layouts[] = { &kb_type::layout_numeric() };
   kb_type kb(h, keyboard_config(layouts, 1U, { 0, 0, 30, 40 }));
-  const widget::button::config_type bt_cfg = { { 0, 0, 20, 10 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none };
+  const widget::button::config_type bt_cfg = { { 0, 0, 20, 10 }, 0U, &test_font, nullptr, color::white, color::gray, color::red, color::none, nullptr, color::none };
   head::memory<20, 10> hb;
   widget::button bt(hb, bt_cfg);
   ti.init(); kb.init(); bt.init();
@@ -5077,7 +5076,7 @@ TEST_CASE(widget_textinput_touch)
 {
   textinput_head h;
   // a button below the box, the box is created last
-  const widget::button::config_type under_cfg = { { 0, 0, 104, 64 }, 0U, &test_font, nullptr, color::white, color::darkgray, color::magenta, color::none };
+  const widget::button::config_type under_cfg = { { 0, 0, 104, 64 }, 0U, &test_font, nullptr, color::white, color::darkgray, color::magenta, color::none, nullptr, color::none };
   widget::button under(h, under_cfg);
   under.init();
   event_count_type cnt = { 0, 0, 0, 0 };
@@ -5172,7 +5171,7 @@ TEST_CASE(widget_textinput_touch)
 TEST_CASE(widget_textinput_focus)
 {
   textinput_head h;
-  const widget::button::config_type bt_cfg = { { 0, 0, 20, 10 }, 0U, &test_font, nullptr, color::white, color::darkgray, color::magenta, color::none };
+  const widget::button::config_type bt_cfg = { { 0, 0, 20, 10 }, 0U, &test_font, nullptr, color::white, color::darkgray, color::magenta, color::none, nullptr, color::none };
   widget::button bt(h, bt_cfg);
   bt.init();
   widget::textinput in(h, textinput_config());

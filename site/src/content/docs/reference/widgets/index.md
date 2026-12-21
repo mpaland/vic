@@ -106,7 +106,7 @@ void event_enable(bool enable = true);
 ```
 
 Enable or disable the event routing to this widget. A disabled widget is transparent for `event()`, the widget below
-it receives the event (for example a decoration inside a button). `imagebutton` disables its internal `image` this
+it receives the event (for example a decoration inside a button). `button` disables its internal `image` this
 way.
 
 ```cpp
@@ -139,7 +139,7 @@ Widgets react to these events by themselves:
 
 | Widget | Reaction |
 |---|---|
-| `button`, `imagebutton` | `event_down` shows the pressed look, `event_up` releases it |
+| `button` | `event_down` shows the pressed look, `event_up` releases it |
 | `checkbox`, `toggle` | `event_tap` toggles the state |
 | `slider` | `event_down` and `event_tap` set the value to the event position |
 | `spinbox` | `event_tap` on the minus / plus cell changes the value by `step`, `event_long_tap` by `10 * step` |
@@ -185,7 +185,7 @@ if (enter_released) {
 
 | Widget | Focus look | NEXT / PREV | ENTER |
 |---|---|---|---|
-| `button`, `imagebutton` | Ring in `color_text` 2 pixel inside the rect | Pass the focus on | Pressed look on down / up, tap to the handler, the focus stays |
+| `button` | Ring in `color_text` 2 pixel inside the rect | Pass the focus on | Pressed look on down / up, tap to the handler, the focus stays |
 | `checkbox` | Ring in `color_text` inside the box | Pass the focus on | Toggles, the focus stays |
 | `toggle` | Track border in `color_knob` | Pass the focus on | Toggles, the focus stays |
 | `slider` | Frame in `color_knob` | Value up / down by 5 % of the range, NEXT wraps from the upper to the lower end | Accepts: the handler gets `event_tap`, the focus moves on |
@@ -219,7 +219,7 @@ on release `event_up` and `event_tap`, or `event_long_tap` after a long press.
 | [`arc`](/vic/reference/widgets/arc/) | `widget/arc.h` | Ring which fills with the value, a round progress bar, continuous or segmented |
 | [`bargauge`](/vic/reference/widgets/bargauge/) | `widget/bargauge.h` | Linear scale with bands, ticks, fill bar and up to two markers |
 | [`battery`](/vic/reference/widgets/battery/) | `widget/battery.h` | Battery symbol with a level from 0 to 100 %, low level color and charging symbol |
-| [`button`](/vic/reference/widgets/button/) | `widget/button.h` | Push button with a caption |
+| [`button`](/vic/reference/widgets/button/) | `widget/button.h` | Push button with a caption and an optional XPM icon, a soft key |
 | [`chart`](/vic/reference/widgets/chart/) | `widget/chart.h` | Line, area, bar and point series or xy plot with grid, thresholds and labels |
 | [`checkbox`](/vic/reference/widgets/checkbox/) | `widget/checkbox.h` | Box with a check mark and a caption |
 | [`compass`](/vic/reference/widgets/compass/) | `widget/compass.h` | Heading up compass rose |
@@ -228,7 +228,6 @@ on release `event_up` and `event_tap`, or `event_long_tap` after a long press.
 | [`gauge`](/vic/reference/widgets/gauge/) | `widget/gauge.h` | Round gauge with bands, ticks and a sprite needle |
 | [`groupbox`](/vic/reference/widgets/groupbox/) | `widget/groupbox.h` | Frame with a title cut into the top border |
 | [`image`](/vic/reference/widgets/image/) | `widget/image.h` | Arrays of raw pixels (L1, RGB332, RGB555, RGB565, RGB888, ARGB8888), XPM3 images and image files of any format (JPEG, PNG, BMP, GIF, ICO, XPM) with a decoder which is shared by all image widgets |
-| [`imagebutton`](/vic/reference/widgets/imagebutton/) | `widget/imagebutton.h` | XPM icon with a caption, a soft key |
 | [`keyboard`](/vic/reference/widgets/keyboard/) | `widget/keyboard.h` | On-screen keyboard with backspace, enter, cancel, cursor keys, shift and switchable layouts |
 | [`label`](/vic/reference/widgets/label/) | `widget/label.h` | Text or numeric readout in a fixed cell |
 | [`led`](/vic/reference/widgets/led/) | `widget/led.h` | Round or square indicator |

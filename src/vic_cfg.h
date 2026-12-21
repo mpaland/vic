@@ -57,7 +57,7 @@
 
 // Image decoders (lib/vicpic.h) of the image widget
 // The decoders of the arrays of a program are switched on: raw pixels (render_raw()) and XPM (render_xpm(), also the
-// icons of the image button and the message box). To take them out, define VICPIC_DISABLE_SUPPORT_RAW / _XPM
+// icons of the button and the message box). To take them out, define VICPIC_DISABLE_SUPPORT_RAW / _XPM
 // The decoders of the image files are switched off by default, so the image widget has no code for them
 // To switch a decoder on, remove its define. ICO takes the decoder of PNG and / or BMP, one of them has to be on with it
 // The code size is about 9 KB for JPEG, 10 KB for PNG, 6 KB for BMP, 4 KB for XPM and 4.5 KB for GIF (x86-64, -Os)

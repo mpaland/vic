@@ -338,7 +338,7 @@ its touch, mouse or button driver with the position and the event (`event_down`,
 `event_long_tap`). The widget under the position reacts first (the one created last wins when widgets
 overlap) and then calls the handler set with `set_event_handler()`.  
 The input widgets build on it:
-`widget::button` and `widget::imagebutton` (icon and caption, soft keys with an active state) show a pressed
+`widget::button` (caption and an optional icon, soft keys with an active state) shows a pressed
 look between down and up, `widget::checkbox` and `widget::toggle` (a switch) toggle on a tap, `widget::slider`
 takes its value from the tap position and `widget::spinbox` steps its value with its minus and plus cells
 (a long tap is ten steps).  
@@ -692,7 +692,7 @@ Every widget takes the head and a `config_type` struct, `init()` draws it.
 | `chart<>` | `push()`, `set_value()`, `set_values()`, `clear()`, `set_range()`, `anti_aliasing_enable()` |
 | `svg<>` | `set_document()`, `set_color()` (tint), `result()` |
 | `qrcode<>` | `set_text()`, `get_version()`, `get_size()`, `get_module()` |
-| `button`, `imagebutton` | pressed look on down / up, `set_caption()`, `set_active()` (imagebutton) |
+| `button` | pressed look on down / up, optional XPM icon, `set_caption()`, `set_active()` |
 | `checkbox` | `set_checked()`, `toggle()`, toggles on tap |
 | `toggle` (switch) | `set_state()`, `toggle_state()`, toggles on tap |
 | `slider` | `set_value()`, `set_range()`, value follows the tap / down position |
