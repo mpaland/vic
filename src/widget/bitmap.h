@@ -27,14 +27,14 @@
 // The raw data is read byte wise with the least significant byte first, so there
 // are no alignment requirements.
 //
-// Image files (JPEG, PNG, BMP, ICO and XPM) are rendered by the decoders of vicpic (lib/vicpic.h), out of
+// Image files (JPEG, PNG, BMP, GIF, ICO and XPM) are rendered by the decoders of vicpic (lib/vicpic.h), out of
 // the memory or as a stream of byte packets. They are scaled into a box, an image buffer is not needed.
 // All decoders are switched off in vic_cfg.h by default, the widget has no code for image files then.
 // A decoder is created with the output of the widget and a RAM buffer, the size of the buffer depends
 // on the format (see lib/vicpic.h):
 //
 // static std::uint8_t ram[vicpic::jpeg::RAM_SIZE];
-// vicpic::jpeg decoder(bmp.output(), ram, sizeof(ram));                    // or vicpic::png, bmp, ico, xpm
+// vicpic::jpeg decoder(bmp.output(), ram, sizeof(ram));                    // or vicpic::png, bmp, gif, ico, xpm
 // bmp.render_image({ 10, 10, 170, 130 }, decoder, photo, sizeof(photo));   // complete file, fitted into the box
 //
 // bmp.render_stream({ 10, 10, 170, 130 }, decoder, vicpic::stretch);       // file which comes in packets,
@@ -50,7 +50,8 @@
 
 // image files are decoded by vicpic if a decoder is switched on in vic_cfg.h (ICO takes the decoder of PNG or BMP)
 #if !defined(VICPIC_DISABLE_SUPPORT_JPEG) || !defined(VICPIC_DISABLE_SUPPORT_PNG) || \
-    !defined(VICPIC_DISABLE_SUPPORT_BMP)  || !defined(VICPIC_DISABLE_SUPPORT_XPM)
+    !defined(VICPIC_DISABLE_SUPPORT_BMP)  || !defined(VICPIC_DISABLE_SUPPORT_XPM) || \
+    !defined(VICPIC_DISABLE_SUPPORT_GIF)
 #include "../lib/vicpic.h"
 #define VIC_WIDGET_BITMAP_IMAGE
 #endif

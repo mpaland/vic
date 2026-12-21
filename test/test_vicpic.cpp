@@ -319,12 +319,14 @@ TEST_CASE(vicpic_detect)
   static const std::uint8_t CUR[]  = { 0U, 0U, 2U, 0U, 1U, 0U };
   static const std::uint8_t BMP[]  = { 'B', 'M', 0U, 0U };
   static const std::uint8_t XPM[]  = { '/', '*', ' ', 'X', 'P', 'M', ' ', '*', '/' };
+  static const std::uint8_t GIF[]  = { 'G', 'I', 'F', '8', '9', 'a' };
   CHECK(vicpic::detect(JPEG, sizeof(JPEG)) == vicpic::format_jpeg);
   CHECK(vicpic::detect(PNG,  sizeof(PNG))  == vicpic::format_png);
   CHECK(vicpic::detect(ICO,  sizeof(ICO))  == vicpic::format_ico);
   CHECK(vicpic::detect(CUR,  sizeof(CUR))  == vicpic::format_ico);
   CHECK(vicpic::detect(BMP,  sizeof(BMP))  == vicpic::format_bmp);
   CHECK(vicpic::detect(XPM,  sizeof(XPM))  == vicpic::format_xpm);
+  CHECK(vicpic::detect(GIF,  sizeof(GIF))  == vicpic::format_gif);
   CHECK(vicpic::detect(XPM,  5U)           == vicpic::format_unknown);
   CHECK(vicpic::detect(ICO,  3U)           == vicpic::format_unknown);
   CHECK(vicpic::detect(JPEG, 2U)           == vicpic::format_unknown);
@@ -725,4 +727,108 @@ TEST_CASE(vicpic_xpm_robust)
   check_robust<vicpic::xpm>(find(vicpic_data::XPM, vicpic_data::XPM_COUNT, "xpm_4"));
   check_robust<vicpic::xpm>(find(vicpic_data::XPM, vicpic_data::XPM_COUNT, "xpm_forms"));
   check_robust<vicpic::xpm>(find(vicpic_data::XPM, vicpic_data::XPM_COUNT, "xpm_source"));
+}
+
+
+TEST_CASE(vicpic_gif_images)
+{
+  check_images<vicpic::gif>(vicpic_data::GIF, vicpic_data::GIF_COUNT);
+}
+
+
+TEST_CASE(vicpic_gif_scale)
+{
+  check_scales<vicpic::gif>(find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_32"));
+  check_scales<vicpic::gif>(find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_transparent"));
+  check_scales<vicpic::gif>(find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_interlace"));
+  check_scales<vicpic::gif>(find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_offset_interlace"));
+  check_scales<vicpic::gif>(find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_clip"));
+}
+
+
+TEST_CASE(vicpic_gif_ram)
+{
+  // the color table has 3 byte per color, the dictionary 2.5 byte per code. The worst case of an image has as many
+  // codes as pixels, at most 4094 without its colors. A complete image tells what it has used
+  static const struct {
+    const char* name;
+    std::size_t table;
+    std::size_t worst;
+  } CASE[] = {
+    { "gif_2", 8U, 684U }, { "gif_16", 48U, 684U }, { "gif_256", 768U, 684U }, { "gif_local_both", 192U, 684U }, { "gif_flat", 48U, 684U },
+    { "gif_interlace_1", 24U, 20U }, { "gif_big", 768U, 9596U }, { "gif_big_keep", 768U, 9596U }, { "gif_big_limit", 768U, 9596U },
+    { "gif_big_16", 48U, 10196U }
+  };
+  for (std::size_t i = 0U; i < sizeof(CASE) / sizeof(CASE[0]); ++i) {
+    const image_type& img = find(vicpic_data::GIF, vicpic_data::GIF_COUNT, CASE[i].name);
+    const vicpic::rect_type box = { 7, 5, static_cast<std::int16_t>(7 + img.width), static_cast<std::int16_t>(5 + img.height) };
+    vicpic::gif dec(screen, ram, sizeof(ram));
+    check_image(dec, img, RANDOM);
+    const std::size_t need = dec.ram_needed();
+    CHECK_MSG(need >= CASE[i].table, img.name);
+    CHECK_MSG(need <= CASE[i].table + CASE[i].worst, img.name);
+
+    // the buffer of the used size is enough, also a skewed one
+    vicpic::gif exact(screen, ram, need);
+    check_image(exact, img, RANDOM);
+    CHECK_EQ(exact.ram_needed(), need);
+    vicpic::gif skew(screen, ram + 3U, need + 1U);
+    check_image(skew, img, RANDOM);
+
+    // one code less stops the image, the worst case is told
+    if (need > CASE[i].table) {
+      vicpic::gif small(screen, ram, need - 4U);
+      screen.clear(box);
+      small.begin(box, vicpic::original);
+      CHECK_MSG(feed(small, img.data, img.size, RANDOM) == vicpic::limit_ram, img.name);
+      CHECK_EQ(small.ram_needed(), CASE[i].table + CASE[i].worst);
+      CHECK_EQ(screen.dones, 1U);
+      CHECK_EQ(screen.outside, 0U);
+    }
+
+    // without the room for the color table nothing is drawn
+    vicpic::gif none(screen, ram, CASE[i].table - 1U);
+    screen.clear(box);
+    none.begin(box, vicpic::original);
+    CHECK_MSG(feed(none, img.data, img.size, RANDOM) == vicpic::limit_ram, img.name);
+    CHECK_EQ(screen.dones, 1U);
+    CHECK_EQ(screen.hits[10][10], 0U);
+  }
+
+  // the image of one color has long strings and few codes, a dictionary which is cleared early stays small
+  vicpic::gif dec(screen, ram, sizeof(ram));
+  check_image(dec, find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_flat"), RANDOM);
+  CHECK(dec.ram_needed() <= 48U + 60U);
+  check_image(dec, find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_big_limit"), RANDOM);
+  CHECK(dec.ram_needed() <= 768U + 640U);
+  check_image(dec, find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_big"), RANDOM);
+  CHECK(dec.ram_needed() > 768U + 9000U);
+
+  // no RAM buffer
+  vicpic::gif null(screen, nullptr, 0U);
+  const image_type& img = find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_16");
+  const vicpic::rect_type box = { 7, 5, static_cast<std::int16_t>(7 + img.width), static_cast<std::int16_t>(5 + img.height) };
+  screen.clear(box);
+  null.begin(box);
+  CHECK(feed(null, img.data, img.size, RANDOM) == vicpic::limit_ram);
+
+  // a transparent color is told, the bits per pixel are the ones of the color table
+  check_image(dec, find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_transparent"), RANDOM);
+  CHECK(dec.info().alpha);
+  CHECK_EQ(dec.info().bpp, 4U);
+  check_image(dec, find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_256"), RANDOM);
+  CHECK(!dec.info().alpha);
+  CHECK_EQ(dec.info().bpp, 8U);
+}
+
+
+TEST_CASE(vicpic_gif_robust)
+{
+  check_robust<vicpic::gif>(find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_16"));
+  check_robust<vicpic::gif>(find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_interlace"));
+  check_robust<vicpic::gif>(find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_stripes"));
+  check_robust<vicpic::gif>(find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_local_both"));
+  check_robust<vicpic::gif>(find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_extensions"));
+  check_robust<vicpic::gif>(find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_limit"));
+  check_robust<vicpic::gif>(find(vicpic_data::GIF, vicpic_data::GIF_COUNT, "gif_big_limit"));
 }

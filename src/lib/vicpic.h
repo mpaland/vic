@@ -23,7 +23,7 @@
 // THE SOFTWARE.
 //
 // \brief vicpic - streaming image decoders
-// Decoders for JPEG, PNG, BMP, ICO and XPM images, designed for embedded systems.
+// Decoders for JPEG, PNG, BMP, GIF, ICO and XPM images, designed for embedded systems.
 // They use no heap, no floating point and no library function. The image comes
 // as a stream of byte packets of any size, every decoder can stop at any byte
 // and goes on with the next packet. The pixels are drawn by an output interface
@@ -37,7 +37,7 @@
 //   void done(vicpic::result_type result) override { ... }                                  // optional: the image is finished
 // } screen;
 // static std::uint8_t ram[vicpic::jpeg::RAM_SIZE];
-// vicpic::jpeg decoder(screen, ram, sizeof(ram));      // or vicpic::png, vicpic::bmp, vicpic::ico, vicpic::xpm
+// vicpic::jpeg decoder(screen, ram, sizeof(ram));      // or vicpic::png, bmp, gif, ico, xpm
 // decoder.begin({ 10, 10, 60, 60 }, vicpic::fit);      // render into the box (10,10) - (60,60)
 // while (...) { decoder.write(packet, len); }          // vicpic::need_data until the image is complete
 //
@@ -48,6 +48,9 @@
 // BMP   4 byte per palette color, nothing for 16, 24 and 32 bit images
 // ICO   as PNG or BMP, a bitmap with less than 32 bit takes also its pixels (1 KB for 32 x 32 pixel of 8 bit)
 // XPM   8 byte per color, the number of colors is rounded up to a power of two
+// GIF   3 byte per color + 2.5 byte per code of the dictionary: up to 10.4 KB for 256 colors, but not more
+//       codes than the image has pixels (2.6 KB for 32 x 32 pixel of 16 colors). A file which uses less
+//       codes is decoded in a smaller buffer, ram_needed() of a complete image is what it has used
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -95,9 +98,15 @@
 #define VICPIC_SUPPORT_PNG
 #endif
 
-// support for interlaced PNG images
+// support for GIF images
 // default: activated
-#if !defined(VICPIC_DISABLE_SUPPORT_INTERLACE) && defined(VICPIC_SUPPORT_PNG)
+#ifndef VICPIC_DISABLE_SUPPORT_GIF
+#define VICPIC_SUPPORT_GIF
+#endif
+
+// support for interlaced PNG and GIF images
+// default: activated
+#if !defined(VICPIC_DISABLE_SUPPORT_INTERLACE) && (defined(VICPIC_SUPPORT_PNG) || defined(VICPIC_SUPPORT_GIF))
 #define VICPIC_SUPPORT_INTERLACE
 #endif
 
@@ -175,7 +184,8 @@ typedef enum tag_format_type {
   format_png,
   format_bmp,
   format_ico,
-  format_xpm
+  format_xpm,
+  format_gif
 } format_type;
 
 // image information
@@ -210,6 +220,9 @@ inline format_type detect(const std::uint8_t* data, std::size_t len)
     }
     if ((len >= 6U) && (data[0] == '/') && (data[1] == '*') && (data[3] == 'X') && (data[4] == 'P') && (data[5] == 'M')) {
       return format_xpm;
+    }
+    if ((data[0] == 'G') && (data[1] == 'I') && (data[2] == 'F')) {
+      return format_gif;
     }
   }
   return format_unknown;
@@ -3818,6 +3831,452 @@ protected:
 };
 
 #endif  // VICPIC_SUPPORT_XPM
+
+
+#ifdef VICPIC_SUPPORT_GIF
+
+///////////////////////////////////////////////////////////////////////////////
+// G I F
+//
+// Graphics Interchange Format (GIF87a and GIF89a) with a global or local color table, a transparent
+// color and interlace. The size of the image is the logical screen, the first image of the file is drawn
+// at its position in it. All further images of an animation and all other extensions are not used.
+// The dictionary of the decompressor has a pixel and the code of its prefix per code. The string of a code
+// is drawn from its begin without a stack: the links to the prefixes are turned around, followed and
+// turned back.
+// The RAM buffer takes the color table (3 byte per color) and the dictionary (2.5 byte per code, up to
+// 9.6 KB). The dictionary takes what the RAM buffer has, the decoding is stopped only if the file uses a
+// code which has no room. ram_needed() is the worst case of the image size, which has not more codes
+// than pixels, and if the image is complete what the file has really used
+
+class gif : public decoder
+{
+  // states
+  enum {
+    st_header = 0,    // signature and logical screen
+    st_table,         // color table
+    st_block,         // begin of a block
+    st_extension,     // extension: label
+    st_sub,           // extension: sub blocks
+    st_control,       // extension: graphic control
+    st_image,         // image descriptor
+    st_code,          // code size of the image data
+    st_data           // image data
+  };
+
+  enum {
+    CODES   = 4096,   // codes of a full dictionary
+    NONE    = 0xFFFF, // no code, no transparent color
+    CONTROL = 0xF9    // label of the graphic control extension
+  };
+
+  std::uint8_t    state_;         // state
+  std::uint8_t    label_;         // label of the extension
+  std::uint8_t    block_;         // bytes which are left of the sub block
+  std::uint8_t    width_;         // bits of a code
+  std::uint8_t    nbits_;         // bits in the bit buffer
+  std::uint8_t    pass_;          // pass of an interlaced image
+  bool            interlace_;     // image is interlaced
+  bool            visible_;       // actual row is visible
+  std::uint16_t   colors_;        // colors of the color table
+  std::uint16_t   trans_;         // transparent color
+  std::uint16_t   clear_;         // clear code, the codes below are the colors
+  std::uint16_t   free_;          // next code of the dictionary
+  std::uint16_t   prev_;          // previous code
+  std::uint16_t   size_;          // codes which the dictionary can take
+  std::uint16_t   worst_;         // codes of the worst case
+  std::uint16_t   used_;          // codes which are used
+  std::uint16_t   left_;          // left of the image in the logical screen
+  std::uint16_t   top_;           // top of the image in the logical screen
+  std::uint16_t   w_;             // width of the image
+  std::uint16_t   h_;             // height of the image
+  std::uint16_t   x_;             // actual column of the image
+  std::uint32_t   y_;             // actual row of the image
+  std::uint32_t   idx_;           // actual byte of the color table
+  std::uint32_t   left_px_;       // pixels which are left
+  std::uint32_t   acc_;           // bit buffer
+  std::uint8_t*   palette_;       // color table: red, green and blue
+  std::uint8_t*   dict_;          // dictionary: the pixels, the low bytes of the links and their high nibbles
+
+
+  /**
+   * Get the size of a dictionary
+   * \param n Number of codes
+   * \return Size in bytes
+   */
+  static inline std::size_t bytes(std::size_t n)
+  {
+    return 2U * n + (n + 1U) / 2U;
+  }
+
+
+  /**
+   * Get the link of a code
+   * \param i Index of the code in the dictionary
+   * \return Code of its prefix
+   */
+  inline std::uint32_t link(std::uint32_t i) const
+  {
+    return dict_[size_ + i] | ((static_cast<std::uint32_t>(dict_[2U * size_ + (i >> 1U)] >> ((i & 1U) << 2U)) & 0x0FU) << 8U);
+  }
+
+
+  /**
+   * Set the link of a code
+   * \param i Index of the code in the dictionary
+   * \param code Code of its prefix
+   */
+  inline void link(std::uint32_t i, std::uint32_t code)
+  {
+    std::uint8_t& high = dict_[2U * size_ + (i >> 1U)];
+    dict_[size_ + i]   = static_cast<std::uint8_t>(code);
+    high = static_cast<std::uint8_t>((i & 1U) ? ((high & 0x0FU) | ((code >> 4U) & 0xF0U)) : ((high & 0xF0U) | (code >> 8U)));
+  }
+
+
+  /**
+   * Take the RAM of a color table, it replaces the one which is there
+   * \param flags Flags of the logical screen or of the image, the lowest 3 bit are the size of the table
+   * \return False if the RAM buffer is too small
+   */
+  bool table(std::uint32_t flags)
+  {
+    shrink(3U * colors_, 0U);
+    colors_   = static_cast<std::uint16_t>(2U << (flags & 7U));
+    info_.bpp = static_cast<std::uint8_t>((flags & 7U) + 1U);
+    palette_  = static_cast<std::uint8_t*>(alloc(3U * colors_));
+    idx_      = 0U;
+    state_    = st_table;
+    return palette_ != nullptr;
+  }
+
+
+  /**
+   * Draw the next pixel of the image
+   * \param v Pixel, the index of its color
+   */
+  void draw(std::uint32_t v)
+  {
+    if (!left_px_) {
+      // pixels behind the image are not used
+      return;
+    }
+    if (!x_) {
+      // the image is clipped by the logical screen
+      visible_ = (top_ + y_ < info_.height) && row(top_ + y_);
+      if (visible_) {
+        seek(left_);
+      }
+    }
+    if (visible_ && (static_cast<std::uint32_t>(left_) + x_ < info_.width) && next() && (v != trans_) && (v < colors_)) {
+      const std::uint8_t* p = palette_ + 3U * v;
+      put(0xFF000000U | (static_cast<std::uint32_t>(p[0]) << 16U) | (static_cast<std::uint32_t>(p[1]) << 8U) | p[2]);
+    }
+    --left_px_;
+    if (++x_ == w_) {
+      x_ = 0U;
+#ifdef VICPIC_SUPPORT_INTERLACE
+      if (interlace_) {
+        // the passes have the rows 0, 8, 16 .. then 4, 12 .. then 2, 6 .. then 1, 3 ..
+        y_ += pass_ ? (16U >> pass_) : 8U;
+        while ((y_ >= h_) && (pass_ < 3U)) {
+          y_ = 8U >> ++pass_;
+        }
+        return;
+      }
+#endif
+      ++y_;
+    }
+  }
+
+
+  /**
+   * Draw the string of a code
+   * \param code Code
+   * \return First pixel of the string
+   */
+  std::uint32_t string(std::uint32_t code)
+  {
+    const std::uint32_t first = clear_ + 2U;
+    std::uint32_t       to    = 0U;
+    // turn the links around, a code below the dictionary is the first pixel and ends the chain
+    while (code >= first) {
+      const std::uint32_t prefix = link(code - first);
+      link(code - first, to);
+      to   = code;
+      code = prefix;
+    }
+    const std::uint32_t pixel = code;
+    draw(pixel);
+    // follow the links to the end of the string and turn them back
+    while (to >= first) {
+      const std::uint32_t next = link(to - first);
+      link(to - first, code);
+      draw(dict_[to - first]);
+      code = to;
+      to   = next;
+    }
+    return pixel;
+  }
+
+
+  /**
+   * Decode a code
+   * \param code Code
+   * \return need_data if the image goes on
+   */
+  result_type decode(std::uint32_t code)
+  {
+    const std::uint32_t first = clear_ + 2U;
+    if (code == clear_) {
+      free_  = static_cast<std::uint16_t>(first);
+      prev_  = NONE;
+      width_ = 0U;
+      for (std::uint32_t n = clear_; n; n >>= 1U) {
+        ++width_;
+      }
+      return need_data;
+    }
+    if (prev_ == NONE) {
+      // the first code is a pixel
+      if (code > clear_) {
+        return corrupt;
+      }
+      draw(code);
+    }
+    else {
+      // a code which is not in the dictionary by now is the previous string and its first pixel
+      const std::uint32_t known = code < free_ ? code : prev_;
+      if ((code > free_) || (code == clear_ + 1U)) {
+        // also the end code: the image has pixels left
+        return corrupt;
+      }
+      if (known >= size_ + first) {
+        return limit_ram;
+      }
+      used_ = static_cast<std::uint16_t>(((known >= first) && (known - first >= used_)) ? known - first + 1U : used_);
+      const std::uint32_t pixel = string(known);
+      if (known != code) {
+        draw(pixel);
+      }
+      if (free_ < CODES) {
+        // the new code is the previous string and the first pixel of this one. Without room it is not kept
+        if (free_ < size_ + first) {
+          dict_[free_ - first] = static_cast<std::uint8_t>(pixel);
+          link(free_ - first, prev_);
+        }
+        if ((++free_ == (1U << width_)) && (width_ < 12U)) {
+          ++width_;
+        }
+      }
+    }
+    prev_ = static_cast<std::uint16_t>(code);
+    if (!left_px_) {
+      shrink(bytes(worst_), bytes(used_));
+      return complete;
+    }
+    return need_data;
+  }
+
+public:
+
+  /**
+   * ctor
+   * \param out Output which draws the image
+   * \param ram RAM buffer for the color table and the dictionary
+   * \param ram_size Size of the RAM buffer in bytes
+   */
+  gif(output& out, void* ram, std::size_t ram_size)
+    : decoder(out, ram, ram_size)
+  {
+    start();
+  }
+
+protected:
+
+  virtual void start() override
+  {
+    state_   = st_header;
+    colors_  = 0U;
+    trans_   = NONE;
+    w_       = 0U;
+    palette_ = nullptr;
+    dict_    = nullptr;
+  }
+
+
+  virtual result_type parse() override
+  {
+    for (;;) {
+      const std::uint8_t* p = nullptr;
+      switch (state_) {
+        case st_header :
+          // signature, version and logical screen: width, height, flags, background color and aspect ratio
+          p = get(13U);
+          if (!p) {
+            return need_data;
+          }
+          if ((p[0] != 'G') || (p[1] != 'I') || (p[2] != 'F') || !(p[6] | p[7]) || !(p[8] | p[9])) {
+            return corrupt;
+          }
+          info_.width  = static_cast<std::uint16_t>(p[6] | (p[7] << 8U));
+          info_.height = static_cast<std::uint16_t>(p[8] | (p[9] << 8U));
+          setup(info_.width, info_.height);
+          state_ = st_block;
+          if ((p[10] & 0x80U) && !table(p[10])) {
+            return limit_ram;
+          }
+          break;
+
+        case st_table :
+          for (; idx_ < 3U * colors_; ++idx_) {
+            if (in_ == end_) {
+              return need_data;
+            }
+            palette_[idx_] = *in_++;
+          }
+          // the global table is in front of the blocks, the local one in front of the image data
+          state_ = static_cast<std::uint8_t>(w_ ? st_code : st_block);
+          break;
+
+        case st_block :
+        case st_extension :
+          p = get(1U);
+          if (!p) {
+            return need_data;
+          }
+          if (state_ == st_extension) {
+            label_ = p[0];
+            state_ = st_sub;
+          }
+          else if ((p[0] != ',') && (p[0] != '!')) {
+            // also the trailer: the file has no image
+            return corrupt;
+          }
+          else {
+            state_ = static_cast<std::uint8_t>(p[0] == ',' ? st_image : st_extension);
+          }
+          break;
+
+        case st_sub :
+          if (!skip()) {
+            return need_data;
+          }
+          p = get(1U);
+          if (!p) {
+            return need_data;
+          }
+          skip_ = p[0];
+          if (!skip_) {
+            state_ = st_block;
+          }
+          else if ((label_ == CONTROL) && (skip_ == 4U)) {
+            skip_  = 0U;
+            state_ = st_control;
+          }
+          break;
+
+        case st_control :
+          // flags, delay time and transparent color
+          p = get(4U);
+          if (!p) {
+            return need_data;
+          }
+          info_.alpha = (p[0] & 1U) != 0U;
+          trans_      = info_.alpha ? p[3] : static_cast<std::uint16_t>(NONE);
+          state_      = st_sub;
+          break;
+
+        case st_image :
+          // left, top, width, height and flags
+          p = get(9U);
+          if (!p) {
+            return need_data;
+          }
+          left_ = static_cast<std::uint16_t>(p[0] | (p[1] << 8U));
+          top_  = static_cast<std::uint16_t>(p[2] | (p[3] << 8U));
+          w_    = static_cast<std::uint16_t>(p[4] | (p[5] << 8U));
+          h_    = static_cast<std::uint16_t>(p[6] | (p[7] << 8U));
+          if (!w_ || !h_) {
+            return corrupt;
+          }
+          interlace_ = (p[8] & 0x40U) != 0U;
+#ifndef VICPIC_SUPPORT_INTERLACE
+          if (interlace_) {
+            return unsupported;
+          }
+#endif
+          state_ = st_code;
+          if (p[8] & 0x80U) {
+            if (!table(p[8])) {
+              return limit_ram;
+            }
+          }
+          else if (!colors_) {
+            return corrupt;
+          }
+          break;
+
+        case st_code :
+          // code size: the bits of a pixel, at least 2
+          p = get(1U);
+          if (!p) {
+            return need_data;
+          }
+          if ((p[0] < 2U) || (p[0] > 8U)) {
+            return corrupt;
+          }
+          {
+            std::size_t size;
+            clear_   = static_cast<std::uint16_t>(1U << p[0]);
+            left_px_ = static_cast<std::uint32_t>(w_) * h_;
+            worst_   = static_cast<std::uint16_t>(left_px_ < CODES - 2U - clear_ ? left_px_ : CODES - 2U - clear_);
+            dict_    = rest(size);
+            size     = size * 2U / 5U;
+            size_    = static_cast<std::uint16_t>(size < worst_ ? size : worst_);
+            (void)alloc(bytes(worst_));
+          }
+          used_  = x_ = 0U;
+          y_     = acc_ = 0U;
+          pass_  = nbits_ = block_ = 0U;
+          (void)decode(clear_);
+          state_ = st_data;
+          break;
+
+        default :
+          // image data: sub blocks of codes, the lowest bit first
+          for (;;) {
+            if (in_ == end_) {
+              return need_data;
+            }
+            if (!block_) {
+              block_ = *in_++;
+              if (!block_) {
+                // end of the image data, pixels are left
+                return corrupt;
+              }
+              continue;
+            }
+            acc_   |= static_cast<std::uint32_t>(*in_++) << nbits_;
+            nbits_  = static_cast<std::uint8_t>(nbits_ + 8U);
+            --block_;
+            while (nbits_ >= width_) {
+              // a code may change the bits of the next one
+              const std::uint32_t code = acc_ & ((1U << width_) - 1U);
+              acc_  >>= width_;
+              nbits_  = static_cast<std::uint8_t>(nbits_ - width_);
+              const result_type r = decode(code);
+              if (r != need_data) {
+                return r;
+              }
+            }
+          }
+      }
+    }
+  }
+};
+
+#endif  // VICPIC_SUPPORT_GIF
 
 
 } // namespace vicpic

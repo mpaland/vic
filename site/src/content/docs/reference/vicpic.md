@@ -1,11 +1,11 @@
 ---
 title: Image decoders
-description: vicpic, the streaming decoders for JPEG, PNG, BMP, ICO and XPM files with their functions, scale modes and RAM needs.
+description: vicpic, the streaming decoders for JPEG, PNG, BMP, GIF, ICO and XPM files with their functions, scale modes and RAM needs.
 sidebar:
   order: 6
 ---
 
-vicpic (`lib/vicpic.h`, namespace `vicpic`) decodes JPEG, PNG, BMP, ICO and XPM files. It is made for embedded systems:
+vicpic (`lib/vicpic.h`, namespace `vicpic`) decodes JPEG, PNG, BMP, GIF, ICO and XPM files. It is made for embedded systems:
 
 - The file comes as a **stream of byte packets** of any size, like over a serial line, a network connection or out
   of a file system. Every decoder can stop at any byte and goes on with the next packet.
@@ -43,7 +43,7 @@ public:
 
 display screen(_dc);
 static std::uint8_t ram[vicpic::jpeg::RAM_SIZE];                 // RAM of the decoder
-vicpic::jpeg decoder(screen, ram, sizeof(ram));                  // or vicpic::png, bmp, ico, xpm
+vicpic::jpeg decoder(screen, ram, sizeof(ram));                  // or vicpic::png, bmp, gif, ico, xpm
 
 decoder.begin({ 10, 10, 170, 130 }, vicpic::fit);                // render into the box (10,10) - (170,130)
 while (decoder.result() == vicpic::need_data) {
@@ -61,11 +61,25 @@ All decoders have the same functions, they are created with the output and the R
 | `vicpic::jpeg` | Baseline and extended sequential JPEG, gray and color. Progressive files are `unsupported` | `vicpic::jpeg::RAM_SIZE` (3.8 KB) for any image, 1.8 KB without the Huffman lookup tables |
 | `vicpic::png` | All color types and bit depths, palette and color key transparency, interlaced files | Window + one row of the image + 2.3 KB + 4 byte per palette color. The window has 32 KB, or the size of the uncompressed image if that is smaller (4.2 KB for 32 x 32 pixel of 32 bit) |
 | `vicpic::bmp` | 1 to 32 bit, RLE4 and RLE8, bit fields, bottom up and top down | 4 byte per palette color, nothing for 16, 24 and 32 bit images |
+| `vicpic::gif` | GIF87a and GIF89a, global and local color table, transparent color, interlaced files. Of an animation the first image is rendered | 3 byte per color + 2.5 byte per code of the dictionary: at most 10.4 KB, but an image has not more codes than pixels (2.6 KB for 32 x 32 pixel of 16 colors). A file which uses less codes is decoded in a smaller buffer |
 | `vicpic::ico` | Icons and cursors with bitmap or PNG entries, the entry which fits the box best is rendered | As PNG or BMP, a bitmap with less than 32 bit takes also its pixels (1 KB for 32 x 32 pixel of 8 bit) |
 | `vicpic::xpm` | The text of an XPM3 file, hex colors, `None` and basic color names | 8 byte per color, the number of colors is rounded up to a power of two |
 
 A JPEG which is at least two, four or eight times bigger than its target is decoded directly in 1/2, 1/4 or 1/8 of its
 size, which is much faster than decoding and scaling it. All other scaling is nearest neighbor.
+
+### RAM of a GIF
+
+The GIF decoder is made for a small RAM buffer and a small code, not for speed: its dictionary is packed to 2.5 byte
+per code and the strings are drawn without a stack. The dictionary takes what is left of the RAM buffer behind the
+color table, and the decoding stops with `limit_ram` only if the file uses a code which has no room. So the buffer
+can be smaller than the worst case:
+
+- `ram_needed()` is the worst case of the image once its header is decoded: 4094 codes less the colors, but not more
+  codes than the image has pixels. A buffer of that size decodes any file of that size.
+- After `complete` it is what the file has really used. For a file which is known in advance, decode it once and
+  take that size.
+- A file whose encoder clears the dictionary early needs only that many codes: 1024 codes are 2.6 KB.
 
 ## Member functions
 
@@ -125,7 +139,8 @@ Returns `width`, `height`, `bpp` and `alpha` of the image. The width is 0 as lon
 std::size_t ram_needed() const;
 ```
 
-Returns the bytes which the image takes of the RAM buffer, valid once the header is decoded.
+Returns the bytes which the image takes of the RAM buffer, valid once the header is decoded. For a GIF this is the
+worst case of the image size, and after `complete` what the file has used, see [RAM of a GIF](#ram-of-a-gif).
 
 ### detect
 
@@ -134,7 +149,7 @@ format_type detect(const std::uint8_t* data, std::size_t len);
 ```
 
 A free function, it returns the format of a file by its first bytes: `format_jpeg`, `format_png`, `format_bmp`,
-`format_ico`, `format_xpm` or `format_unknown`.
+`format_ico`, `format_xpm`, `format_gif` or `format_unknown`.
 
 ## Output
 
@@ -152,8 +167,8 @@ Defined before the include, or in `vicpic_cfg.h` if `VICPIC_INCLUDE_CONFIG_H` is
 
 | Option | Default | Meaning |
 |---|---|---|
-| `VICPIC_DISABLE_SUPPORT_JPEG`, `_PNG`, `_BMP`, `_ICO`, `_XPM` | undefined | Remove the decoder of a format. Inside of vic they are defined in `vic_cfg.h` |
-| `VICPIC_DISABLE_SUPPORT_INTERLACE` | undefined | No interlaced PNG files |
+| `VICPIC_DISABLE_SUPPORT_JPEG`, `_PNG`, `_BMP`, `_GIF`, `_ICO`, `_XPM` | undefined | Remove the decoder of a format. Inside of vic they are defined in `vic_cfg.h` |
+| `VICPIC_DISABLE_SUPPORT_INTERLACE` | undefined | No interlaced PNG and GIF files |
 | `VICPIC_DISABLE_SUPPORT_CRC` | undefined | No check of the PNG checksums, a damaged image is drawn as it comes |
 | `VICPIC_DISABLE_SUPPORT_RLE` | undefined | No run length encoded BMP files |
 | `VICPIC_CFG_JPEG_HUFF_LUT_BITS` | 8 | Index bits of the JPEG Huffman lookup tables, 0 is for no tables: slower, but 2 KB less RAM |

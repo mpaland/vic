@@ -12,6 +12,7 @@
 #undef VICPIC_DISABLE_SUPPORT_BMP
 #undef VICPIC_DISABLE_SUPPORT_ICO
 #undef VICPIC_DISABLE_SUPPORT_XPM
+#undef VICPIC_DISABLE_SUPPORT_GIF
 
 #include "widget/progress.h"
 #include "widget/bitmap.h"
@@ -403,6 +404,12 @@ TEST_CASE(widget_bitmap_image)
   };
   // XPM file, 2 x 2 pixel, the text of the C source with a color name
   static const char XPM[] = "/* XPM */\nstatic char* icon[] = {\n\"2 2 2 1\",\n\"a c red\",\n\". c None\",\n\"a.\",\n\".a\"\n};\n";
+  // GIF file, 2 x 2 pixel: red and a transparent color
+  static const std::uint8_t GIF[] = {
+    0x47U, 0x49U, 0x46U, 0x38U, 0x39U, 0x61U, 0x02U, 0x00U, 0x02U, 0x00U, 0x80U, 0x00U, 0x00U, 0xFFU, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x21U,
+    0xF9U, 0x04U, 0x01U, 0x00U, 0x00U, 0x01U, 0x00U, 0x2CU, 0x00U, 0x00U, 0x00U, 0x00U, 0x02U, 0x00U, 0x02U, 0x00U, 0x00U, 0x02U, 0x03U, 0x44U,
+    0x02U, 0x05U, 0x00U, 0x3BU
+  };
 
   head_type h;
   dc d(h);
@@ -412,6 +419,7 @@ TEST_CASE(widget_bitmap_image)
   vicpic::png  png(b.output(), ram, sizeof(ram));
   vicpic::jpeg jpeg(b.output(), ram, sizeof(ram));
   vicpic::xpm  xpm(b.output(), ram, sizeof(ram));
+  vicpic::gif  gif(b.output(), ram, sizeof(ram));
 
   // complete file in its original size: centered in the box and presented once
   CHECK(b.render_image({ 2, 1, 8, 5 }, bmp, BMP, sizeof(BMP), vicpic::original) == vicpic::complete);
@@ -459,6 +467,13 @@ TEST_CASE(widget_bitmap_image)
   // XPM file
   d.cls();
   CHECK(b.render_image({ 1, 1, 3, 3 }, xpm, reinterpret_cast<const std::uint8_t*>(XPM), sizeof(XPM) - 1U, vicpic::original) == vicpic::complete);
+  CHECK_RASTER_AT(h, vic_test::PAL_RG, (vertex_type{ 1, 1 }),
+    "R.",
+    ".R");
+
+  // GIF file
+  d.cls();
+  CHECK(b.render_image({ 1, 1, 3, 3 }, gif, GIF, sizeof(GIF), vicpic::original) == vicpic::complete);
   CHECK_RASTER_AT(h, vic_test::PAL_RG, (vertex_type{ 1, 1 }),
     "R.",
     ".R");

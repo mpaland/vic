@@ -7,7 +7,7 @@ sidebar:
 
 `bitmap` renders raw bitmaps (L1, RGB332, RGB555, RGB565, RGB888 and ARGB8888) and XPM3 images. The raw data is read
 byte wise with the least significant byte first, so there are no alignment requirements. `imagebutton` uses it to
-render its icon. With a decoder switched on it renders [image files](#image-files) (JPEG, PNG, BMP, ICO and XPM) too.
+render its icon. With a decoder switched on it renders [image files](#image-files) (JPEG, PNG, BMP, GIF, ICO and XPM) too.
 
 ## Header
 
@@ -124,7 +124,7 @@ supported and render transparent.
 
 ## Image files
 
-`render_image()` and `render_stream()` render image files (JPEG, PNG, BMP, ICO and XPM) out of the memory or as a
+`render_image()` and `render_stream()` render image files (JPEG, PNG, BMP, GIF, ICO and XPM) out of the memory or as a
 stream of byte packets. The files are decoded by [vicpic](/vic/reference/vicpic/) (`lib/vicpic.h`, no heap, no float) and
 scaled into a box, an image buffer is not needed.
 
@@ -140,7 +140,7 @@ A decoder is created with the output of the widget and a RAM buffer:
 
 vic::widget::bitmap bmp(_head);
 static std::uint8_t ram[vicpic::jpeg::RAM_SIZE];                          // RAM of the decoder
-vicpic::jpeg decoder(bmp.output(), ram, sizeof(ram));                     // or vicpic::png, bmp, ico, xpm
+vicpic::jpeg decoder(bmp.output(), ram, sizeof(ram));                     // or vicpic::png, bmp, gif, ico, xpm
 
 bmp.render_image({ 10, 10, 170, 130 }, decoder, photo, sizeof(photo));    // complete file, fitted into the box
 
@@ -155,6 +155,7 @@ while (decoder.result() == vicpic::need_data) {
 | `vicpic::jpeg` | Baseline and extended sequential JPEG, progressive files are `unsupported` | `vicpic::jpeg::RAM_SIZE` (3.8 KB) for any image |
 | `vicpic::png` | All color types and bit depths, interlaced files | Window + one row of the image + 2.3 KB + 4 byte per palette color. The window has 32 KB, or the size of the uncompressed image if that is smaller |
 | `vicpic::bmp` | 1 to 32 bit, RLE, bit fields | 4 byte per palette color, nothing for 16, 24 and 32 bit images |
+| `vicpic::gif` | GIF87a and GIF89a, transparent color, interlaced files, the first image of an animation | 3 byte per color + 2.5 byte per code of the dictionary, at most 10.4 KB and not more codes than the image has pixels |
 | `vicpic::ico` | Icons and cursors, the entry which fits the box best is rendered | As PNG or BMP, a bitmap with less than 32 bit takes also its pixels |
 | `vicpic::xpm` | The text of an XPM3 file, hex colors, `None` and basic color names | 8 byte per color, the number of colors is rounded up to a power of two |
 

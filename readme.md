@@ -31,7 +31,7 @@
 - Multihead driver, combine any number of (different) single displays to one big display screen
 - Platform and CPU independent code, NO dependencies, NO STL, NO new/delete, NO `float` - just clean and pure C++(11)
 - Platform independent low level driver design with I/O abstraction, **the very same low level display driver runs everywhere**
-- Streaming image decoders for JPEG, PNG, BMP, ICO and XPM files (`lib/vicpic.h`): the file comes in byte packets and is drawn scaled into a box
+- Streaming image decoders for JPEG, PNG, BMP, GIF, ICO and XPM files (`lib/vicpic.h`): the file comes in byte packets and is drawn scaled into a box
   while it is decoded, without heap and without an image buffer, a JPEG of any size takes 3.8 KB RAM
 - Simple widgets like bitmaps (raw and XPM), SVG icons, QR codes, charts, gauges, checkboxes, progress bars, etc.
 - Text entry, menus and message boxes: edit field, on-screen keyboard, a modal text input, list, roller, a `static const` menu tree and a modal message box, by touch or with NEXT / ENTER
@@ -86,7 +86,7 @@ How VIC compares to other popular embedded display libraries:
 | Anti aliased fonts | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | - |
 | Scalable vector fonts | ✅ | optional (Tiny TTF, FreeType) | ✅ (own vector format, TTF via FreeType) | ❌ | ❌ | ❌ | ❌ |
 | SVG rendering | ✅ (SVG Tiny subset, no heap, no float) | optional (ThorVG) | optional (ThorVG, NanoVG, OpenVG, VGLite or NemaVG) | ❌ | ❌ | ❌ | ❌ |
-| Image files | ✅ JPEG, PNG, BMP, ICO and XPM out of a byte stream, scaled into a box, no heap, no image buffer (JPEG in 3.8 KB RAM) | optional: BMP, JPEG (TJpgDec, libjpeg-turbo), PNG (LodePNG, libpng), GIF, WebP | BMP, JPEG, GIF, PNG (with a PNG library), out of the memory or by a read callback | BMP, JPEG, PNG, QOI | ❌ (separate libraries like TJpg_Decoder and PNGdec) | ❌ (BMP with the Adafruit ImageReader library) | ❌ (XBM arrays) |
+| Image files | ✅ JPEG, PNG, BMP, GIF, ICO and XPM out of a byte stream, scaled into a box, no heap, no image buffer (JPEG in 3.8 KB RAM) | optional: BMP, JPEG (TJpgDec, libjpeg-turbo), PNG (LodePNG, libpng), GIF, WebP | BMP, JPEG, GIF, PNG (with a PNG library), out of the memory or by a read callback | BMP, JPEG, PNG, QOI | ❌ (separate libraries like TJpg_Decoder and PNGdec) | ❌ (BMP with the Adafruit ImageReader library) | ❌ (XBM arrays) |
 | UTF-8 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (custom fonts) | ✅ |
 | Widgets | 30 (charts, gauges, sliders, buttons, keyboard, menu, message box ...) | 30+ with layouts, styles, themes | 31 with dialogs and skinning | one button | one button | one button | menus and dialogs |
 | Input | touch event routing, focus with NEXT / ENTER or a rotary knob | touch, keypad, encoder | touch, multi-touch, mouse, joystick, keyboard focus | touch drivers | touch driver (XPT2046) | ❌ | buttons, encoder |
@@ -315,7 +315,7 @@ alpha blending, z-order and the collision detection (the ghosts turn red when th
 
 ### widget
 Simple widgets which are useful in nearly every embedded project:  
-`widget::bitmap` renders raw bitmaps (L1, RGB332, RGB555, RGB565, RGB888, ARGB8888) and XPM3 images. It also renders JPEG, PNG, BMP, ICO and XPM files out of the memory or a stream of byte packets, scaled into a box without an image buffer. The files are decoded by vicpic (`lib/vicpic.h`, no heap, no float), its decoders are **switched off by default** in `vic_cfg.h`, so the widget has no code for them until a format is switched on.  
+`widget::bitmap` renders raw bitmaps (L1, RGB332, RGB555, RGB565, RGB888, ARGB8888) and XPM3 images. It also renders JPEG, PNG, BMP, GIF, ICO and XPM files out of the memory or a stream of byte packets, scaled into a box without an image buffer. The files are decoded by vicpic (`lib/vicpic.h`, no heap, no float), its decoders are **switched off by default** in `vic_cfg.h`, so the widget has no code for them until a format is switched on.  
 `widget::progress` is a progress bar with four orientations and delta drawing.  
 For instrument style displays there are `widget::gauge` (round arc gauge with colored bands, ticks and a needle).  
 `widget::bargauge` (linear band strip with up to two triangle markers and an optional fill bar).  
@@ -718,7 +718,7 @@ widget::base* find(vertex_type pos);                      // hit test
 Stand alone single header library, it needs no other VIC header. The bitmap widget draws with it, see `render_image()` and `render_stream()`.
 | Function | Description |
 |---|---|
-| `vicpic::jpeg`, `png`, `bmp`, `ico`, `xpm` `(output, ram, ram_size)` | decoder of a format with its output and its RAM buffer |
+| `vicpic::jpeg`, `png`, `bmp`, `gif`, `ico`, `xpm` `(output, ram, ram_size)` | decoder of a format with its output and its RAM buffer |
 | `begin(box, scale = fit)` | start an image, it is rendered into the box |
 | `write(data, len)` | decode a packet of any size, returns `need_data` until the image is `complete` |
 | `result()`, `info()`, `ram_needed()` | state of the decoding, size / depth / alpha of the image, bytes taken of the RAM buffer |

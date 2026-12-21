@@ -38,6 +38,7 @@ Remove the define of a format to switch its decoder on:
 | `VICPIC_DISABLE_SUPPORT_BMP` | defined | `vicpic::bmp` | about 6 KB |
 | `VICPIC_DISABLE_SUPPORT_ICO` | defined | `vicpic::ico`, it takes the decoder of PNG and / or BMP, one of them has to be on with it | |
 | `VICPIC_DISABLE_SUPPORT_XPM` | defined | `vicpic::xpm` | about 4 KB |
+| `VICPIC_DISABLE_SUPPORT_GIF` | defined | `vicpic::gif` | about 4.5 KB |
 
 The code sizes are measured on x86-64 with `-Os`. A decoder which is switched on takes its code only when it is used.
 

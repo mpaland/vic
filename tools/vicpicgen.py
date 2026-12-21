@@ -2,7 +2,7 @@
 """Generates test/vicpic_data.h, the test images of the vicpic decoders (src/lib/vicpic.h).
 
 Every image is a small file of one format variant together with its expected pixels.
-BMP, PNG, ICO and XPM are written by this script, so the expected pixels are known by
+BMP, PNG, ICO, XPM and GIF are written by this script, so the expected pixels are known by
 construction. JPEG is written and decoded by Pillow, its expected pixels have a tolerance.
 
 Run from anywhere: python tools/vicpicgen.py
@@ -933,6 +933,212 @@ def xpm_images():
 
 
 ###############################################################################
+# GIF
+
+def gif_lzw(idx, bits, limit=4096, keep=False, end=True, first_clear=True):
+    """Image data: the LZW codes of the pixels. The dictionary is cleared when it has limit codes, keep: a full one is kept."""
+    clear, eoi = 1 << bits, (1 << bits) + 1
+    out, state = bytearray(), [0, 0, bits + 1]      # bit buffer, its bits and the bits of a code
+
+    def put(code):
+        state[0] |= code << state[1]
+        state[1] += state[2]
+        while state[1] >= 8:
+            out.append(state[0] & 255)
+            state[0] >>= 8
+            state[1] -= 8
+
+    def grow(free):
+        # the decoder has added the code free - 1
+        if free - 1 == (1 << state[2]) and state[2] < 12:
+            state[2] += 1
+
+    table, free = {}, eoi + 1
+    if first_clear:
+        put(clear)
+    cur = idx[0]
+    for p in idx[1:]:
+        if (cur, p) in table:
+            cur = table[(cur, p)]
+            continue
+        put(cur)
+        if free < 4096:
+            table[(cur, p)] = free
+            free += 1
+            grow(free)
+        cur = p
+        if free >= limit and not (keep and limit == 4096):
+            put(clear)
+            table, free, state[2] = {}, eoi + 1, bits + 1
+    put(cur)
+    if free < 4096:
+        grow(free + 1)
+    if end:
+        put(eoi)
+    if state[1]:
+        out.append(state[0] & 255)
+    return bytes(out)
+
+
+def gif_blocks(data, size=255):
+    return b''.join(bytes((len(data[i:i + size]),)) + data[i:i + size] for i in range(0, len(data), size)) + b'\0'
+
+
+def gif_interlace(idx, w, h):
+    rows = [y for start, step in ((0, 8), (4, 8), (2, 4), (1, 2)) for y in range(start, h, step)]
+    return [v for y in rows for v in idx[y * w:(y + 1) * w]]
+
+
+def gif_table(pal):
+    depth = max(1, (len(pal) - 1).bit_length())
+    return depth - 1, b''.join(bytes(c) for c in pal) + b'\0\0\0' * ((1 << depth) - len(pal))
+
+
+def gif_image(idx, w, h, left=0, top=0, local=None, interlace=False, bits=None, colors=256, block=255, data=None, **kw):
+    """Image descriptor and image data."""
+    flags, table = 0, b''
+    if local:
+        flags, table = gif_table(local)
+        flags |= 0x80
+    bits = bits or max(2, (colors - 1).bit_length())
+    if data is None:
+        data = gif_lzw(gif_interlace(idx, w, h) if interlace else idx, bits, **kw)
+    return b',' + struct.pack('<HHHHB', left, top, w, h, flags | (0x40 if interlace else 0)) + table + bytes((bits,)) + gif_blocks(data, block)
+
+
+def gif_control(transparent=None, delay=0, disposal=0):
+    return b'!\xF9\x04' + struct.pack('<BHB', (disposal << 2) | (0 if transparent is None else 1), delay, transparent or 0) + b'\0'
+
+
+def gif_file(body, w=W, h=H, pal=None, version=b'89a', trailer=b';'):
+    flags, table = 0, b''
+    if pal:
+        flags, table = gif_table(pal)
+        flags |= 0x80 | (flags << 4)
+    return b'GIF' + version + struct.pack('<HHBBB', w, h, flags, 0, 0) + table + body + trailer
+
+
+def gif_ref(idx, w, h, pal, transparent=None, left=0, top=0, sw=W, sh=H):
+    ref = [0] * (sw * sh)
+    for y in range(h):
+        for x in range(w):
+            v = idx[y * w + x]
+            if left + x < sw and top + y < sh and v != transparent and v < len(pal):
+                ref[(top + y) * sw + left + x] = 0xFF000000 | (pal[v][0] << 16) | (pal[v][1] << 8) | pal[v][2]
+    return ref
+
+
+def gif_indexed(n, w=W, h=H, transparent=None, **kw):
+    pal, idx = palette(n), index_image(n, w, h)
+    body = (gif_control(transparent) if transparent is not None else b'') + gif_image(idx, w, h, colors=n, **kw)
+    return gif_file(body, w, h, pal), w, h, gif_ref(idx, w, h, pal, transparent, sw=w, sh=h)
+
+
+def gif_noise(w, h, n=256):
+    rnd = lcg(4711)
+    return [next(rnd) % n if (x // 9 + y // 7) % 3 else (x + y) % n for y in range(h) for x in range(w)]
+
+
+def gif_images():
+    images = []
+
+    def add(name, image, result=COMPLETE, verify=True):
+        data, w, h, ref = image
+        if verify and result == COMPLETE:
+            png_verify(name, data, w, h, ref)
+        images.append((name, data, w, h, ref if len(ref) < 4000 else fnv(ref), 0, result))
+
+    # all sizes of the color table, the code size is 2 for less than 8 colors
+    for n in (2, 4, 8, 16, 32, 64, 128, 256):
+        add('gif_%d' % n, gif_indexed(n))
+    add('gif_3', gif_indexed(3))                                    # the color table is filled up
+    add('gif_transparent', gif_indexed(16, transparent=3))
+    add('gif_interlace', gif_indexed(16, interlace=True, transparent=0))
+    for h in (1, 2, 3, 5, 9):                                       # passes without a row
+        add('gif_interlace_%d' % h, gif_indexed(8, 7, h, interlace=True))
+    add('gif_blocks', gif_indexed(32, block=1))                     # sub blocks of one byte
+    add('gif_no_clear', gif_indexed(16, first_clear=False))         # data without the clear code at its begin
+    add('gif_code_size_8', gif_indexed(4, bits=8))                  # more bits than the color table has
+
+    pal, idx = palette(16), index_image(16)
+    add('gif_87a', (gif_file(gif_image(idx, W, H, colors=16), pal=pal, version=b'87a'), W, H, gif_ref(idx, W, H, pal)))
+    # a file ends with its image: no end code, no trailer
+    add('gif_no_end', (gif_file(gif_image(idx, W, H, colors=16, end=False), pal=pal, trailer=b''), W, H, gif_ref(idx, W, H, pal)), verify=False)
+    # pixels behind the image are not used
+    add('gif_surplus', (gif_file(gif_image(idx + idx[:50], W, H, colors=16), pal=pal), W, H, gif_ref(idx, W, H, pal)), verify=False)
+    # a color outside of the color table is not drawn
+    add('gif_outside', (gif_file(gif_image(idx, W, H, colors=16), pal=pal[:8]), W, H, gif_ref(idx, W, H, pal[:8])), verify=False)
+
+    # one color: the strings get long, and a code is used before it is in the dictionary
+    flat = [5] * (W * H)
+    add('gif_flat', (gif_file(gif_image(flat, W, H, colors=16), pal=pal), W, H, gif_ref(flat, W, H, pal)))
+    stripes = [(x // 7) for y in range(H) for x in range(W)]
+    add('gif_stripes', (gif_file(gif_image(stripes, W, H, colors=4), pal=pal[:4]), W, H, gif_ref(stripes, W, H, pal)))
+
+    # local color table: alone, and a bigger one than the global one
+    local = palette(64)[::-1]
+    idx64 = index_image(64)
+    add('gif_local', (gif_file(gif_image(idx64, W, H, local=local, colors=64)), W, H, gif_ref(idx64, W, H, local)))
+    add('gif_local_both', (gif_file(gif_image(idx64, W, H, local=local, colors=64), pal=pal[:4]), W, H, gif_ref(idx64, W, H, local)))
+    add('gif_local_small', (gif_file(gif_control(1) + gif_image(index_image(4), W, H, local=local[:4], colors=4), pal=palette(256)), W, H,
+                            gif_ref(index_image(4), W, H, local, 1)))
+
+    # an image which is smaller than the logical screen, and one which is clipped by it
+    part = index_image(16, 10, 6)
+    add('gif_offset', (gif_file(gif_image(part, 10, 6, 5, 4, colors=16), pal=pal), W, H, gif_ref(part, 10, 6, pal, None, 5, 4)), verify=False)
+    add('gif_offset_interlace', (gif_file(gif_image(part, 10, 6, 11, 7, interlace=True, colors=16), pal=pal), W, H,
+                                 gif_ref(part, 10, 6, pal, None, 11, 7)), verify=False)
+    add('gif_clip', (gif_file(gif_image(idx, W, H, 15, 9, colors=16), pal=pal), W, H, gif_ref(idx, W, H, pal, None, 15, 9)), verify=False)
+    add('gif_clip_all', (gif_file(gif_image(part, 10, 6, 30, 2, colors=16), pal=pal), W, H, [0] * (W * H)), verify=False)
+
+    # extensions: comment, application, plain text and several graphic controls, the last one is taken
+    ext = (b'!\xFE' + gif_blocks(b'a comment with the bytes , and ! and ;' * 9) + b'!\xFF\x0BNETSCAPE2.0\x03\x01\x00\x00\x00' +
+           gif_control(7) + gif_control(None, 50, 2) + b'!\x01\x0C' + bytes(12) + gif_blocks(b'text') + b'!\xF9\x00' + b'!\x77\x04,;!\xF9\x00')
+    add('gif_extensions', (gif_file(ext + gif_image(idx, W, H, colors=16), pal=pal), W, H, gif_ref(idx, W, H, pal)), verify=False)
+    add('gif_control_blocks', (gif_file(b'!\xF9\x04\x01\x00\x00\x02\x04\x01\x00\x00\x09\x00' + gif_image(idx, W, H, colors=16), pal=pal), W, H,
+                               gif_ref(idx, W, H, pal, 9)), verify=False)
+
+    # animation: the first image is drawn
+    anim = (gif_control(2, 10, 1) + gif_image(idx, W, H, colors=16) + gif_control(None, 10, 1) + gif_image(flat, W, H, colors=16))
+    add('gif_animation', (gif_file(anim, pal=pal), W, H, gif_ref(idx, W, H, pal, 2)))
+
+    # dictionaries: cleared early, filled completely and cleared, filled and kept
+    add('gif_limit', (gif_file(gif_image(idx64, W, H, colors=64, limit=80), pal=palette(64)), W, H, gif_ref(idx64, W, H, palette(64))))
+    w, h = 120, 90
+    big, pal256 = gif_noise(w, h), palette(256)
+    ref = gif_ref(big, w, h, pal256, sw=w, sh=h)
+    add('gif_big', (gif_file(gif_image(big, w, h), w, h, pal256), w, h, ref))
+    add('gif_big_keep', (gif_file(gif_image(big, w, h, keep=True), w, h, pal256), w, h, ref))
+    add('gif_big_limit', (gif_file(gif_image(big, w, h, limit=512), w, h, pal256), w, h, ref))
+    add('gif_big_interlace', (gif_file(gif_image(big, w, h, interlace=True, block=100), w, h, pal256), w, h, ref))
+    big16 = gif_noise(w, h, 16)
+    add('gif_big_16', (gif_file(gif_image(big16, w, h, colors=16), w, h, pal), w, h, gif_ref(big16, w, h, pal, sw=w, sh=h)))
+
+    good = gif_indexed(16)[0]
+    data = gif_lzw(idx, 4)
+
+    def bad(name, result, data):
+        images.append((name, data, W, H, None, 0, result))
+
+    bad('gif_bad_magic', CORRUPT, b'JIF' + good[3:])
+    bad('gif_no_width', CORRUPT, good[:6] + b'\0\0' + good[8:])
+    bad('gif_no_height', CORRUPT, good[:8] + b'\0\0' + good[10:])
+    bad('gif_no_image', CORRUPT, gif_file(gif_control(1), pal=pal))
+    bad('gif_no_table', CORRUPT, gif_file(gif_image(idx, W, H, colors=16)))
+    bad('gif_bad_block', CORRUPT, gif_file(b'\x00' + gif_image(idx, W, H, colors=16), pal=pal))
+    bad('gif_empty_image', CORRUPT, gif_file(gif_image(idx, 0, H, colors=16), pal=pal))
+    bad('gif_code_size_0', CORRUPT, gif_file(gif_image(idx, W, H, colors=16, data=data).replace(b'\x04' + gif_blocks(data), b'\x00' + gif_blocks(data)), pal=pal))
+    bad('gif_code_size_1', CORRUPT, gif_indexed(2, bits=1)[0])
+    bad('gif_code_size_9', CORRUPT, gif_file(gif_image(idx, W, H, colors=16, bits=9, data=data), pal=pal))
+    bad('gif_short', CORRUPT, gif_file(gif_image(idx[:100], W, H, colors=16, end=False), pal=pal))
+    bad('gif_end', CORRUPT, gif_file(gif_image(idx[:100], W, H, colors=16), pal=pal))
+    # codes of 5 bit: clear, the pixel 1 and a code which is not in the dictionary / clear and no pixel
+    bad('gif_bad_code', CORRUPT, gif_file(gif_image(idx, W, H, colors=16, data=bytes((0x30, 0x64, 0x00))), pal=pal))
+    bad('gif_bad_first', CORRUPT, gif_file(gif_image(idx, W, H, colors=16, data=bytes((0x50, 0x02))), pal=pal))
+    return images
+
+
+###############################################################################
 # output
 
 def c_array(values, fmt, per_line):
@@ -945,7 +1151,7 @@ def c_array(values, fmt, per_line):
 def main():
     jpeg, jpeg_reduced = jpeg_images()
     groups = [('BMP', bmp_images()), ('PNG', png_images()), ('ICO', ico_images()), ('JPEG', jpeg), ('JPEG_REDUCED', jpeg_reduced),
-              ('XPM', xpm_images())]
+              ('XPM', xpm_images()), ('GIF', gif_images())]
 
     out = ['// generated by tools/vicpicgen.py, do not edit',
            '// test images of the vicpic decoders with their expected pixels',
