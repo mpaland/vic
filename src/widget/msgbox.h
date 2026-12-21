@@ -79,7 +79,7 @@
 #define _VIC_WIDGET_MSGBOX_H_
 
 #include "widget.h"
-#include "bitmap.h"
+#include "image.h"
 
 
 // maximum line length of the text in bytes (without the terminating zero)
@@ -144,7 +144,7 @@ private:
 
   dc            dc_;              // drawing context
   tc            tc_;              // text context
-  bitmap        xpm_icon_;        // renderer of the XPM icon, not part of the event routing
+  image         xpm_icon_;        // renderer of the XPM icon, not part of the event routing
   config_type   config_;          // configuration
   const char*   caption_;         // caption, nullptr for none
   const char*   text_;            // text, nullptr for none

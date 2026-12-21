@@ -28,8 +28,8 @@
 // Six group boxes, one per widget:
 // - progress: all four orientations, with and without border, bouncing with step_it(),
 //   the top bar changes its color with set_color()
-// - bitmap:   an XPM3 icon, a monochrome L1 pattern with a cycling color, a spinning coin
-//   out of a RGB565 sprite sheet rendered as raw bitmap rows, an ARGB8888 alpha ramp and a JPEG photo,
+// - image:    an XPM3 icon, a monochrome L1 pattern with a cycling color, a spinning coin
+//   out of a RGB565 sprite sheet rendered as raw pixel rows, an ARGB8888 alpha ramp and a JPEG photo,
 //   which is decoded by vicpic directly in 1/8 of its size
 // - label:    left / center / right alignment, border and background, a fixed point value
 //   readout without floating point and inline color escapes
@@ -96,14 +96,14 @@
 
 #include <cstdint>
 
-// the JPEG decoder of the bitmap widget: the image decoders are switched off in vic_cfg.h by default,
+// the JPEG decoder of the image widget: the decoders of the image files are switched off in vic_cfg.h by default,
 // a project switches them on there
 #include "vic_cfg.h"
 #undef VICPIC_DISABLE_SUPPORT_JPEG
 
 #include "dc.h"
 #include "widget/progress.h"
-#include "widget/bitmap.h"
+#include "widget/image.h"
 #include "widget/label.h"
 #include "widget/groupbox.h"
 #include "widget/gauge.h"
@@ -141,7 +141,7 @@
 // the coin sprite sheet is used as raw RGB565 bitmap
 #include "sprite_sheets/coin.h"
 
-// image files (the JPEG photo of the bitmap group)
+// image files (the JPEG photo of the image group)
 #include "images/images.h"
 
 // SVG icons for the svg widget
@@ -252,7 +252,7 @@ const std::uint16_t ARGB_W = 40U;
 const std::uint16_t ARGB_H = 12U;
 std::uint8_t argb_data[ARGB_W * ARGB_H * 4U];
 
-void build_bitmaps()
+void build_images()
 {
   for (std::size_t y = 0U; y < 16U; ++y) {
     std::uint16_t row = 0U;
@@ -329,7 +329,7 @@ void bounce(progress_type& p, std::int16_t& step)
 
 
 /**
- * Page 1: progress, bitmap, label, gauge and bargauge
+ * Page 1: progress, image, label, gauge and bargauge
  * \param frames Frames to show the page
  */
 void page1(std::uint32_t frames)
@@ -338,7 +338,7 @@ void page1(std::uint32_t frames)
 
   // G R O U P   B O X E S
   group_type grp_progress(head(), group_cfg(  2,   8, 108,  92, "progress"));
-  group_type grp_bitmap  (head(), group_cfg(112,   8, 208,  92, "bitmap"));
+  group_type grp_image  (head(), group_cfg(112,   8, 208,  92, "image"));
   group_type grp_label   (head(), group_cfg(212,   8, 318,  92, "label"));
   group_type grp_gauge   (head(), group_cfg(  2, 100, 160, 196, "gauge"));
   group_type grp_bar     (head(), group_cfg(164, 100, 318, 196, "bargauge"));
@@ -352,13 +352,13 @@ void page1(std::uint32_t frames)
   label_type    p_txt(head(), label_cfg(36, 72, 64U, 12U, font_lcd, label_type::align_center, COL_NAME));
 
   // B I T M A P  -  XPM, L1, RGB565, ARGB8888 and a JPEG file
-  vic::widget::bitmap bmp_xpm (head());
-  vic::widget::bitmap bmp_l1  (head());
-  vic::widget::bitmap bmp_coin(head());
-  vic::widget::bitmap bmp_argb(head());
-  vic::widget::bitmap bmp_jpeg(head());
-  static std::uint8_t jpeg_ram[vicpic::jpeg::RAM_SIZE];   // RAM of the JPEG decoder, an image buffer is not needed
-  vicpic::jpeg        jpeg(bmp_jpeg.output(), jpeg_ram, sizeof(jpeg_ram));
+  static std::uint8_t decoder_ram[vicpic::jpeg::RAM_SIZE];   // RAM of the decoder of the image files, an image buffer is not needed
+  vicpic::any         decoder(decoder_ram, sizeof(decoder_ram));
+  vic::widget::image  img_xpm (head());
+  vic::widget::image  img_l1  (head());
+  vic::widget::image  img_coin(head());
+  vic::widget::image  img_argb(head());
+  vic::widget::image  img_jpeg(head(), decoder);
   // static captions leave the background untouched (color::none), so they may overlap the group box frame
   label_type bmp_txt1(head(), label_cfg(108, 38, 36U, 12U, font_lcd, label_type::align_center, COL_NAME, vic::color::none));
   label_type bmp_txt2(head(), label_cfg(138, 38, 36U, 12U, font_lcd, label_type::align_center, COL_NAME, vic::color::none));
@@ -404,20 +404,20 @@ void page1(std::uint32_t frames)
   label_type b_txt (head(), label_cfg(214, 168, 96U, 12U, font_lcd, label_type::align_center, COL_NAME));
 
   // I N I T  -  group boxes first, then the widgets inside
-  grp_progress.init(); grp_bitmap.init(); grp_label.init(); grp_gauge.init(); grp_bar.init();
+  grp_progress.init(); grp_image.init(); grp_label.init(); grp_gauge.init(); grp_bar.init();
   p_ltr.init(); p_rtl.init(); p_btt.init(); p_ttb.init(); p_val.init(); p_txt.init();
   bmp_txt1.init(); bmp_txt2.init(); bmp_txt3.init(); bmp_txt4.init(); bmp_txt5.init();
   l_left.init(); l_center.init(); l_right.init(); l_value.init(); l_color.init();
   g_full.init(); g_plain.init(); g_full_val.init(); g_full_txt.init(); g_plain_val.init(); g_plain_txt.init();
   b_btt.init(); b_ttb.init(); b_ltr.init(); b_rtl.init(); b_val1.init(); b_val2.init(); b_txt.init();
 
-  // static bitmaps: the XPM icon, the ARGB8888 ramp over a blue box (shows the alpha blending) and the JPEG photo:
+  // static images: the XPM icon, the ARGB8888 ramp over a blue box (shows the alpha blending) and the JPEG photo:
   // the file has 640 x 360 pixel, the decoder renders it directly in 1/8 size and the widget fits it into the box
-  bmp_xpm.render_xpm({ 118, 20 }, xpm_icon);
+  img_xpm.render_xpm({ 118, 20 }, xpm_icon);
   _dc.set_color(vic::color::navy);
   _dc.box({ 118, 58, 158, 70 });
-  bmp_argb.render_raw({ 118, 58 }, ARGB_W, ARGB_H, vic::color::format_ARGB8888, argb_data);
-  (void)bmp_jpeg.render_image({ 164, 53, 204, 76 }, jpeg, image_kingfisher, sizeof(image_kingfisher));
+  img_argb.render_raw({ 118, 58 }, ARGB_W, ARGB_H, vic::color::format_ARGB8888, argb_data);
+  (void)img_jpeg.render_image({ 164, 53, 204, 76 }, image_kingfisher, sizeof(image_kingfisher));
 
   // static texts
   p_txt.set_text("step_it()");
@@ -453,14 +453,14 @@ void page1(std::uint32_t frames)
     }
     p_val.set_value(p_ltr.get_pos(), 0U, " %");
 
-    // bitmap: the L1 pattern cycles its hue, the coin spins (one RGB565 sheet frame, drawn row by row)
-    bmp_l1.set_color(vic::color::hsv(static_cast<std::uint16_t>((t * 3U) % 360U), 100U, 100U));
-    bmp_l1.render_raw({ 148, 20 }, 16U, 16U, vic::color::format_L1, l1_data);
+    // image: the L1 pattern cycles its hue, the coin spins (one RGB565 sheet frame, drawn row by row)
+    img_l1.set_color(vic::color::hsv(static_cast<std::uint16_t>((t * 3U) % 360U), 100U, 100U));
+    img_l1.render_raw({ 148, 20 }, 16U, 16U, vic::color::format_L1, l1_data);
     if ((t % 4U) == 0U) {
       const std::uint32_t frame = (t / 4U) % 8U;
       _dc.present_lock();
       for (std::int16_t row = 0; row < 16; ++row) {
-        bmp_coin.render_raw({ 178, static_cast<std::int16_t>(20 + row) }, 16U, 1U, vic::color::format_RGB565,
+        img_coin.render_raw({ 178, static_cast<std::int16_t>(20 + row) }, 16U, 1U, vic::color::format_RGB565,
                             &sprite_sheet_coin_data[static_cast<std::uint32_t>(row) * 256U + frame * 32U]);
       }
       _dc.present_lock(false);
@@ -2063,7 +2063,7 @@ void page12(std::uint32_t frames)
 void demo()
 {
   head().init();
-  build_bitmaps();
+  build_images();
 
   vic::dc _dc(head());
   for (;;) {

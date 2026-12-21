@@ -315,7 +315,7 @@ alpha blending, z-order and the collision detection (the ghosts turn red when th
 
 ### widget
 Simple widgets which are useful in nearly every embedded project:  
-`widget::bitmap` renders raw bitmaps (L1, RGB332, RGB555, RGB565, RGB888, ARGB8888) and XPM3 images. It also renders JPEG, PNG, BMP, GIF, ICO and XPM files out of the memory or a stream of byte packets, scaled into a box without an image buffer. The files are decoded by vicpic (`lib/vicpic.h`, no heap, no float), its decoders are **switched off by default** in `vic_cfg.h`, so the widget has no code for them until a format is switched on.  
+`widget::image` renders the arrays of a program, raw pixels (L1, RGB332, RGB555, RGB565, RGB888, ARGB8888) and XPM3 images, and JPEG, PNG, BMP, GIF, ICO and XPM files out of the memory or a stream of byte packets, scaled into a box without an image buffer. The format of a file is detected, its decoder object (`vicpic::any`) has the RAM buffer and is shared by all image widgets. All images are decoded by vicpic (`lib/vicpic.h`, no heap, no float), the decoders of the files are **switched off by default** in `vic_cfg.h`, so the widget has no code for them until a format is switched on.  
 `widget::progress` is a progress bar with four orientations and delta drawing.  
 For instrument style displays there are `widget::gauge` (round arc gauge with colored bands, ticks and a needle).  
 `widget::bargauge` (linear band strip with up to two triangle markers and an optional fill bar).  
@@ -390,7 +390,7 @@ layout, operated by a simulated touch:
 
 ![](doc/demo_keyboard.png)
 
-`demo/demo_slideshow.cpp` is an image slide show with the bitmap widget: JPEG and PNG files come in packets of 256 byte and are
+`demo/demo_slideshow.cpp` is an image slide show with the image widget: JPEG and PNG files come in packets of 256 byte and are
 drawn while they come in, in every scale mode, an interlaced PNG with an alpha channel and thumbnails which the decoder renders
 directly in 1/4 and 1/8 size. The decoders share a RAM buffer of 8 KB, there is no buffer for the file or the image (25 s recording,
 the photos are CC0 / public domain from Wikimedia Commons, see `demo/images/images.h`):
@@ -677,7 +677,7 @@ Every widget takes the head and a `config_type` struct, `init()` draws it.
 | Widget | Main functions |
 |---|---|
 | `progress` | `set_pos()`, `set_range()`, `set_step()`, `step_it()`, `set_color()` |
-| `bitmap` | `render_raw(origin, w, h, format, data)`, `render_xpm(origin, xpm)`, `render_image(box, decoder, data, len, scale)`, `render_stream(box, decoder, scale)` |
+| `image` | `image(head, decoder)`, `render_raw(origin, w, h, format, data)`, `render_xpm(origin, xpm)`, `render_image(box, data, len, scale)`, `render_stream(box, scale)`, `write(data, len)` |
 | `label` | `set_text()`, `set_value(value, decimals, suffix)`, `set_color()` |
 | `textbox` | `set_text()`, `scroll()`, `set_first_line()`, `get_line_count()` |
 | `groupbox` | `set_title()` |
@@ -715,16 +715,19 @@ widget::base* find(vertex_type pos);                      // hit test
 ```
 
 ### Image decoders `vicpic` (`lib/vicpic.h`)
-Stand alone single header library, it needs no other VIC header. The bitmap widget draws with it, see `render_image()` and `render_stream()`.
+Stand alone single header library, it needs no other VIC header. The image widget draws with it.
 | Function | Description |
 |---|---|
 | `vicpic::jpeg`, `png`, `bmp`, `gif`, `ico`, `xpm` `(output, ram, ram_size)` | decoder of a format with its output and its RAM buffer |
+| `vicpic::any(ram, ram_size)`, `begin(output, box, scale = fit)`, `format()` | decoder of all formats which detects the format of a file, the output is given with the image, so the object can be shared |
+| `vicpic::raw(output)`, `set(width, height, format, color)` | pixels without a header: `L1`, `RGB332`, `RGB555`, `RGB565`, `RGB888`, `ARGB8888` |
 | `begin(box, scale = fit)` | start an image, it is rendered into the box |
 | `write(data, len)` | decode a packet of any size, returns `need_data` until the image is `complete` |
 | `result()`, `info()`, `ram_needed()` | state of the decoding, size / depth / alpha of the image, bytes taken of the RAM buffer |
 | `detect(data, len)` | format of a file by its first bytes |
 | `output::pixel(x, y, color)`, `box(rect, color)`, `done(result)` | drawing interface, only `pixel()` has to be implemented |
 | scale modes | `original`, `fit`, `fit_width`, `fit_height`, `stretch` |
+| `VICPIC_DISABLE_SUPPORT_SMOOTH` | without it an image which is scaled down is averaged instead of taking the nearest neighbor, with 4 byte of the RAM buffer per pixel of the target width (switched off in `vic_cfg.h` by default) |
 | results | `complete`, `need_data`, `unsupported`, `corrupt`, `limit_ram` |
 
 ### Colors and helpers (`color.h`, `util.h`)

@@ -45,7 +45,7 @@
 #define _VIC_WIDGET_IMAGEBUTTON_H_
 
 #include "widget.h"
-#include "bitmap.h"
+#include "image.h"
 
 
 namespace vic {
@@ -72,7 +72,7 @@ public:
 private:
   dc            dc_;        // drawing context
   tc            tc_;        // text context
-  bitmap        icon_;      // icon renderer, not part of the event routing
+  image         icon_;      // icon renderer, not part of the event routing
   config_type   config_;    // configuration
   bool          pressed_;   // pressed state
   bool          active_;    // latched state

@@ -35,7 +35,7 @@ prog.set_pos(50);                         // delta draw: only the changed part o
 
 ### Redraw behaviour
 
-- Every widget (except `bitmap`) has a public `redraw()` which draws it completely. `init()` calls it.
+- Every widget (except `image`) has a public `redraw()` which draws it completely. `init()` calls it.
 - A widget draws within a `present_lock()` of its drawing context, so the head is presented once per change.
 - Setters draw as little as possible: `progress`, `arc`, `spinner`, `vumeter`, `battery`, the fill of `bargauge`,
   the typing and the cursor of `editfield` and a new text of the same version in `qrcode` are delta drawn, `keyboard` draws only the pressed key or the keys changed by shift,
@@ -106,7 +106,7 @@ void event_enable(bool enable = true);
 ```
 
 Enable or disable the event routing to this widget. A disabled widget is transparent for `event()`, the widget below
-it receives the event (for example a decoration inside a button). `imagebutton` disables its internal `bitmap` this
+it receives the event (for example a decoration inside a button). `imagebutton` disables its internal `image` this
 way.
 
 ```cpp
@@ -219,7 +219,6 @@ on release `event_up` and `event_tap`, or `event_long_tap` after a long press.
 | [`arc`](/vic/reference/widgets/arc/) | `widget/arc.h` | Ring which fills with the value, a round progress bar, continuous or segmented |
 | [`bargauge`](/vic/reference/widgets/bargauge/) | `widget/bargauge.h` | Linear scale with bands, ticks, fill bar and up to two markers |
 | [`battery`](/vic/reference/widgets/battery/) | `widget/battery.h` | Battery symbol with a level from 0 to 100 %, low level color and charging symbol |
-| [`bitmap`](/vic/reference/widgets/bitmap/) | `widget/bitmap.h` | Raw bitmaps (L1, RGB332, RGB555, RGB565, RGB888, ARGB8888), XPM3 images and image files (JPEG, PNG, BMP, GIF, ICO, XPM) |
 | [`button`](/vic/reference/widgets/button/) | `widget/button.h` | Push button with a caption |
 | [`chart`](/vic/reference/widgets/chart/) | `widget/chart.h` | Line, area, bar and point series or xy plot with grid, thresholds and labels |
 | [`checkbox`](/vic/reference/widgets/checkbox/) | `widget/checkbox.h` | Box with a check mark and a caption |
@@ -228,6 +227,7 @@ on release `event_up` and `event_tap`, or `event_long_tap` after a long press.
 | [`editor`](/vic/reference/widgets/editor/) | `widget/editor.h` | Glues a keyboard to an edit field: enter accepts, cancel restores the text |
 | [`gauge`](/vic/reference/widgets/gauge/) | `widget/gauge.h` | Round gauge with bands, ticks and a sprite needle |
 | [`groupbox`](/vic/reference/widgets/groupbox/) | `widget/groupbox.h` | Frame with a title cut into the top border |
+| [`image`](/vic/reference/widgets/image/) | `widget/image.h` | Arrays of raw pixels (L1, RGB332, RGB555, RGB565, RGB888, ARGB8888), XPM3 images and image files of any format (JPEG, PNG, BMP, GIF, ICO, XPM) with a decoder which is shared by all image widgets |
 | [`imagebutton`](/vic/reference/widgets/imagebutton/) | `widget/imagebutton.h` | XPM icon with a caption, a soft key |
 | [`keyboard`](/vic/reference/widgets/keyboard/) | `widget/keyboard.h` | On-screen keyboard with backspace, enter, cancel, cursor keys, shift and switchable layouts |
 | [`label`](/vic/reference/widgets/label/) | `widget/label.h` | Text or numeric readout in a fixed cell |

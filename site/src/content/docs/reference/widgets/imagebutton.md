@@ -56,7 +56,7 @@ sk.set_active(true);   // selected / latched look
 | `color_border` | `color::value_type` | Border color, `color::none` for no border |
 
 Icon and caption are stacked with a gap of 2 pixel and centered as a block in `rect`. Without an icon it is a plain
-caption key, without a caption a plain icon. The icon is rendered by an internal [`bitmap`](/vic/reference/widgets/bitmap/),
+caption key, without a caption a plain icon. The icon is rendered by an internal [`image`](/vic/reference/widgets/image/),
 which is excluded from the event routing.
 
 ## Member functions

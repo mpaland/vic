@@ -24,7 +24,7 @@
 // THE SOFTWARE.
 //
 // \brief Image slide show demo
-// The bitmap widget shows JPEG and PNG files, which are decoded by vicpic
+// The image widget shows JPEG and PNG files, which are decoded by vicpic
 // (lib/vicpic.h). The files come in packets of 256 byte, like over a serial line
 // or out of a file system, and every packet is drawn as far as it goes: there is
 // no buffer for the file and none for the image. All decoders share one RAM
@@ -58,7 +58,7 @@
 
 #include "dc.h"
 #include "tc.h"
-#include "widget/bitmap.h"
+#include "widget/image.h"
 #include "widget/label.h"
 
 // fonts
@@ -101,31 +101,25 @@ const vic::color::value_type COL_INFO  = vic::color::argb(0xA0U, 0xA0U, 0xB0U);
 vic::font::LCD_6x8           font_lcd;
 vic::font::Montserrat_12_aa2 font_12;
 
-// RAM buffer of the decoders, only one of them is active at a time
+// RAM buffer of the decoder, it decodes one image at a time
 std::uint8_t decoder_ram[8U * 1024U];
 
 
 // F I L E S
 
-typedef enum tag_format_type {
-  format_jpeg = 0,
-  format_png
-} format_type;
-
 typedef struct tag_file_type {
   const char*         name;       // file name
   const std::uint8_t* data;       // file
   std::size_t         size;       // size of the file in byte
-  format_type         format;     // format, selects the decoder
 } file_type;
 
 const file_type FILES[] = {
-  { "aurora.jpg",     image_aurora,     sizeof(image_aurora),     format_jpeg },
-  { "kingfisher.jpg", image_kingfisher, sizeof(image_kingfisher), format_jpeg },
-  { "lighthouse.jpg", image_lighthouse, sizeof(image_lighthouse), format_jpeg },
-  { "cliff.jpg",      image_cliff,      sizeof(image_cliff),      format_jpeg },
-  { "bus.jpg",        image_bus,        sizeof(image_bus),        format_jpeg },
-  { "chania.png",     image_chania,     sizeof(image_chania),     format_png  }
+  { "aurora.jpg",     image_aurora,     sizeof(image_aurora) },
+  { "kingfisher.jpg", image_kingfisher, sizeof(image_kingfisher) },
+  { "lighthouse.jpg", image_lighthouse, sizeof(image_lighthouse) },
+  { "cliff.jpg",      image_cliff,      sizeof(image_cliff) },
+  { "bus.jpg",        image_bus,        sizeof(image_bus) },
+  { "chania.png",     image_chania,     sizeof(image_chania) }
 };
 const std::size_t FILE_COUNT = sizeof(FILES) / sizeof(FILES[0]);
 
@@ -161,29 +155,27 @@ const std::size_t SLIDE_COUNT = sizeof(SLIDES) / sizeof(SLIDES[0]);
 
 
 /**
- * The slide show: the image area with the bitmap widget and the status bar
+ * The slide show: the image area with the image widget and the status bar
  */
 class slideshow
 {
   vic::dc               dc_;        // drawing context of the backgrounds
   vic::tc               tc_;        // text context of the thumbnail names
-  vic::widget::bitmap   image_;     // the image
+  vicpic::any           decoder_;   // the decoder of the image files, it detects the format
+  vic::widget::image    image_;     // the image
   vic::widget::label    name_;      // file name
   vic::widget::label    info_;      // size of the image and of the file, RAM of the decoder
   vic::widget::label    mode_;      // scale mode
-  vicpic::jpeg          jpeg_;      // the decoders, they render to the output of the image widget
-  vicpic::png           png_;
 
 public:
   slideshow()
     : dc_(head())
     , tc_(dc_)
-    , image_(head())
+    , decoder_(decoder_ram, sizeof(decoder_ram))
+    , image_(head(), decoder_)
     , name_(head(), label_cfg(4, 183, 110U, 14U, font_12, vic::widget::label::align_left, COL_NAME))
     , info_(head(), label_cfg(116, 182, 200U, 8U, font_lcd, vic::widget::label::align_right, COL_INFO))
     , mode_(head(), label_cfg(116, 190, 200U, 8U, font_lcd, vic::widget::label::align_right, COL_INFO))
-    , jpeg_(image_.output(), decoder_ram, sizeof(decoder_ram))
-    , png_(image_.output(), decoder_ram, sizeof(decoder_ram))
   {
     dc_.cls(COL_BAR);
     name_.init();
@@ -200,8 +192,7 @@ public:
    */
   void show(const slide_type& slide)
   {
-    const file_type& file    = FILES[slide.file];
-    vicpic::decoder& decoder = get_decoder(file);
+    const file_type& file = FILES[slide.file];
 
     name_.set_text(file.name);
     info_.set_text("");
@@ -210,27 +201,27 @@ public:
 
     if (slide.stream) {
       // the file comes in packets: the decoder draws every packet as far as it goes, the widget presents the image when it is complete
-      image_.render_stream(IMAGE_BOX, decoder, slide.scale);
-      for (std::size_t pos = 0U; (pos < file.size) && (decoder.result() == vicpic::need_data); ) {
+      image_.render_stream(IMAGE_BOX, slide.scale);
+      for (std::size_t pos = 0U; (pos < file.size) && (decoder_.result() == vicpic::need_data); ) {
         const std::size_t len = (file.size - pos < PACKET_SIZE) ? file.size - pos : PACKET_SIZE;
-        (void)decoder.write(&file.data[pos], len);
+        (void)image_.write(&file.data[pos], len);
         pos += len;
       }
     }
     else {
       // the file is complete in the memory
-      (void)image_.render_image(IMAGE_BOX, decoder, file.data, file.size, slide.scale);
+      (void)image_.render_image(IMAGE_BOX, file.data, file.size, slide.scale);
     }
 
-    if (decoder.result() == vicpic::complete) {
+    if (decoder_.result() == vicpic::complete) {
       char text[48];
-      std::snprintf(text, sizeof(text), "%u x %u, %u.%u KB, RAM %u.%u KB", static_cast<unsigned int>(decoder.info().width),
-                    static_cast<unsigned int>(decoder.info().height), kb(file.size), kb_tenth(file.size),
-                    kb(decoder.ram_needed()), kb_tenth(decoder.ram_needed()));
+      std::snprintf(text, sizeof(text), "%u x %u, %u.%u KB, RAM %u.%u KB", static_cast<unsigned int>(decoder_.info().width),
+                    static_cast<unsigned int>(decoder_.info().height), kb(file.size), kb_tenth(file.size),
+                    kb(decoder_.ram_needed()), kb_tenth(decoder_.ram_needed()));
       info_.set_text(text);
     }
     else {
-      info_.set_text((decoder.result() == vicpic::limit_ram) ? "RAM buffer too small" : "file not supported");
+      info_.set_text((decoder_.result() == vicpic::limit_ram) ? "RAM buffer too small" : "file not supported");
     }
     vic::io::delay(HOLD_MS);
   }
@@ -251,8 +242,7 @@ public:
       const file_type&   file = FILES[i];
       const std::int16_t x    = static_cast<std::int16_t>(20 + static_cast<std::int16_t>(i % 3U) * (THUMB_W + 20));
       const std::int16_t y    = static_cast<std::int16_t>(22 + static_cast<std::int16_t>(i / 3U) * (THUMB_H + 36));
-      (void)image_.render_image({ x, y, static_cast<std::int16_t>(x + THUMB_W), static_cast<std::int16_t>(y + THUMB_H) },
-                                get_decoder(file), file.data, file.size);
+      (void)image_.render_image({ x, y, static_cast<std::int16_t>(x + THUMB_W), static_cast<std::int16_t>(y + THUMB_H) }, file.data, file.size);
       // file name without its extension, centered below the thumbnail
       char name[16];
       std::size_t len = 0U;
@@ -271,17 +261,6 @@ public:
     vic::io::delay(2U * HOLD_MS);
   }
 
-
-private:
-
-  // decoder of the format of a file
-  vicpic::decoder& get_decoder(const file_type& file)
-  {
-    if (file.format == format_png) {
-      return png_;
-    }
-    return jpeg_;
-  }
 
 
   // draw the background of the image area

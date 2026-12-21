@@ -1,21 +1,20 @@
 ///////////////////////////////////////////////////////////////////////////////
-// \brief Tests for the widgets: progress bar and bitmap
+// \brief Tests for the widgets: progress bar and image
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "vic_test.h"
 #include "helpers.h"
 
-// the image decoders of the bitmap widget are switched off by default, the tests take all of them
+// the decoders of the image files are switched off by default, the tests take all of them
 #include "vic_cfg.h"
 #undef VICPIC_DISABLE_SUPPORT_JPEG
 #undef VICPIC_DISABLE_SUPPORT_PNG
 #undef VICPIC_DISABLE_SUPPORT_BMP
 #undef VICPIC_DISABLE_SUPPORT_ICO
-#undef VICPIC_DISABLE_SUPPORT_XPM
 #undef VICPIC_DISABLE_SUPPORT_GIF
 
 #include "widget/progress.h"
-#include "widget/bitmap.h"
+#include "widget/image.h"
 #include "widget/label.h"
 #include "widget/groupbox.h"
 #include "widget/bargauge.h"
@@ -265,54 +264,54 @@ TEST_CASE(widget_find)
 
 
 ///////////////////////////////////////////////////////////////////////////////
-// B I T M A P
+// I M A G E
 
-TEST_CASE(widget_bitmap_raw)
+TEST_CASE(widget_image_raw)
 {
   head_type h;
   dc d(h);
-  widget::bitmap b(h);
-  b.init();
-  b.set_color(color::white);
+  widget::image img(h);
+  img.init();
+  img.set_color(color::white);
 
   // L1: 10 x 2 pixel, rows are byte aligned, LSB first
   static const std::uint8_t l1[] = { 0x05U, 0x02U, 0xF0U, 0x01U };
-  b.render_raw({ 1, 1 }, 10U, 2U, color::format_L1, l1);
+  img.render_raw({ 1, 1 }, 10U, 2U, color::format_L1, l1);
   CHECK_RASTER_PART(h, vic_test::PAL_X, (vertex_type{ 1, 1 }),
     "X.X......X",
     "....XXXXX.");
   CHECK_EQ(h.present_count(), 1U);
   CHECK_EQ(vic_test::count_pixels(h, color::white), 8U);
-  CHECK_EQ(static_cast<const void*>(b.find({ 10, 2 })), static_cast<const void*>(&b));
-  CHECK_EQ(static_cast<const void*>(b.find({ 11, 2 })), static_cast<const void*>(nullptr));
+  CHECK_EQ(static_cast<const void*>(img.find({ 10, 2 })), static_cast<const void*>(&img));
+  CHECK_EQ(static_cast<const void*>(img.find({ 11, 2 })), static_cast<const void*>(nullptr));
 
   // RGB332
   d.cls();
   static const std::uint8_t rgb332[] = { 0xE0U, 0x03U };
-  b.render_raw({ 0, 0 }, 2U, 1U, color::format_RGB332, rgb332);
+  img.render_raw({ 0, 0 }, 2U, 1U, color::format_RGB332, rgb332);
   CHECK_EQ(h.pixel({ 0, 0 }), 0xFFE00000UL);
   CHECK_EQ(h.pixel({ 1, 0 }), 0xFF0000C0UL);
 
   // RGB565 and RGB555, little endian
   static const std::uint8_t rgb565[] = { 0x00U, 0xF8U, 0xE0U, 0x07U };
-  b.render_raw({ 0, 1 }, 2U, 1U, color::format_RGB565, rgb565);
+  img.render_raw({ 0, 1 }, 2U, 1U, color::format_RGB565, rgb565);
   CHECK_EQ(h.pixel({ 0, 1 }), 0xFFF80000UL);
   CHECK_EQ(h.pixel({ 1, 1 }), 0xFF00FC00UL);
   static const std::uint8_t rgb555[] = { 0x00U, 0x7CU, 0x1FU, 0x00U };
-  b.render_raw({ 0, 2 }, 2U, 1U, color::format_RGB555, rgb555);
+  img.render_raw({ 0, 2 }, 2U, 1U, color::format_RGB555, rgb555);
   CHECK_EQ(h.pixel({ 0, 2 }), 0xFFF80000UL);
   CHECK_EQ(h.pixel({ 1, 2 }), 0xFF0000F8UL);
 
   // RGB888 (B G R), exactly 6 bytes for two pixels
   static const std::uint8_t rgb888[6] = { 0x00U, 0x00U, 0xFFU, 0x12U, 0x34U, 0x56U };
-  b.render_raw({ 0, 3 }, 2U, 1U, color::format_RGB888, rgb888);
+  img.render_raw({ 0, 3 }, 2U, 1U, color::format_RGB888, rgb888);
   CHECK_EQ(h.pixel({ 0, 3 }), color::red);
   CHECK_EQ(h.pixel({ 1, 3 }), 0xFF563412UL);
 
   // ARGB8888 (B G R A): the half transparent pixel is blended with the background
   d.cls(color::blue);
   static const std::uint8_t argb[8] = { 0x00U, 0x00U, 0xFFU, 0xFFU, 0x00U, 0x00U, 0xFFU, 0x80U };
-  b.render_raw({ 0, 4 }, 2U, 1U, color::format_ARGB8888, argb);
+  img.render_raw({ 0, 4 }, 2U, 1U, color::format_ARGB8888, argb);
   CHECK_EQ(h.pixel({ 0, 4 }), color::red);
   const color::value_type m = h.pixel({ 1, 4 });
   CHECK(color::is_opaque(m));
@@ -321,15 +320,15 @@ TEST_CASE(widget_bitmap_raw)
 
   // unsupported format renders nothing
   d.cls();
-  b.render_raw({ 0, 0 }, 2U, 1U, color::format_L4, rgb332);
+  img.render_raw({ 0, 0 }, 2U, 1U, color::format_L4, rgb332);
   CHECK_EQ(vic_test::count_pixels_not(h, color::none), 0U);
 }
 
 
-TEST_CASE(widget_bitmap_xpm)
+TEST_CASE(widget_image_xpm)
 {
   head_type h;
-  widget::bitmap b(h);
+  widget::image img(h);
   // 4 x 2 image, 3 colors, one char per pixel, lower and upper case hex, transparent "None"
   static const char* xpm[] = {
     "4 2 3 1",
@@ -339,13 +338,13 @@ TEST_CASE(widget_bitmap_xpm)
     "aabb",
     "b  a"
   };
-  b.render_xpm({ 2, 1 }, xpm);
+  img.render_xpm({ 2, 1 }, xpm);
   CHECK_RASTER_AT(h, vic_test::PAL_RG, (vertex_type{ 2, 1 }),
     "RRGG",
     "G..R");
   CHECK_EQ(h.present_count(), 1U);
-  CHECK_EQ(static_cast<const void*>(b.find({ 5, 2 })), static_cast<const void*>(&b));
-  CHECK_EQ(static_cast<const void*>(b.find({ 6, 2 })), static_cast<const void*>(nullptr));
+  CHECK_EQ(static_cast<const void*>(img.find({ 5, 2 })), static_cast<const void*>(&img));
+  CHECK_EQ(static_cast<const void*>(img.find({ 6, 2 })), static_cast<const void*>(nullptr));
 
   // two chars per pixel
   static const char* xpm2[] = {
@@ -355,12 +354,12 @@ TEST_CASE(widget_bitmap_xpm)
     "a..."
   };
   head_type h2;
-  widget::bitmap b2(h2);
-  b2.render_xpm({ 0, 0 }, xpm2);
+  widget::image img2(h2);
+  img2.render_xpm({ 0, 0 }, xpm2);
   CHECK_EQ(h2.pixel({ 0, 0 }), color::blue);
   CHECK_EQ(h2.pixel({ 1, 0 }), color::none);
 
-  // more chars per pixel than the CLUT can hold still works
+  // five chars per pixel
   static const char* xpm3[] = {
     "2 1 2 5",
     "aaaaa c #FFFFFF",
@@ -368,14 +367,50 @@ TEST_CASE(widget_bitmap_xpm)
     "aaaaabbbbb"
   };
   head_type h3;
-  widget::bitmap b3(h3);
-  b3.render_xpm({ 0, 0 }, xpm3);
+  widget::image img3(h3);
+  img3.render_xpm({ 0, 0 }, xpm3);
   CHECK_EQ(h3.pixel({ 0, 0 }), color::white);
   CHECK_EQ(h3.pixel({ 1, 0 }), color::black);
+  CHECK_EQ(h3.present_count(), 1U);
+
+  // the widgets take the same decoder: an image of the first one after the one of another widget
+  img.render_xpm({ 2, 4 }, xpm);
+  CHECK_RASTER_PART(h, vic_test::PAL_RG, (vertex_type{ 2, 4 }),
+    "RRGG",
+    "G..R");
+  CHECK_EQ(h3.present_count(), 1U);
+  CHECK_EQ(static_cast<const void*>(img.find({ 5, 5 })), static_cast<const void*>(&img));
+  CHECK_EQ(static_cast<const void*>(img.find({ 5, 2 })), static_cast<const void*>(nullptr));
+
+  // all colors which the table of the decoder takes, and one more: this image is not rendered
+  static const char* xpm16[] = {
+    "16 1 16 1",
+    "a c #FF0000", "b c #00FF00", "c c #0000FF", "d c #FFFFFF", "e c #FF0000", "f c #00FF00", "g c #0000FF", "h c #FFFFFF",
+    "i c #FF0000", "j c #00FF00", "k c #0000FF", "l c #FFFFFF", "m c #FF0000", "n c #00FF00", "o c #0000FF", "p c #FFFFFF",
+    "abcdefghijklmnop"
+  };
+  static const char* xpm17[] = {
+    "17 1 17 1",
+    "a c #FF0000", "b c #00FF00", "c c #0000FF", "d c #FFFFFF", "e c #FF0000", "f c #00FF00", "g c #0000FF", "h c #FFFFFF",
+    "i c #FF0000", "j c #00FF00", "k c #0000FF", "l c #FFFFFF", "m c #FF0000", "n c #00FF00", "o c #0000FF", "p c #FFFFFF",
+    "q c #FF0000",
+    "abcdefghijklmnopq"
+  };
+  head_type h4;
+  widget::image img4(h4);
+  img4.render_xpm({ 0, 0 }, xpm16);
+  CHECK_RASTER_AT(h4, vic_test::PAL_RG, (vertex_type{ 0, 0 }),
+    "RGBWRGBWRGBWRGBW");
+  img4.render_xpm({ 0, 1 }, xpm17);
+  CHECK_EQ(vic_test::count_pixels_not(h4, color::none), 16U);
+  // the decoder renders the next image
+  img4.render_xpm({ 0, 2 }, xpm16);
+  CHECK_RASTER_PART(h4, vic_test::PAL_RG, (vertex_type{ 0, 2 }),
+    "RGBWRGBWRGBWRGBW");
 }
 
 
-TEST_CASE(widget_bitmap_image)
+TEST_CASE(widget_image_file)
 {
   // BMP file, 4 x 2 pixel, 24 bit: "RGBW" over "WBGR"
   static const std::uint8_t BMP[] = {
@@ -413,29 +448,26 @@ TEST_CASE(widget_bitmap_image)
 
   head_type h;
   dc d(h);
-  widget::bitmap b(h);
-  std::uint8_t ram[vicpic::jpeg::RAM_SIZE];
-  vicpic::bmp  bmp(b.output(), ram, sizeof(ram));
-  vicpic::png  png(b.output(), ram, sizeof(ram));
-  vicpic::jpeg jpeg(b.output(), ram, sizeof(ram));
-  vicpic::xpm  xpm(b.output(), ram, sizeof(ram));
-  vicpic::gif  gif(b.output(), ram, sizeof(ram));
+  std::uint8_t  ram[vicpic::jpeg::RAM_SIZE];
+  vicpic::any   decoder(ram, sizeof(ram));
+  widget::image img(h, decoder);
+  CHECK_EQ(static_cast<const void*>(img.decoder()), static_cast<const void*>(&decoder));
 
   // complete file in its original size: centered in the box and presented once
-  CHECK(b.render_image({ 2, 1, 8, 5 }, bmp, BMP, sizeof(BMP), vicpic::original) == vicpic::complete);
+  CHECK(img.render_image({ 2, 1, 8, 5 }, BMP, sizeof(BMP), vicpic::original) == vicpic::complete);
   CHECK_RASTER_AT(h, vic_test::PAL_RG, (vertex_type{ 3, 2 }),
     "RGBW",
     "WBGR");
   CHECK_EQ(h.present_count(), 1U);
   // the hit area is the box
-  CHECK_EQ(static_cast<const void*>(b.find({ 2, 1 })), static_cast<const void*>(&b));
-  CHECK_EQ(static_cast<const void*>(b.find({ 7, 4 })), static_cast<const void*>(&b));
-  CHECK_EQ(static_cast<const void*>(b.find({ 8, 4 })), static_cast<const void*>(nullptr));
-  CHECK_EQ(static_cast<const void*>(b.find({ 1, 1 })), static_cast<const void*>(nullptr));
+  CHECK_EQ(static_cast<const void*>(img.find({ 2, 1 })), static_cast<const void*>(&img));
+  CHECK_EQ(static_cast<const void*>(img.find({ 7, 4 })), static_cast<const void*>(&img));
+  CHECK_EQ(static_cast<const void*>(img.find({ 8, 4 })), static_cast<const void*>(nullptr));
+  CHECK_EQ(static_cast<const void*>(img.find({ 1, 1 })), static_cast<const void*>(nullptr));
 
   // fitted into the box: twice the size, centered
   d.cls();
-  CHECK(b.render_image({ 0, 0, 8, 10 }, bmp, BMP, sizeof(BMP)) == vicpic::complete);
+  CHECK(img.render_image({ 0, 0, 8, 10 }, BMP, sizeof(BMP)) == vicpic::complete);
   CHECK_RASTER_AT(h, vic_test::PAL_RG, (vertex_type{ 0, 3 }),
     "RRGGBBWW",
     "RRGGBBWW",
@@ -445,7 +477,7 @@ TEST_CASE(widget_bitmap_image)
   // stretched to the box: every pixel takes 6 x 5 pixel
   d.cls();
   std::size_t presented = h.present_count();
-  CHECK(b.render_image({ 0, 0, 24, 10 }, bmp, BMP, sizeof(BMP), vicpic::stretch) == vicpic::complete);
+  CHECK(img.render_image({ 0, 0, 24, 10 }, BMP, sizeof(BMP), vicpic::stretch) == vicpic::complete);
   CHECK_EQ(h.present_count(), presented + 1U);
   CHECK_EQ(vic_test::count_pixels(h, color::red),   60U);
   CHECK_EQ(vic_test::count_pixels(h, color::white), 60U);
@@ -457,7 +489,7 @@ TEST_CASE(widget_bitmap_image)
 
   // PNG with an alpha channel: the half transparent pixel is blended with the background
   d.cls(color::blue);
-  CHECK(b.render_image({ 0, 0, 2, 1 }, png, PNG, sizeof(PNG)) == vicpic::complete);
+  CHECK(img.render_image({ 0, 0, 2, 1 }, PNG, sizeof(PNG)) == vicpic::complete);
   CHECK_EQ(h.pixel({ 0, 0 }), color::red);
   const color::value_type m = h.pixel({ 1, 0 });
   CHECK(color::is_opaque(m));
@@ -466,14 +498,14 @@ TEST_CASE(widget_bitmap_image)
 
   // XPM file
   d.cls();
-  CHECK(b.render_image({ 1, 1, 3, 3 }, xpm, reinterpret_cast<const std::uint8_t*>(XPM), sizeof(XPM) - 1U, vicpic::original) == vicpic::complete);
+  CHECK(img.render_image({ 1, 1, 3, 3 }, reinterpret_cast<const std::uint8_t*>(XPM), sizeof(XPM) - 1U, vicpic::original) == vicpic::complete);
   CHECK_RASTER_AT(h, vic_test::PAL_RG, (vertex_type{ 1, 1 }),
     "R.",
     ".R");
 
   // GIF file
   d.cls();
-  CHECK(b.render_image({ 1, 1, 3, 3 }, gif, GIF, sizeof(GIF), vicpic::original) == vicpic::complete);
+  CHECK(img.render_image({ 1, 1, 3, 3 }, GIF, sizeof(GIF), vicpic::original) == vicpic::complete);
   CHECK_RASTER_AT(h, vic_test::PAL_RG, (vertex_type{ 1, 1 }),
     "R.",
     ".R");
@@ -481,12 +513,13 @@ TEST_CASE(widget_bitmap_image)
   // JPEG as a stream of single bytes: it is presented once, when the image is done
   d.cls();
   presented = h.present_count();
-  b.render_stream({ 4, 1, 12, 9 }, jpeg);
+  img.render_stream({ 4, 1, 12, 9 });
   for (std::size_t i = 0U; i < sizeof(JPEG); ++i) {
-    CHECK_EQ(h.present_count(), presented + (jpeg.result() == vicpic::complete ? 1U : 0U));
-    (void)jpeg.write(&JPEG[i], 1U);
+    CHECK_EQ(h.present_count(), presented + (decoder.result() == vicpic::complete ? 1U : 0U));
+    (void)img.write(&JPEG[i], 1U);
   }
-  CHECK(jpeg.result() == vicpic::complete);
+  CHECK(decoder.result() == vicpic::complete);
+  CHECK(decoder.format() == vicpic::format_jpeg);
   CHECK_EQ(h.present_count(), presented + 1U);
   CHECK_EQ(vic_test::count_pixels_not(h, color::none), 64U);
   for (std::int16_t y = 1; y < 9; ++y) {
@@ -495,25 +528,52 @@ TEST_CASE(widget_bitmap_image)
       CHECK(color::get_red(c) >= 198U && color::get_red(c) <= 202U && color::get_green(c) == color::get_red(c) && color::get_blue(c) == color::get_red(c));
     }
   }
-  CHECK_EQ(static_cast<const void*>(b.find({ 11, 8 })), static_cast<const void*>(&b));
-  CHECK_EQ(static_cast<const void*>(b.find({ 12, 8 })), static_cast<const void*>(nullptr));
+  CHECK_EQ(static_cast<const void*>(img.find({ 11, 8 })), static_cast<const void*>(&img));
+  CHECK_EQ(static_cast<const void*>(img.find({ 12, 8 })), static_cast<const void*>(nullptr));
 
   // a file which is not complete is presented as far as it is drawn (the rows of this BMP are bottom up)
   d.cls();
   presented = h.present_count();
-  CHECK(b.render_image({ 0, 0, 4, 2 }, bmp, BMP, sizeof(BMP) - 12U) == vicpic::need_data);
+  CHECK(img.render_image({ 0, 0, 4, 2 }, BMP, sizeof(BMP) - 12U) == vicpic::need_data);
   CHECK_EQ(h.present_count(), presented + 1U);
   CHECK_RASTER_AT(h, vic_test::PAL_RG, (vertex_type{ 0, 0 }),
     "....",
     "WBGR");
 
-  // a file of another format and a RAM buffer which is too small render nothing
+  // an unknown format, a RAM buffer which is too small and a widget without a decoder render nothing
   d.cls();
-  const vicpic::result_type r = b.render_image({ 0, 0, 4, 2 }, bmp, PNG, sizeof(PNG));
-  CHECK((r == vicpic::corrupt) || (r == vicpic::unsupported));
-  vicpic::jpeg small(b.output(), ram, 100U);
-  CHECK(b.render_image({ 0, 0, 8, 8 }, small, JPEG, sizeof(JPEG)) == vicpic::limit_ram);
+  presented = h.present_count();
+  CHECK(img.render_image({ 0, 0, 4, 2 }, reinterpret_cast<const std::uint8_t*>("no image"), 8U) == vicpic::unsupported);
+  CHECK_EQ(h.present_count(), presented + 1U);
+  vicpic::any   less(ram, 100U);
+  widget::image small(h, less);
+  CHECK(small.render_image({ 0, 0, 8, 8 }, JPEG, sizeof(JPEG)) == vicpic::limit_ram);
+  widget::image none(h);
+  CHECK(none.render_image({ 0, 0, 4, 2 }, BMP, sizeof(BMP)) == vicpic::limit_ram);
+  CHECK_EQ(static_cast<const void*>(none.decoder()), static_cast<const void*>(nullptr));
   CHECK_EQ(vic_test::count_pixels_not(h, color::none), 0U);
+
+  // two widgets on two heads share the decoder: an image which is begun ends the one of the other widget
+  head_type h2;
+  widget::image img2(h2, decoder);
+  img.render_stream({ 0, 0, 4, 2 }, vicpic::original);
+  CHECK(img.write(BMP, sizeof(BMP) - 12U) == vicpic::need_data);
+  CHECK(img2.render_image({ 1, 1, 3, 3 }, GIF, sizeof(GIF), vicpic::original) == vicpic::complete);
+  CHECK_RASTER_AT(h2, vic_test::PAL_RG, (vertex_type{ 1, 1 }),
+    "R.",
+    ".R");
+  CHECK_EQ(h2.present_count(), 1U);
+  CHECK_RASTER_AT(h, vic_test::PAL_RG, (vertex_type{ 0, 0 }),
+    "....",
+    "WBGR");
+  // the rest of the first file would go to the image of the second widget, which is complete
+  CHECK(img.write(BMP + sizeof(BMP) - 12U, 12U) == vicpic::complete);
+  CHECK_EQ(vic_test::count_pixels_not(h, color::none), 4U);
+  d.cls();
+  CHECK(img.render_image({ 0, 0, 4, 2 }, BMP, sizeof(BMP)) == vicpic::complete);
+  CHECK_RASTER_AT(h, vic_test::PAL_RG, (vertex_type{ 0, 0 }),
+    "RGBW",
+    "WBGR");
 }
 
 

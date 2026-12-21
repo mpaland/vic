@@ -27,9 +27,11 @@ command line as well leads to a redefinition.
 
 ## Image decoders
 
-The [`bitmap`](/vic/reference/widgets/bitmap/#image-files) widget renders image files by the decoders of [vicpic](/vic/reference/vicpic/)
-(`lib/vicpic.h`). All decoders are switched off in `vic_cfg.h` by default, so the widget has no code for image files.
-Remove the define of a format to switch its decoder on:
+The [`image`](/vic/reference/widgets/image/) widget renders all images by the decoders of [vicpic](/vic/reference/vicpic/)
+(`lib/vicpic.h`). The decoders of the arrays of a program, raw pixels and XPM, are switched on: the icons of
+`imagebutton` and `msgbox` are XPM arrays. The decoders of the [image files](/vic/reference/widgets/image/#image-files)
+are switched off in `vic_cfg.h` by default, so the widget has no code for them. Remove the define of a format to
+switch its decoder on, add a define to switch one off:
 
 | Option | Default | Decoder | Code size |
 |---|---|---|---|
@@ -37,8 +39,11 @@ Remove the define of a format to switch its decoder on:
 | `VICPIC_DISABLE_SUPPORT_PNG` | defined | `vicpic::png` | about 10 KB |
 | `VICPIC_DISABLE_SUPPORT_BMP` | defined | `vicpic::bmp` | about 6 KB |
 | `VICPIC_DISABLE_SUPPORT_ICO` | defined | `vicpic::ico`, it takes the decoder of PNG and / or BMP, one of them has to be on with it | |
-| `VICPIC_DISABLE_SUPPORT_XPM` | defined | `vicpic::xpm` | about 4 KB |
+| `VICPIC_DISABLE_SUPPORT_RAW` | not defined | `vicpic::raw`, the pixel arrays of `render_raw()` | about 2 KB |
+| `VICPIC_DISABLE_SUPPORT_XPM` | not defined | `vicpic::xpm`, the XPM arrays of `render_xpm()` and XPM files | about 4 KB |
 | `VICPIC_DISABLE_SUPPORT_GIF` | defined | `vicpic::gif` | about 4.5 KB |
+
+| `VICPIC_DISABLE_SUPPORT_SMOOTH` | defined | [Smooth scaling down](/vic/reference/vicpic/#smooth-scaling-down): the source pixels of a target pixel are averaged, which takes 4 byte per pixel of the target width out of the RAM buffer of the decoder | about 1.2 KB |
 
 The code sizes are measured on x86-64 with `-Os`. A decoder which is switched on takes its code only when it is used.
 
