@@ -37,7 +37,7 @@ prog.set_pos(50);                         // delta draw: only the changed part o
 
 - Every widget (except `image`) has a public `redraw()` which draws it completely. `init()` calls it.
 - A widget draws within a `present_lock()` of its drawing context, so the head is presented once per change.
-- Setters draw as little as possible: `progress`, `arc`, `spinner`, `vumeter`, `battery`, the fill of `bargauge`,
+- Setters draw as little as possible: `progress`, `arc`, `spinner`, `vumeter`, `battery`, `signal`, the fill of `bargauge`,
   the typing and the cursor of `editfield` and a new text of the same version in `qrcode` are delta drawn, `keyboard` draws only the pressed key or the keys changed by shift,
   `list` and `menu` draw only the changed rows, `roller` only the slots whose text changed, `chart` only the
   columns of the changed points or the changed part of a bar, `msgbox` only the pressed or selected buttons,
@@ -237,6 +237,7 @@ on release `event_up` and `event_tap`, or `event_long_tap` after a long press.
 | [`progress`](/vic/reference/widgets/progress/) | `widget/progress.h` | Progress bar in four orientations |
 | [`qrcode`](/vic/reference/widgets/qrcode/) | `widget/qrcode.h` | QR code of a text, versions 1 to 40, all ECC levels, own encoder |
 | [`roller`](/vic/reference/widgets/roller/) | `widget/roller.h` | Vertical value wheel with the selection in the center slot, a date or time picker |
+| [`signal`](/vic/reference/widgets/signal/) | `widget/signal.h` | Signal strength: the fan of a WiFi connection or the bars of a cell phone |
 | [`slider`](/vic/reference/widgets/slider/) | `widget/slider.h` | Track with a knob |
 | [`spinbox`](/vic/reference/widgets/spinbox/) | `widget/spinbox.h` | Numeric value with minus and plus buttons |
 | [`spinner`](/vic/reference/widgets/spinner/) | `widget/spinner.h` | Rotating ring segment, a busy indicator |

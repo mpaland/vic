@@ -23,7 +23,7 @@ their `circle` elements converted once into paths of two arcs for the micro prof
 ![svg widget with multicolor Twemoji weather icons](/vic/media/demo_widget_page6.png)
 
 :::note[Micro profile by default]
-vic configures SVGIN in `lib/svg_cfg.h` with the **micro profile** `SVG_PROFILE_MICRO`: the smallest renderer with 4 to
+vic configures SVGIN in `vic_cfg.h` with the **micro profile** `SVG_PROFILE_MICRO`: the smallest renderer with 4 to
 5 KB of code for icons out of **filled paths**. Many icon sets are drawn with filled paths only (for example Bootstrap
 Icons or Material Icons) and render as they come. Strokes, basic shapes (`rect`, `circle`, ...) and transformations are
 left out, the rest of the icon is drawn. Icons with them can be prepared once: an optimizer like
@@ -82,9 +82,8 @@ context needs a background color), see [Anti aliasing](/vic/design/anti-aliasing
 
 ### Profiles
 
-The profile and all other settings of SVGIN are set in `lib/svg_cfg.h`. `widget/svg.h` defines `SVG_INCLUDE_CONFIG_H`
-if it is not defined yet, so SVGIN takes this file. For more sophisticated icons another profile can be set there, at
-the price of a bigger code footprint:
+The profile and all other settings of SVGIN are set in `vic_cfg.h`, see [Configuration](/vic/reference/config/#svg-renderer).
+For more sophisticated icons another profile can be set there, at the price of a bigger code footprint:
 
 | Profile | Code (Cortex-M4) | Renders |
 |---|---|---|

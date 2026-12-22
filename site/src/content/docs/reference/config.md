@@ -47,6 +47,18 @@ switch its decoder on, add a define to switch one off:
 
 The code sizes are measured on x86-64 with `-Os`. A decoder which is switched on takes its code only when it is used.
 
+## SVG renderer
+
+The [`svg`](/vic/reference/widgets/svg/) widget renders with [SVGIN](https://github.com/mpaland/svgin) (`lib/svg.h`), its
+options are set in `vic_cfg.h` too:
+
+| Define | Default | Effect |
+|---|---|---|
+| `SVG_PROFILE_MICRO` | defined | The smallest renderer (4 to 5 KB of code) for icons out of filled paths |
+| `SVG_PROFILE_ICON` | not defined | Adds basic shapes, strokes and transformations (20 to 27 KB), instead of the micro profile |
+
+Without a profile SVGIN is the complete renderer (28 to 38 KB), see [Profiles](/vic/reference/widgets/svg/#profiles).
+
 ## Widget limits
 
 Some widgets have their own size limits, defined in their headers and documented with the

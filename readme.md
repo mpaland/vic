@@ -327,8 +327,9 @@ costs only their pixels and the background restores itself.
 `widget::compass` is a heading up compass rose with a fixed pointer.  
 `widget::vumeter` is a segmented level meter in four orientations, its colors are an array used as hard zones or as gradient.
 `widget::battery` is a battery symbol with a level from 0 to 100 %, a low level color, a charging symbol and an optional level in blocks.  
+`widget::signal` is the signal strength as the WiFi fan or the bars of a cell phone, a level from 0 to 100 %, the elements which are not lit in a dark color.  
 `widget::chart<>` draws line, area, bar (side by side or stacked) and point series over the point index or as xy plot, with grid, threshold lines, value labels and category labels. It holds its values (no heap), so a pushed sample or a changed value draws only the pixels which change; `push()` scrolls, sweeps like an oscilloscope or appends to an xy trail.  
-`widget::svg<>` renders SVG icons out of the flash into a box, tinted with one color or in the colors of the document. The renderer is [SVGIN](https://github.com/mpaland/svgin) (`lib/svg.h`, no heap, no float), configured in `lib/svg_cfg.h` with the **micro profile by default**: the smallest renderer (4 to 5 KB of code) for icons out of filled paths, which
+`widget::svg<>` renders SVG icons out of the flash into a box, tinted with one color or in the colors of the document. The renderer is [SVGIN](https://github.com/mpaland/svgin) (`lib/svg.h`, no heap, no float), configured in `vic_cfg.h` with the **micro profile by default**: the smallest renderer (4 to 5 KB of code) for icons out of filled paths, which
 renders icon sets like Bootstrap Icons or Material Icons as they come, see the [svgin readme](https://github.com/mpaland/svgin#icon-or-micro-profile). More sophisticated icons with strokes, basic shapes and transformations need another profile at a bigger code footprint: `SVG_PROFILE_ICON` (20 to 27 KB) or the complete renderer (28 to 38 KB, adds gradients, dashes and `use`).  
 Multicolor icons work with the micro profile as long as every path has its own fill color: the weather icons of the demo are [Twemoji](https://github.com/jdecked/twemoji) (Copyright 2019 Twitter, Inc and other contributors, graphics licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/)), their circles converted into paths once. The other demo icons are [Bootstrap Icons](https://icons.getbootstrap.com) (MIT).  
 `widget::qrcode<>` shows a text as QR code (model 2, versions 1 to 40, all four ECC levels, numeric, alphanumeric and byte mode) with its own encoder (no heap, no float), fitted into its rect with whole pixel modules, a new text of the same version draws only the changed modules.  
@@ -361,7 +362,7 @@ NEXT / PREV, press = ENTER, long press = cancel / back).
 `demo/demo_focus.cpp` operates a menu on a 128 x 64 monochrome display with a rotary knob, on Windows the mouse wheel and button.  
 There are no styles and no theme engine, full featured GUIs belong to a library on top of VIC.  
    
-`demo/demo_widget.cpp` shows every widget with its specific features (orientations, border, bitmap formats,
+`demo/demo_widget.cpp` shows every widget with its specific features (orientations, border, image formats,
 alignment, color escapes, bands, ticks, fill mode, dual markers, anti aliasing, the input widgets operated by
 a simulated touch, the level meters and the batteries, SVG icons, a weather station with multicolor icons, QR codes, the on-screen keyboard, a menu, a list, a date / time picker out of rollers, charts and message boxes) on twelve pages (120 s recording):  
 
@@ -689,6 +690,7 @@ Every widget takes the head and a `config_type` struct, `init()` draws it.
 | `compass` | `set_heading()`, `anti_aliasing_enable()` |
 | `vumeter` | `set_value()`, `set_range()` |
 | `battery` | `set_level()`, `set_color()`, `set_charging()` |
+| `signal` | `set_level()`, `set_color()`, `anti_aliasing_enable()` |
 | `chart<>` | `push()`, `set_value()`, `set_values()`, `clear()`, `set_range()`, `anti_aliasing_enable()` |
 | `svg<>` | `set_document()`, `set_color()` (tint), `result()` |
 | `qrcode<>` | `set_text()`, `get_version()`, `get_size()`, `get_module()` |

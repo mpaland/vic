@@ -31,6 +31,7 @@
 #include "widget/compass.h"
 #include "widget/vumeter.h"
 #include "widget/battery.h"
+#include "widget/signal.h"
 #include "widget/svg.h"
 #include "widget/editfield.h"
 #include "widget/keyboard.h"
@@ -2196,6 +2197,152 @@ TEST_CASE(widget_battery_delta_equals_redraw)
     }
   }
 }
+
+
+///////////////////////////////////////////////////////////////////////////////
+// signal
+
+namespace {
+
+typedef widget::signal signal_type;
+
+// W = lit, D = not lit, K = background
+const vic_test::palette PAL_SIG = { { { 'W', color::white }, { 'D', color::darkgray }, { 'K', color::black } }, 3U, color::none };
+
+signal_type::config_type signal_config(signal_type::symbol_type symbol, std::uint16_t w, std::uint16_t h)
+{
+  const signal_type::config_type cfg = { { 1, 1 }, w, h, symbol, 4U, color::white, color::darkgray, color::black };
+  return cfg;
+}
+
+} // namespace
+
+
+TEST_CASE(widget_signal_bars)
+{
+  head_type h;
+  signal_type sig(h, signal_config(signal_type::cell, 11U, 8U));
+  sig.init();
+  CHECK_EQ(sig.get_level(), 0U);
+  CHECK_EQ(sig.get_lit(), 0U);
+  CHECK_EQ(vic_test::count_pixels(h, color::white), 0U);
+  CHECK_EQ(h.present_count(), 1U);
+  sig.set_level(50U);
+  CHECK_EQ(sig.get_lit(), 2U);
+  CHECK_RASTER(h, PAL_SIG,
+    "........................",
+    ".KKKKKKKKKDD............",
+    ".KKKKKKKKKDD............",
+    ".KKKKKKDDKDD............",
+    ".KKKKKKDDKDD............",
+    ".KKKWWKDDKDD............",
+    ".KKKWWKDDKDD............",
+    ".WWKWWKDDKDD............",
+    ".WWKWWKDDKDD............",
+    "........................");
+  CHECK_EQ(h.present_count(), 2U);
+}
+
+
+TEST_CASE(widget_signal_level)
+{
+  head_type h;
+  signal_type sig(h, signal_config(signal_type::cell, 11U, 8U));
+  sig.init();
+  // rounded up: any level above 0 lights the first element, only 100 % (above 75 %) all of them
+  const struct { std::uint8_t level; std::uint8_t lit; } steps[] = { { 1U, 1U }, { 25U, 1U }, { 26U, 2U }, { 50U, 2U }, { 51U, 3U }, { 75U, 3U }, { 76U, 4U }, { 100U, 4U }, { 0U, 0U } };
+  for (const auto& s : steps) {
+    sig.set_level(s.level);
+    CHECK_EQ(sig.get_lit(), s.lit);
+    CHECK_EQ(vic_test::count_pixels(h, color::white), static_cast<std::size_t>(2 * (s.lit * (s.lit + 1))));   // 2 wide, 2, 4, 6, 8 high
+  }
+  sig.set_level(200U);
+  CHECK_EQ(sig.get_level(), 100U);
+
+  // the same number of elements draws nothing, one more only this one
+  sig.set_level(60U);
+  h.reset_counters();
+  sig.set_level(75U);
+  CHECK_EQ(sig.get_level(), 75U);
+  CHECK_EQ(h.pixel_set_count(), 0U);
+  CHECK_EQ(h.present_count(), 0U);
+  sig.set_level(80U);
+  CHECK_EQ(h.pixel_set_count(), 16U);
+}
+
+
+TEST_CASE(widget_signal_fan)
+{
+  // the fan stays in its box, is symmetric to the middle column and shows each element
+  const struct { std::uint16_t w; std::uint16_t h; } sizes[] = { { 13U, 8U }, { 21U, 8U }, { 9U, 8U }, { 11U, 6U } };
+  for (const auto& z : sizes) {
+    head_type h;
+    signal_type::config_type cfg = signal_config(signal_type::wifi, z.w, z.h);
+    cfg.color_bg = color::none;
+    signal_type sig(h, cfg);
+    sig.init();
+    std::size_t last = 0U;
+    for (std::uint8_t n = 1U; n <= 4U; ++n) {
+      sig.set_level(static_cast<std::uint8_t>(n * 25U));
+      const std::size_t lit = vic_test::count_pixels(h, color::white);
+      CHECK(lit > last);
+      last = lit;
+    }
+    CHECK_EQ(vic_test::count_pixels(h, color::darkgray), 0U);
+    std::size_t inside = 0U;
+    for (std::int16_t y = 1; y <= static_cast<std::int16_t>(z.h); ++y) {
+      for (std::int16_t x = 0; x < static_cast<std::int16_t>(z.w); ++x) {
+        const bool on = h.pixel({ static_cast<std::int16_t>(1 + x), y }) == color::white;
+        inside += on ? 1U : 0U;
+        CHECK_EQ(on, h.pixel({ static_cast<std::int16_t>(z.w - x), y }) == color::white);
+      }
+    }
+    CHECK_EQ(inside, last);
+  }
+}
+
+
+TEST_CASE(widget_signal_delta_equals_redraw)
+{
+  const std::uint8_t levels[] = { 100U, 30U, 80U, 0U, 1U, 60U, 10U };
+  for (unsigned variant = 0U; variant < 8U; ++variant) {
+    signal_type::config_type cfg = signal_config((variant & 1U) ? signal_type::cell : signal_type::wifi, 13U, 8U);
+    cfg.color_off = (variant & 2U) ? color::none : color::darkgray;
+    head_type a;
+    signal_type sig(a, cfg);
+    sig.anti_aliasing_enable((variant & 4U) != 0U);
+    sig.init();
+    for (const std::uint8_t level : levels) {
+      sig.set_level(level);
+      head_type b;
+      signal_type fresh(b, cfg);
+      fresh.anti_aliasing_enable((variant & 4U) != 0U);
+      fresh.set_level(level);
+      fresh.redraw();
+      std::size_t diff = 0U;
+      for (std::int16_t y = 0; y < 10; ++y) {
+        for (std::int16_t x = 0; x < 24; ++x) {
+          diff += (a.pixel({ x, y }) != b.pixel({ x, y })) ? 1U : 0U;
+        }
+      }
+      CHECK_EQ(diff, 0U);
+    }
+  }
+}
+
+
+TEST_CASE(widget_signal_color)
+{
+  // a new color draws the lit elements again
+  head_type h;
+  signal_type sig(h, signal_config(signal_type::cell, 11U, 8U));
+  sig.init();
+  sig.set_level(50U);
+  sig.set_color(color::red);
+  CHECK_EQ(vic_test::count_pixels(h, color::white), 0U);
+  CHECK_EQ(vic_test::count_pixels(h, color::red), 12U);
+}
+
 
 
 namespace {
