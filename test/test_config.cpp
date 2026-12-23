@@ -1,6 +1,6 @@
 ///////////////////////////////////////////////////////////////////////////////
 // \brief Tests for the settings of an application: vic_cfg.h includes config/vic_config.h,
-// which is on the include path of this test program only
+// VIC_INCLUDE_CONFIG_H is defined for this test program only
 ///////////////////////////////////////////////////////////////////////////////
 
 // a vic header first, as in an application: the settings are found without an include of their own

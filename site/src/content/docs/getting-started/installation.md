@@ -45,9 +45,9 @@ Copy or submodule the repository and add `vic/src` to the include path of your c
 
 ## Configuration
 
-Compile time options have their defaults in `src/vic_cfg.h`. Your application changes them in an optional file
-`vic_config.h` on its include path, for example `VIC_FONT_VECTOR_ASCII_ONLY` to keep only the ASCII glyphs of the vector
-fonts. See [Configuration](/vic/reference/config/).
+Compile time options have their defaults in `src/vic_cfg.h`. Your application changes them in a file
+`vic_config.h` of its own, which is included if `VIC_INCLUDE_CONFIG_H` is defined, for example `VIC_FONT_VECTOR_ASCII_ONLY`
+to keep only the ASCII glyphs of the vector fonts. See [Configuration](/vic/reference/config/).
 
 ## Platform I/O
 

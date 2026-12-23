@@ -71,11 +71,12 @@ foreach(mod util color drv gpr dc shader txr tc sprite multihead heads avl vicpi
   add_test(NAME vic.${mod} COMMAND vic_tests --filter ${mod}_)
 endforeach()
 
-# Settings of an application (vic_config.h, included by vic_cfg.h): its own test program, the folder with the file
-# is on its include path only. All other programs have no vic_config.h and test the defaults.
+# Settings of an application (vic_config.h, included by vic_cfg.h with VIC_INCLUDE_CONFIG_H): its own test program.
+# All other programs don't define it and test the defaults.
 add_executable(vic_tests_config test_main.cpp test_config.cpp)
 target_link_libraries(vic_tests_config PRIVATE vic::vic)
 target_include_directories(vic_tests_config PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/config)
+target_compile_definitions(vic_tests_config PRIVATE VIC_INCLUDE_CONFIG_H)
 set_target_properties(vic_tests_config PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
 if(MSVC)
   target_compile_options(vic_tests_config PRIVATE

@@ -10,9 +10,9 @@ font data and switch the image decoders at compile time, there is no runtime con
 
 ## Settings of the application
 
-`vic_cfg.h` has the defaults. An application changes them in a file `vic_config.h` of its own, `vic_cfg.h` includes it
-at its end if it is on the include path. The file has only what differs from the defaults, `vic_cfg.h` in the copy of
-vic stays as it is:
+`vic_cfg.h` has the defaults. An application changes them in a file `vic_config.h` of its own with only what differs from
+the defaults, `vic_cfg.h` in the copy of vic stays as it is. Define `VIC_INCLUDE_CONFIG_H` globally (e.g.
+`gcc -DVIC_INCLUDE_CONFIG_H`), then `vic_cfg.h` includes the file at its end:
 
 ```cpp
 // vic_config.h, in a folder on the include path of the application
@@ -25,12 +25,10 @@ vic stays as it is:
 #define SVG_PROFILE_ICON
 ```
 
-- All source files of a program need the same settings, so the folder has to be on the include path of all of them.
-- Without the file the defaults are taken. The compiler needs `__has_include`, which GCC 5, Clang and Visual Studio
-  2017 have in every C++ mode. With an older compiler edit `vic_cfg.h`.
-- A build tool doesn't notice a `vic_config.h` which is added later: make a clean build once. Changes to the file are
-  noticed.
-- The defines are not guarded with `#ifndef`, so defining them on the compiler command line leads to a redefinition.
+- All source files of a program need the same settings, so the define and the include path are set for all of them.
+- Without `VIC_INCLUDE_CONFIG_H` the defaults are taken.
+- The options themselves are not guarded with `#ifndef`, so defining them on the compiler command line leads to a
+  redefinition.
 - `lib/vicpic.h` and `lib/svg.h` can be used without vic, they don't include `vic_cfg.h` themselves.
 
 ## Options

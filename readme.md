@@ -548,8 +548,8 @@ _dc.shader_remove(&_gradient);
 
 ### Settings of the application
 The compile time options (image decoders, SVG profile, vector font chars, buffer sizes) have their defaults in `vic_cfg.h`.
-An application changes them in an optional file `vic_config.h` of its own on the include path of all its sources, with only
-what differs from the defaults:
+An application changes them in a file `vic_config.h` of its own with only what differs from the defaults. Define
+`VIC_INCLUDE_CONFIG_H` globally (e.g. `gcc -DVIC_INCLUDE_CONFIG_H`) and have the file on the include path:
 ```C++
 // vic_config.h
 #undef  VICPIC_DISABLE_SUPPORT_PNG   // the decoder of PNG files on
