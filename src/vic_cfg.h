@@ -73,4 +73,12 @@
 // Switched off by default, remove the define to switch it on
 #define VICPIC_DISABLE_SUPPORT_SMOOTH
 
+// Settings of the application: an optional vic_config.h on the include path, with only what differs from the
+// defaults above (#undef and #define), so this file stays as it is
+#ifdef __has_include
+#if __has_include("vic_config.h")
+#include "vic_config.h"
+#endif
+#endif
+
 #endif  // _VIC_CFG_H_

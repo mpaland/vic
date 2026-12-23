@@ -71,6 +71,27 @@ foreach(mod util color drv gpr dc shader txr tc sprite multihead heads avl vicpi
   add_test(NAME vic.${mod} COMMAND vic_tests --filter ${mod}_)
 endforeach()
 
+# Settings of an application (vic_config.h, included by vic_cfg.h): its own test program, the folder with the file
+# is on its include path only. All other programs have no vic_config.h and test the defaults.
+add_executable(vic_tests_config test_main.cpp test_config.cpp)
+target_link_libraries(vic_tests_config PRIVATE vic::vic)
+target_include_directories(vic_tests_config PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/config)
+set_target_properties(vic_tests_config PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+if(MSVC)
+  target_compile_options(vic_tests_config PRIVATE
+    /W4 /permissive- /utf-8 /EHsc /std:c++14 /Zc:__cplusplus
+    $<$<BOOL:${VIC_WARNINGS_AS_ERRORS}>:/WX>
+  )
+else()
+  target_compile_options(vic_tests_config PRIVATE
+    -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion
+    $<$<BOOL:${VIC_WARNINGS_AS_ERRORS}>:-Werror>
+    # a local widget in the widget chain, see vic_tests
+    $<$<CXX_COMPILER_ID:GNU>:-Wno-error=dangling-pointer>
+  )
+endif()
+add_test(NAME vic.config COMMAND vic_tests_config --filter config_)
+
 # LVGL adapter (src/gui/lvgl.h): its own test program, only with -DVIC_LVGL_DIR=<LVGL 9 checkout, the folder
 # lvgl>, vic itself never needs LVGL. LVGL is built with its default warnings and test/lvgl/lv_conf.h, its
 # headers are system headers for the test (the vic warning set is not LVGL's).

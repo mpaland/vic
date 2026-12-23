@@ -208,7 +208,7 @@ dots keep a 1 pixel gap to the letter and to each other:
 
 They are generated with `tools/vecfontgen.py` from TrueType fonts with quadratic outlines, `--axes` selects the
 instance of a variable font (`Doto_vec`: `--axes ROND=100,wght=700`).
-`#define VIC_FONT_VECTOR_ASCII_ONLY 1` in `vic_cfg.h` keeps the ASCII chars only, that is less than half of the
+`#define VIC_FONT_VECTOR_ASCII_ONLY 1` in the [`vic_config.h`](#settings-of-the-application) of your application keeps the ASCII chars only, that is less than half of the
 data: `Montserrat_vec` 11 KB, `Michroma_vec` 13 KB, `Orbitron_vec` 12 KB, `Doto_vec` 13 KB.
 
 The `demo/demo_vecfont.cpp` shows `Montserrat_vec`, `Michroma_vec` and `Orbitron_vec` from 9 to 44 px,
@@ -545,6 +545,18 @@ _dc.disc({ 50, 25 }, 40U);                               // clipped and gradient
 _dc.shader_remove(&_gradient);
 ```
 
+
+### Settings of the application
+The compile time options (image decoders, SVG profile, vector font chars, buffer sizes) have their defaults in `vic_cfg.h`.
+An application changes them in an optional file `vic_config.h` of its own on the include path of all its sources, with only
+what differs from the defaults:
+```C++
+// vic_config.h
+#undef  VICPIC_DISABLE_SUPPORT_PNG   // the decoder of PNG files on
+#undef  SVG_PROFILE_MICRO            // the bigger SVG renderer
+#define SVG_PROFILE_ICON
+```
+All options are in the [configuration reference](https://mpaland.github.io/vic/reference/config/).
 
 ## Command reference
 A compact overview of the public API. All coordinates are `vertex_type { x, y }` (int16), rects are

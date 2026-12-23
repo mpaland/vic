@@ -1,21 +1,37 @@
 ---
 title: Configuration
-description: The global compile time options of vic in vic_cfg.h.
+description: The global compile time options of vic, set by the application in vic_config.h.
 sidebar:
   order: 9
 ---
 
-The global options of vic are plain preprocessor defines in `src/vic_cfg.h`. They size stack buffers and select
-font data at compile time, there is no runtime configuration and no heap. Change an option by editing
-`vic_cfg.h` in your copy of vic, the defines are not guarded with `#ifndef`, so defining them on the compiler
-command line as well leads to a redefinition.
+The global options of vic are plain preprocessor defines in `src/vic_cfg.h`. They size stack buffers, select
+font data and switch the image decoders at compile time, there is no runtime configuration and no heap.
+
+## Settings of the application
+
+`vic_cfg.h` has the defaults. An application changes them in a file `vic_config.h` of its own, `vic_cfg.h` includes it
+at its end if it is on the include path. The file has only what differs from the defaults, `vic_cfg.h` in the copy of
+vic stays as it is:
 
 ```cpp
-// vic_cfg.h
-#define VIC_GPR_FILL_STACK_SIZE     128   // more fill segments for complex regions
-#define VIC_TXR_VECTOR_MAX_WIDTH    128
+// vic_config.h, in a folder on the include path of the application
+#undef  VIC_FONT_VECTOR_ASCII_ONLY
 #define VIC_FONT_VECTOR_ASCII_ONLY  1     // vector fonts with ASCII chars only, less than half the flash
+
+#undef  VICPIC_DISABLE_SUPPORT_PNG        // the decoder of PNG files on
+
+#undef  SVG_PROFILE_MICRO                 // the bigger SVG renderer
+#define SVG_PROFILE_ICON
 ```
+
+- All source files of a program need the same settings, so the folder has to be on the include path of all of them.
+- Without the file the defaults are taken. The compiler needs `__has_include`, which GCC 5, Clang and Visual Studio
+  2017 have in every C++ mode. With an older compiler edit `vic_cfg.h`.
+- A build tool doesn't notice a `vic_config.h` which is added later: make a clean build once. Changes to the file are
+  noticed.
+- The defines are not guarded with `#ifndef`, so defining them on the compiler command line leads to a redefinition.
+- `lib/vicpic.h` and `lib/svg.h` can be used without vic, they don't include `vic_cfg.h` themselves.
 
 ## Options
 
@@ -30,8 +46,8 @@ command line as well leads to a redefinition.
 The [`image`](/vic/reference/widgets/image/) widget renders all images by the decoders of [vicpic](/vic/reference/vicpic/)
 (`lib/vicpic.h`). The decoders of the arrays of a program, raw pixels and XPM, are switched on: the icons of
 `button` and `msgbox` are XPM arrays. The decoders of the [image files](/vic/reference/widgets/image/#image-files)
-are switched off in `vic_cfg.h` by default, so the widget has no code for them. Remove the define of a format to
-switch its decoder on, add a define to switch one off:
+are switched off in `vic_cfg.h` by default, so the widget has no code for them. `#undef` the define of a format in
+`vic_config.h` to switch its decoder on, add a define to switch one off:
 
 | Option | Default | Decoder | Code size |
 |---|---|---|---|
@@ -50,7 +66,7 @@ The code sizes are measured on x86-64 with `-Os`. A decoder which is switched on
 ## SVG renderer
 
 The [`svg`](/vic/reference/widgets/svg/) widget renders with [SVGIN](https://github.com/mpaland/svgin) (`lib/svg.h`), its
-options are set in `vic_cfg.h` too:
+options are set in `vic_config.h` too:
 
 | Define | Default | Effect |
 |---|---|---|

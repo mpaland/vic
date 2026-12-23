@@ -76,7 +76,7 @@ don't present are marked in their description.
 | [`vic::widget`](/vic/reference/widgets/) | `widget/*.h` | Widgets: images, SVG icons, progress, label, textbox, gauges, LED, input widgets, keyboard, list, menu and more. |
 | [`vic::color`, `vic::util`](/vic/reference/color-util/) | `color.h`, `util.h` | Color formats, assembly, blending, conversion and named colors; vertex, pixel and rect types, integer math helpers. |
 | [`vic::font`](/vic/reference/fonts/) | `font.h`, `font/*.h` | Font structures and the available bitmap and vector fonts, font generators. |
-| [Configuration](/vic/reference/config/) | `vic_cfg.h` | Global compile time options. |
+| [Configuration](/vic/reference/config/) | `vic_cfg.h`, `vic_config.h` | Global compile time options and the settings of the application. |
 
 The specific display drivers are in the namespace `vic::head` (`head/*.h`), see [Heads](/vic/heads/).
 

@@ -82,7 +82,7 @@ context needs a background color), see [Anti aliasing](/vic/design/anti-aliasing
 
 ### Profiles
 
-The profile and all other settings of SVGIN are set in `vic_cfg.h`, see [Configuration](/vic/reference/config/#svg-renderer).
+The profile and all other settings of SVGIN are set in the `vic_config.h` of your application, see [Configuration](/vic/reference/config/#svg-renderer).
 For more sophisticated icons another profile can be set there, at the price of a bigger code footprint:
 
 | Profile | Code (Cortex-M4) | Renders |

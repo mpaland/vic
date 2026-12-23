@@ -138,10 +138,10 @@ on. It is created once and given to the widgets which render files, so **all ima
 decodes one image at a time: an image which is begun ends the image before, also the one of another widget.
 
 The decoders of the image files are switched off in `vic_cfg.h` by default, so the widget has no code for them.
-Remove the define of a format to switch its decoder on, see [image decoders](/vic/reference/config/#image-decoders).
+`#undef` the define of a format in the `vic_config.h` of your application to switch its decoder on, see [image decoders](/vic/reference/config/#image-decoders).
 
 ```cpp
-// vic_cfg.h: the defines VICPIC_DISABLE_SUPPORT_JPEG and VICPIC_DISABLE_SUPPORT_PNG are removed
+// vic_config.h: #undef VICPIC_DISABLE_SUPPORT_JPEG and #undef VICPIC_DISABLE_SUPPORT_PNG
 #include "widget/image.h"
 
 static std::uint8_t ram[8192];                                            // RAM of the decoders
@@ -201,7 +201,7 @@ Render an image file which is complete in the memory. The image is presented whe
 The image is centered in the box, parts outside of the box are clipped. Scaling is done with the nearest neighbor,
 JPEG files are decoded directly in 1/2, 1/4 or 1/8 of their size if the box is that small. An image which looks
 pixelated because it is scaled down a lot can be averaged instead, see
-[smooth scaling down](/vic/reference/vicpic/#smooth-scaling-down): remove `VICPIC_DISABLE_SUPPORT_SMOOTH` in `vic_cfg.h`
+[smooth scaling down](/vic/reference/vicpic/#smooth-scaling-down): `#undef VICPIC_DISABLE_SUPPORT_SMOOTH` in `vic_config.h`
 and give the decoder 4 byte more RAM per pixel of the width of the box.
 
 | Result | Meaning |
