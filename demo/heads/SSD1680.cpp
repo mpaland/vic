@@ -8,7 +8,7 @@
 // io layer: option 0 = command, 1 = data (D/C line), option 2 on io::read() returns
 // the BUSY pin (bit 0); the hardware reset is part of io::init(). The scene is
 // drawn with a present lock, so the panel refreshes once (2 .. 4 s on hardware).
-// Drawing colors: dark = ink, light / color::none = paper, red = red plane (tri color).
+// Drawing colors: light = ink, dark / color::none = paper, red = red plane (tri color).
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -27,8 +27,8 @@ int main()
   // black frame and text on white paper, one refresh at the end
   vic::dc d(epd);
   d.present_lock();
-  d.cls();                                  // white
-  d.set_color(vic::color::black);
+  d.cls();                                  // white paper
+  d.set_color(vic::color::white);           // black on the paper
   d.rectangle({ 0, 0, 250, 122 });
   d.rectangle({ 4, 4, 246, 118 });
   d.disc({ 60, 61 }, 40U);

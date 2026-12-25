@@ -346,6 +346,14 @@ protected:
   }
 
 
+  inline virtual void picture_mode(bool enable = true)
+  {
+    for (std::size_t i = 0U; i < count_; ++i) {
+      head_[i].head->picture_mode(enable);
+    }
+  }
+
+
   inline virtual void text_clear_eol()
   {
     for (std::size_t i = 0U; i < count_; ++i) {

@@ -40,9 +40,11 @@ The framebuffer is part of the object: place the head where 80 KB are free.
 
 ## Color format
 
-4 bit per pixel: black 0, white 1, yellow 2, red 3, blue 5, green 6. A color is mapped to the nearest of the six, cyan and
-magenta to blue, `color::none` is white paper. With `set_dither(true)` a color is mixed from the six with an ordered 8 x 8
-pattern instead: for pictures. `pixel_get()` returns the color of the panel.
+4 bit per pixel: black 0, white 1, yellow 2, red 3, blue 5, green 6. A color is mapped to the nearest of the six, cyan
+and magenta to blue, `color::none` is white paper. Black and white are swapped, so a screen which is made for a dark
+display is black on white paper; in the [picture mode](/vic/reference/drv/#picture_mode) they are not swapped. With
+`set_dither(true)` a color is mixed from the six with an ordered 8 x 8 pattern instead: for pictures. `pixel_get()`
+returns the color of the panel.
 
 ## Interface
 

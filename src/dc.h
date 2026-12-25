@@ -227,6 +227,17 @@ public:
 
 
   /**
+   * Mark the following output as a picture whose colors are meant as they are, like a photo
+   * An e-paper head swaps black and white of all other output, all other heads ignore it
+   * \param enable True for a picture, false for normal drawing (default)
+   */
+  inline void picture_mode(bool enable = true)
+  {
+    head_.picture_mode(enable);
+  }
+
+
+  /**
    * Enable/disable alpha blending support
    * \param enable True to enable alpha blending
    */

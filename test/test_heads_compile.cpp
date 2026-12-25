@@ -1277,13 +1277,13 @@ TEST_CASE(heads_SSD1680)
   d.present_lock();
   d.present_lock(false);
   CHECK_EQ(io_stub::written_size(), 0U);
-  // black ink clears the bit, white paper sets it, color::none is paper
-  d.set_color(color::black);
+  // black and white are swapped: white is ink and clears the bit, black and color::none are paper and set it
+  d.set_color(color::white);
   io_stub::clear();
   d.plot({ 0, 0 });
   CHECK_EQ(epd.framebuffer()[0], 0x7FU);
-  CHECK_EQ(d.pixel_get({ 0, 0 }), color::black);
-  CHECK_EQ(d.pixel_get({ 1, 0 }), color::white);
+  CHECK_EQ(d.pixel_get({ 0, 0 }), color::white);
+  CHECK_EQ(d.pixel_get({ 1, 0 }), color::black);
   CHECK_EQ(io_stub::written()[6], 0x7FU);
   // the BUSY pin can be polled: one read when it reports idle
   static const std::uint8_t idle[1] = { 0x00U };
@@ -1292,6 +1292,34 @@ TEST_CASE(heads_SSD1680)
   d.plot({ 1, 1 });
   CHECK_EQ(io_stub::read_calls(), 1U);
   CHECK_EQ(io_stub::delay_total(), 0U);
+
+  // picture mode: dark is ink and light is paper, also for lines, for cls() and in what is read back
+  d.present_lock();
+  d.picture_mode();
+  d.set_color(color::black);
+  d.plot({ 16, 0 });
+  d.line({ 24, 0 }, { 27, 0 });
+  d.set_color(color::white);
+  d.plot({ 17, 0 });
+  CHECK_EQ(epd.framebuffer()[2], 0x7FU); CHECK_EQ(epd.framebuffer()[3], 0x0FU);
+  CHECK_EQ(d.pixel_get({ 16, 0 }), color::black);
+  CHECK_EQ(d.pixel_get({ 17, 0 }), color::white);
+  d.picture_mode(false);
+  CHECK_EQ(d.pixel_get({ 16, 0 }), color::white);
+  CHECK_EQ(d.pixel_get({ 17, 0 }), color::black);
+  d.cls(color::white);
+  CHECK_EQ(epd.framebuffer()[0], 0x00U);
+  d.picture_mode();
+  d.cls(color::white);
+  CHECK_EQ(epd.framebuffer()[0], 0xFFU);
+  d.cls(color::black);
+  CHECK_EQ(epd.framebuffer()[0], 0x00U);
+  d.cls();                                        // color::none is paper in both modes
+  CHECK_EQ(epd.framebuffer()[0], 0xFFU);
+  d.picture_mode(false);
+  d.cls();
+  CHECK_EQ(epd.framebuffer()[0], 0xFFU);
+  d.present_lock(false);
 
   // tri color: red plane, red pixels are white in the black/white plane
   head::SSD1680<122, 250, drv::orientation_0, true> tri(nullptr);
@@ -1305,17 +1333,17 @@ TEST_CASE(heads_SSD1680)
   REQUIRE(io_stub::written_size() == 6U + 4000U + 6U + 4000U + 3U);
   CHECK_EQ(io_stub::written()[4006U + 5U], 0x26U);
   CHECK_EQ(io_stub::written()[4006U + 6U], 0x80U);
-  // native lines on both planes: red is paper in the black/white plane, black clears the red plane
+  // native lines on both planes: red is paper in the black/white plane, ink clears the red plane
   dt.present_lock();
   dt.line({ 1, 5 }, { 10, 5 });
   CHECK_EQ(tri.framebuffer()[80], 0xFFU); CHECK_EQ(tri.framebuffer()[81], 0xFFU);
-  CHECK_EQ(dt.pixel_get({ 0, 5 }), color::white); CHECK_EQ(dt.pixel_get({ 1, 5 }), color::red);
-  CHECK_EQ(dt.pixel_get({ 10, 5 }), color::red);  CHECK_EQ(dt.pixel_get({ 11, 5 }), color::white);
-  dt.set_color(color::black);
+  CHECK_EQ(dt.pixel_get({ 0, 5 }), color::black); CHECK_EQ(dt.pixel_get({ 1, 5 }), color::red);
+  CHECK_EQ(dt.pixel_get({ 10, 5 }), color::red);  CHECK_EQ(dt.pixel_get({ 11, 5 }), color::black);
+  dt.set_color(color::white);
   dt.line({ 4, 5 }, { 6, 5 });
   CHECK_EQ(tri.framebuffer()[80], 0xF1U);
-  CHECK_EQ(dt.pixel_get({ 3, 5 }), color::red); CHECK_EQ(dt.pixel_get({ 4, 5 }), color::black);
-  CHECK_EQ(dt.pixel_get({ 6, 5 }), color::black); CHECK_EQ(dt.pixel_get({ 7, 5 }), color::red);
+  CHECK_EQ(dt.pixel_get({ 3, 5 }), color::red); CHECK_EQ(dt.pixel_get({ 4, 5 }), color::white);
+  CHECK_EQ(dt.pixel_get({ 6, 5 }), color::white); CHECK_EQ(dt.pixel_get({ 7, 5 }), color::red);
 
   // 1.54 inch 200 x 200 panel: all 200 sources, X range 25 bytes
   head::SSD1680<200, 200> square(nullptr);
@@ -1326,7 +1354,7 @@ TEST_CASE(heads_SSD1680)
   // native lines: a run along the sources is a byte fill with partial first and last byte (reversed end points)
   dc ds(square);
   ds.present_lock();
-  ds.set_color(color::black);
+  ds.set_color(color::white);
   ds.line({ 9, 10 }, { 3, 10 });
   CHECK_EQ(square.framebuffer()[250], 0xE0U); CHECK_EQ(square.framebuffer()[251], 0x3FU); CHECK_EQ(square.framebuffer()[252], 0xFFU);
   ds.line({ 1, 11 }, { 2, 11 });                  // inside one byte
@@ -1340,11 +1368,11 @@ TEST_CASE(heads_SSD1680)
   ds.line({ 0, 200 }, { 50, 200 });               // outside
   ds.line({ 0, -1 }, { 50, -1 });
   CHECK_EQ(square.framebuffer()[0], 0xFFU); CHECK_EQ(square.framebuffer()[4999], 0xFFU);
-  ds.set_color(color::white);
+  ds.set_color(color::black);
   ds.line({ 4, 10 }, { 8, 10 });                  // paper over ink
   CHECK_EQ(square.framebuffer()[250], 0xEFU); CHECK_EQ(square.framebuffer()[251], 0xBFU);
   // a run along the gates is one bit per row
-  ds.set_color(color::black);
+  ds.set_color(color::white);
   ds.line({ 5, 22 }, { 5, 20 });
   CHECK_EQ(square.framebuffer()[475], 0xFFU); CHECK_EQ(square.framebuffer()[500], 0xFBU); CHECK_EQ(square.framebuffer()[525], 0xFBU);
   CHECK_EQ(square.framebuffer()[550], 0xFBU); CHECK_EQ(square.framebuffer()[575], 0xFFU);
@@ -1359,7 +1387,7 @@ TEST_CASE(heads_SSD1680)
   head::SSD1680<250, 122, drv::orientation_90> land(nullptr);
   land.init();
   dc dn(land);
-  dn.set_color(color::black);
+  dn.set_color(color::white);
   dn.plot({ 0, 0 });
   CHECK_EQ(land.framebuffer()[15], 0xBFU);
   // a horizontal line runs along the gates (source 121), a vertical line along the sources (gate 0, sources 121 .. 114)
@@ -1408,9 +1436,9 @@ TEST_CASE(heads_JD79667)
   d.present_lock();
   d.present_lock(false);
   CHECK_EQ(io_stub::written_size(), 0U);
-  // 2 bit per pixel, left pixel in bits 7:6: black 00, white 01, yellow 10, red 11
+  // 2 bit per pixel, left pixel in bits 7:6: black 00, white 01, yellow 10, red 11; black and white are swapped
   d.present_lock();
-  d.set_color(color::black);
+  d.set_color(color::white);
   d.plot({ 0, 0 });
   d.set_color(color::yellow);
   d.plot({ 1, 0 });
@@ -1419,11 +1447,11 @@ TEST_CASE(heads_JD79667)
   d.plot({ 199, 199 });
   CHECK_EQ(square.framebuffer()[0], 0x2DU);
   CHECK_EQ(square.framebuffer()[9999], 0x57U);
-  CHECK_EQ(d.pixel_get({ 0, 0 }), color::black);
+  CHECK_EQ(d.pixel_get({ 0, 0 }), color::white);
   CHECK_EQ(d.pixel_get({ 1, 0 }), color::yellow);
   CHECK_EQ(d.pixel_get({ 2, 0 }), color::red);
-  CHECK_EQ(d.pixel_get({ 3, 0 }), color::white);
-  d.set_color(color::white);
+  CHECK_EQ(d.pixel_get({ 3, 0 }), color::black);
+  d.set_color(color::black);
   d.plot({ 2, 0 });
   CHECK_EQ(square.framebuffer()[0], 0x25U);
   // native lines: a run along the sources is a byte fill with partial first and last byte (reversed end points)
@@ -1431,12 +1459,12 @@ TEST_CASE(heads_JD79667)
   d.line({ 9, 10 }, { 1, 10 });
   CHECK_EQ(square.framebuffer()[500], 0x7FU); CHECK_EQ(square.framebuffer()[501], 0xFFU);
   CHECK_EQ(square.framebuffer()[502], 0xF5U); CHECK_EQ(square.framebuffer()[503], 0x55U);
-  CHECK_EQ(d.pixel_get({ 0, 10 }), color::white); CHECK_EQ(d.pixel_get({ 1, 10 }), color::red);
-  CHECK_EQ(d.pixel_get({ 9, 10 }), color::red);   CHECK_EQ(d.pixel_get({ 10, 10 }), color::white);
+  CHECK_EQ(d.pixel_get({ 0, 10 }), color::black); CHECK_EQ(d.pixel_get({ 1, 10 }), color::red);
+  CHECK_EQ(d.pixel_get({ 9, 10 }), color::red);   CHECK_EQ(d.pixel_get({ 10, 10 }), color::black);
   d.set_color(color::yellow);
   d.line({ 1, 11 }, { 2, 11 });                   // inside one byte
   CHECK_EQ(square.framebuffer()[550], 0x69U);
-  d.set_color(color::black);
+  d.set_color(color::white);
   d.line({ 4, 12 }, { 7, 12 });                   // exactly one byte
   CHECK_EQ(square.framebuffer()[600], 0x55U); CHECK_EQ(square.framebuffer()[601], 0x00U); CHECK_EQ(square.framebuffer()[602], 0x55U);
   d.line({ -5, 13 }, { 2, 13 });                  // clipped left and right
@@ -1450,7 +1478,7 @@ TEST_CASE(heads_JD79667)
   d.line({ 5, 22 }, { 5, 20 });
   CHECK_EQ(square.framebuffer()[951], 0x55U);  CHECK_EQ(square.framebuffer()[1001], 0x75U); CHECK_EQ(square.framebuffer()[1051], 0x75U);
   CHECK_EQ(square.framebuffer()[1101], 0x75U); CHECK_EQ(square.framebuffer()[1151], 0x55U);
-  d.set_color(color::black);
+  d.set_color(color::white);
   d.line({ 6, 198 }, { 6, 250 });                 // clipped at the bottom
   CHECK_EQ(square.framebuffer()[9851], 0x55U); CHECK_EQ(square.framebuffer()[9901], 0x51U); CHECK_EQ(square.framebuffer()[9951], 0x51U);
   // the box uses the native horizontal line, right and bottom are outside
@@ -1466,6 +1494,26 @@ TEST_CASE(heads_JD79667)
   CHECK_EQ(io_stub::read_calls(), 1U);
   CHECK_EQ(io_stub::delay_total(), 0U);
   CHECK_EQ(io_stub::written()[1], 0x25U);
+  // picture mode: black and white are not swapped, the pigments are the same in both modes
+  d.present_lock();
+  d.picture_mode();
+  d.set_color(color::black);
+  d.line({ 8, 0 }, { 8, 0 });
+  d.set_color(color::white);
+  d.plot({ 9, 0 });
+  d.set_color(color::yellow);
+  d.plot({ 10, 0 });
+  d.set_color(color::red);
+  d.plot({ 11, 0 });
+  CHECK_EQ(square.framebuffer()[2], 0x1BU);
+  CHECK_EQ(d.pixel_get({ 8, 0 }), color::black);
+  CHECK_EQ(d.pixel_get({ 9, 0 }), color::white);
+  d.picture_mode(false);
+  CHECK_EQ(d.pixel_get({ 8, 0 }), color::white);
+  CHECK_EQ(d.pixel_get({ 9, 0 }), color::black);
+  CHECK_EQ(d.pixel_get({ 10, 0 }), color::yellow);
+  CHECK_EQ(d.pixel_get({ 11, 0 }), color::red);
+  d.present_lock(false);
   // shutdown: power off, deep sleep with the check code
   io_stub::clear();
   square.shutdown();
@@ -1480,7 +1528,7 @@ TEST_CASE(heads_JD79667)
   CHECK_EQ(io_stub::written()[27], 0xB8U); CHECK_EQ(io_stub::written()[28], 0x01U); CHECK_EQ(io_stub::written()[29], 0x68U);
   dc dn(land);
   dn.present_lock();
-  dn.set_color(color::black);
+  dn.set_color(color::white);
   dn.plot({ 0, 0 });
   CHECK_EQ(land.framebuffer()[45], 0x54U);
   // a horizontal line runs along the gates (source 183), a vertical line along the sources (gate 0, sources 183 .. 176)

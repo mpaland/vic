@@ -33,7 +33,7 @@ int main()
                                              vic::color::red,   vic::color::blue,  vic::color::green };
   vic::dc d(epd);
   d.present_lock();
-  d.cls();                                  // white
+  d.cls();                                  // white paper
   for (std::int16_t i = 0; i < 6; ++i) {
     d.set_color(colors[i]);
     d.box({ static_cast<std::int16_t>(i * 66 + 2), 40, static_cast<std::int16_t>(i * 66 + 68), 160 });
@@ -42,7 +42,7 @@ int main()
   d.set_color(vic::color::argb(0xFFU, 0x8CU, 0x00U));
   d.disc({ 200, 260 }, 60U);
   epd.set_dither(false);
-  d.set_color(vic::color::black);
+  d.set_color(vic::color::white);           // black on the paper
   vic::tc t(d);
   vic::font::LCD_6x8 lcd_6x8;
   t.set_font(lcd_6x8);

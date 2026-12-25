@@ -464,6 +464,16 @@ virtual std::uint16_t screen_height() const final;
 
 Returns the screen (buffer) height of the head in pixel.
 
+### `picture_mode()`
+
+```cpp
+void picture_mode(bool enable = true);
+```
+
+Marks the following output as a picture whose colors are meant as they are, like a photo; `false` is the default. An
+e-paper head swaps black and white of all other output, all other heads ignore it, see
+[drv](/vic/reference/drv/#picture_mode).
+
 ## Shader pipe
 
 Shaders modify every pixel (or its position) on the way to the head. See [Shaders](/vic/reference/shader/) for

@@ -340,6 +340,18 @@ virtual void move(const rect_type& source, vertex_type destination);
 Moves (copies) a display area to the destination top/left vertex, overlapping areas are handled. The fallback reads
 every pixel with `pixel_get()`, so it needs a head which can read back.
 
+### `picture_mode()`
+
+```cpp
+virtual void picture_mode(bool enable = true);
+```
+
+Marks the following output as a picture whose colors are meant as they are, like a photo; `false` is the default. An
+e-paper head swaps black and white of all other output, so a screen which is made for a dark display is black on white
+paper. All other heads ignore it. The [`image`](/vic/reference/widgets/image/) widget calls it for image files and raw pixels with colors; its
+L1 and XPM3 arrays are icons and are drawn like text. A program which draws a picture by itself calls `picture_mode()` of
+its [`dc`](/vic/reference/dc/) before and `picture_mode(false)` behind it.
+
 ### Text hooks
 
 ```cpp

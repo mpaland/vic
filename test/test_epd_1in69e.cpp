@@ -213,6 +213,13 @@ std::uint8_t code_of(vic::color::value_type c)
 }
 
 
+// what the panel shows for a pixel code which is not part of a picture: black and white are swapped
+std::uint8_t swapped(std::uint8_t code)
+{
+  return (code < 2U) ? static_cast<std::uint8_t>(code ^ 1U) : code;
+}
+
+
 template<vic::drv::orientation_type O>
 void check_orientation()
 {
@@ -231,7 +238,7 @@ void check_orientation()
   for (std::int16_t y = 0; y < 400; ++y) {
     for (std::int16_t x = 0; x < 400; ++x) {
       const vic::color::value_type want = mem.pixel({ x, y }) | 0xFF000000UL;
-      if (panel[place<O>(x, y)] != code_of(want)) {
+      if (panel[place<O>(x, y)] != swapped(code_of(want))) {
         ++wrong;
       }
       if (epd_dc.pixel_get({ x, y }) != want) {
@@ -377,10 +384,10 @@ TEST_CASE(epd_1in69e_refresh)
   dc.present();
   CHECK(mdl.commands.empty());
 
-  // the columns: 0 and 2 on the secondary controller, 1 and 3 on the primary one, left pixel in the high nibble
+  // the columns: 0 and 2 on the secondary controller, 1 and 3 on the primary one, left pixel in the high nibble; white is drawn black
   dc.present_lock();
   dc.cls();
-  const vic::color::value_type c[4] = { vic::color::argb(0U, 0U, 0U), vic::color::argb(255U, 255U, 0U),
+  const vic::color::value_type c[4] = { vic::color::argb(255U, 255U, 255U), vic::color::argb(255U, 255U, 0U),
                                         vic::color::argb(0U, 0U, 255U), vic::color::argb(0U, 255U, 0U) };
   for (std::int16_t x = 0; x < 4; ++x) {
     dc.pixel_set({ static_cast<std::int16_t>(x + 4), 1 }, c[x]);
@@ -495,8 +502,22 @@ TEST_CASE(epd_1in69e_colors)
     { vic::color::argb(240U, 240U, 220U), 1U },    { vic::color::argb(30U, 160U, 40U), 6U }
   };
   for (std::size_t i = 0U; i < sizeof(map) / sizeof(map[0]); ++i) {
+    // the colors of a picture are taken as they are
+    dc.picture_mode();
     dc.pixel_set({ 1, 0 }, map[i].color);
     CHECK_EQ(static_cast<unsigned>(head().framebuffer(0U)[0] >> 4U), static_cast<unsigned>(map[i].code));
+    CHECK_EQ(static_cast<unsigned>(code_of(dc.pixel_get({ 1, 0 }))), static_cast<unsigned>(map[i].code));
+    dc.set_color(map[i].color);
+    if (map[i].color != vic::color::none) {
+      dc.box({ 1, 0, 2, 1 });
+      CHECK_EQ(static_cast<unsigned>(head().framebuffer(0U)[0] >> 4U), static_cast<unsigned>(map[i].code));
+    }
+    // black and white of all other output are swapped, but color::none is always paper
+    const std::uint8_t code = (map[i].color == vic::color::none) ? map[i].code : swapped(map[i].code);
+    dc.picture_mode(false);
+    dc.pixel_set({ 1, 0 }, map[i].color);
+    CHECK_EQ(static_cast<unsigned>(head().framebuffer(0U)[0] >> 4U), static_cast<unsigned>(code));
+    CHECK_EQ(static_cast<unsigned>(code_of(dc.pixel_get({ 1, 0 }))), static_cast<unsigned>(swapped(code)));
   }
 
   // dither: a gray level becomes black and white in its ratio, the six colors stay as they are

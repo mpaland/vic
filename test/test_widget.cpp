@@ -65,6 +65,36 @@ widget::progress::config_type make_config(widget::progress::orientation_type o, 
   return cfg;
 }
 
+// counts the pixels which are drawn as a picture and those which are not
+class picture_spy : public head::memory<24, 10>
+{
+public:
+  bool     mode;
+  unsigned picture;
+  unsigned normal;
+
+  picture_spy()
+    : mode(false), picture(0U), normal(0U)
+  { }
+
+  // true if all pixels since the last call are of this kind and the mode is off again
+  bool only(bool as_picture)
+  {
+    const bool result = !mode && (as_picture ? (picture > 0U && normal == 0U) : (normal > 0U && picture == 0U));
+    picture = normal = 0U;
+    return result;
+  }
+
+protected:
+  virtual void picture_mode(bool enable) { mode = enable; }
+
+  virtual void pixel_set(vertex_type vertex, color::value_type color)
+  {
+    ++(mode ? picture : normal);
+    head::memory<24, 10>::pixel_set(vertex, color);
+  }
+};
+
 } // namespace
 
 
@@ -407,6 +437,46 @@ TEST_CASE(widget_image_xpm)
   img4.render_xpm({ 0, 2 }, xpm16);
   CHECK_RASTER_PART(h4, vic_test::PAL_RG, (vertex_type{ 0, 2 }),
     "RGBWRGBWRGBWRGBW");
+}
+
+
+// raw pixels with colors and image files are pictures, L1 and XPM arrays are icons which are drawn like text
+TEST_CASE(widget_image_picture_mode)
+{
+  picture_spy   h;
+  std::uint8_t  ram[1024];
+  vicpic::any   decoder(ram, sizeof(ram));
+  widget::image img(h, decoder);
+  static const std::uint8_t pixels[8] = { 0x55U, 0xFFU, 0x33U, 0xFFU, 0x00U, 0xFFU, 0x0FU, 0xFFU };
+  img.render_raw({ 0, 0 }, 2U, 1U, color::format_RGB332, pixels);
+  CHECK(h.only(true));
+  img.render_raw({ 0, 0 }, 2U, 1U, color::format_RGB565, pixels);
+  CHECK(h.only(true));
+  img.render_raw({ 0, 0 }, 2U, 1U, color::format_RGB888, pixels);
+  CHECK(h.only(true));
+  img.render_raw({ 0, 0 }, 2U, 1U, color::format_ARGB8888, pixels);
+  CHECK(h.only(true));
+  img.render_raw({ 0, 0 }, 8U, 1U, color::format_L1, pixels);
+  CHECK(h.only(false));
+  static const char* icon[] = { "2 1 1 1", "a c #FFFFFF", "aa" };
+  img.render_xpm({ 0, 0 }, icon);
+  CHECK(h.only(false));
+
+  // an image file which comes in packets: what is drawn in between is no picture
+  static const char file[] = "/* XPM */\nstatic char* icon[] = {\n\"2 2 1 1\",\n\"a c red\",\n\"aa\",\n\"aa\"\n};\n";
+  dc d(h);
+  unsigned pictures = 0U;
+  img.render_stream({ 0, 0, 2, 2 }, vicpic::original);
+  for (std::size_t i = 0U; i < sizeof(file) - 1U; ++i) {
+    (void)img.write(reinterpret_cast<const std::uint8_t*>(&file[i]), 1U);
+    pictures += h.picture;
+    CHECK_EQ(h.normal, 0U);
+    d.pixel_set({ 5, 5 }, color::white);
+    CHECK_EQ(h.normal, 1U);
+    h.picture = h.normal = 0U;
+  }
+  CHECK_EQ(pictures, 4U);
+  CHECK(!h.mode);
 }
 
 

@@ -32,6 +32,8 @@
 // dc::present_lock() to batch primitives into one refresh.
 // Horizontal and vertical lines (and with them boxes and filled primitives) are
 // written directly into the framebuffer.
+// Black and white are swapped, a screen which is made for a dark display is black on
+// white paper; picture_mode() leaves the colors of a picture as they are.
 // All orientations are done in software. See doc/JD79667.md for the programming
 // summary.
 //
@@ -117,6 +119,7 @@ class JD79667 final : public drv
   const io::handle_type device_handle_;
   std::uint8_t          fb_[FB_SIZE];                       // 2 bit per pixel, bits 7:6 = left pixel
   bool                  dirty_;                             // framebuffer changed since the last refresh
+  bool                  picture_;                           // picture mode: black and white are not swapped
 
 public:
 
@@ -131,6 +134,7 @@ public:
           Orientation)
     , device_handle_(device_handle)
     , dirty_(true)
+    , picture_(false)
   {
     for (std::size_t i = 0U; i < FB_SIZE; ++i) {
       fb_[i] = 0x55U;
@@ -269,6 +273,16 @@ protected:
   // G R A P H I C   F U N C T I O N S
   //
 
+  /**
+   * Picture mode: the colors are meant as they are, black and white are not swapped
+   * \param enable True for a picture, false for normal drawing (default)
+   */
+  virtual void picture_mode(bool enable = true)
+  {
+    picture_ = enable;
+  }
+
+
   virtual void pixel_set(vertex_type vertex, color::value_type color)
   {
     if (!screen_is_inside(vertex)) {
@@ -290,7 +304,7 @@ protected:
     const vertex_type p = to_phys(vertex);
     const std::size_t idx   = static_cast<std::size_t>(p.y) * BYTES_X + static_cast<std::size_t>(p.x >> 2U);
     const unsigned    shift = 6U - ((static_cast<unsigned>(p.x) & 0x03U) << 1U);
-    switch ((fb_[idx] >> shift) & 0x03U) {
+    switch (swap(static_cast<std::uint8_t>((fb_[idx] >> shift) & 0x03U))) {
       case PIXEL_BLACK  : return color::black;
       case PIXEL_YELLOW : return color::yellow;
       case PIXEL_RED    : return color::red;
@@ -377,10 +391,23 @@ private:
 
 
   /**
-   * Map a color to the pixel code: clearly red and yellow colors to their pigment, other dark colors are
-   * black, light colors and color::none are white paper
+   * Swap black and white, red and yellow stay as they are; nothing is swapped in the picture mode
    */
-  static inline std::uint8_t to_pixel(color::value_type c)
+  inline std::uint8_t swap(std::uint8_t code) const
+  {
+    if (!picture_) {
+      if (code == PIXEL_BLACK) { return PIXEL_WHITE; }
+      if (code == PIXEL_WHITE) { return PIXEL_BLACK; }
+    }
+    return code;
+  }
+
+
+  /**
+   * Map a color to the pixel code: clearly red and yellow colors to their pigment, light colors are black and other
+   * dark colors white paper (as they are in the picture mode), color::none is always white paper
+   */
+  inline std::uint8_t to_pixel(color::value_type c) const
   {
     if (c == color::none) {
       return PIXEL_WHITE;
@@ -393,7 +420,7 @@ private:
         return PIXEL_YELLOW;
       }
     }
-    return (color::color_to_L8(c) < 128U) ? PIXEL_BLACK : PIXEL_WHITE;
+    return swap((color::color_to_L8(c) < 128U) ? PIXEL_BLACK : PIXEL_WHITE);
   }
 
 

@@ -412,6 +412,18 @@ protected:
 
 
   /**
+   * Mark the following output as a picture whose colors are meant as they are, like a photo
+   * An e-paper head swaps black and white, so a screen which is made for a dark display is black on white paper.
+   * It does not swap them in the picture mode. All other heads ignore it
+   * \param enable True for a picture, false for normal drawing (default)
+   */
+  virtual void picture_mode(bool enable = true)
+  {
+    (void)enable;
+  }
+
+
+  /**
    * Clear the actual line from cursor pos (included) to end of line
    */
   virtual void text_clear_eol()

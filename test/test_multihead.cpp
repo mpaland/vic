@@ -27,10 +27,11 @@ public:
   std::size_t   cls_count;
   std::size_t   present_count;
   std::uint8_t  brightness;
+  bool          picture;
 
   text_spy()
     : drv(20U, 2U, 20U, 2U)
-    , count(0U), pos({ 0, 0 }), inverse(false), init_count(0U), shutdown_count(0U), cls_count(0U), present_count(0U), brightness(0U)
+    , count(0U), pos({ 0, 0 }), inverse(false), init_count(0U), shutdown_count(0U), cls_count(0U), present_count(0U), brightness(0U), picture(false)
   { }
 
   virtual void init() { ++init_count; }
@@ -52,6 +53,7 @@ protected:
   }
   virtual void text_set_pos(vertex_type p) { pos = p; }
   virtual void text_set_inverse(bool inv) { inverse = inv; }
+  virtual void picture_mode(bool enable) { picture = enable; }
 };
 
 } // namespace
@@ -194,6 +196,18 @@ TEST_CASE(multihead_text)
 
   mh.shutdown();
   CHECK_EQ(s0.shutdown_count, 1U);
+}
+
+
+TEST_CASE(multihead_picture_mode)
+{
+  text_spy h0, h1;
+  head::multihead<20, 4, 2> mh = { { h0, { 0, 0 } }, { h1, { 0, 2 } } };
+  dc d(mh);
+  d.picture_mode();
+  CHECK(h0.picture && h1.picture);
+  d.picture_mode(false);
+  CHECK(!h0.picture && !h1.picture);
 }
 
 

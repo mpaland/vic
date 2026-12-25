@@ -31,6 +31,8 @@
 // refresh; use dc::present_lock() to batch primitives into one refresh.
 // Horizontal and vertical lines (and with them boxes and filled primitives) are
 // written directly into the framebuffer.
+// Black and white are swapped, a screen which is made for a dark display is black on
+// white paper; picture_mode() leaves the colors of a picture as they are.
 // All orientations are done in software. See doc/SSD1680.md for the programming
 // summary.
 //
@@ -116,6 +118,7 @@ class SSD1680 final : public drv
   std::uint8_t          bw_[FB_SIZE];                       // 1 = white, bit 7 = left pixel
   std::uint8_t          red_[Tri_Color ? FB_SIZE : 1U];     // 1 = red
   bool                  dirty_;                             // framebuffer changed since the last refresh
+  bool                  picture_;                           // picture mode: black and white are not swapped
 
 public:
 
@@ -130,6 +133,7 @@ public:
           Orientation)
     , device_handle_(device_handle)
     , dirty_(true)
+    , picture_(false)
   {
     for (std::size_t i = 0U; i < FB_SIZE; ++i) {
       bw_[i] = 0xFFU;
@@ -264,6 +268,16 @@ protected:
   // G R A P H I C   F U N C T I O N S
   //
 
+  /**
+   * Picture mode: the colors are meant as they are, black and white are not swapped
+   * \param enable True for a picture, false for normal drawing (default)
+   */
+  virtual void picture_mode(bool enable = true)
+  {
+    picture_ = enable;
+  }
+
+
   virtual void pixel_set(vertex_type vertex, color::value_type color)
   {
     if (!screen_is_inside(vertex)) {
@@ -293,7 +307,7 @@ protected:
     if (Tri_Color && (red_[idx] & mask)) {
       return color::red;
     }
-    return (bw_[idx] & mask) ? color::white : color::black;
+    return (((bw_[idx] & mask) != 0U) == picture_) ? color::white : color::black;
   }
 
 
@@ -386,11 +400,11 @@ private:
 
 
   /**
-   * Ink (black) if the color is dark, color::none is white paper
+   * Ink (black) if the color is light, in the picture mode if it is dark; color::none is always white paper
    */
-  static inline bool is_ink(color::value_type c)
+  inline bool is_ink(color::value_type c) const
   {
-    return (c != color::none) && (color::color_to_L8(c) < 128U);
+    return (c != color::none) && ((color::color_to_L8(c) < 128U) == picture_);
   }
 
   /**

@@ -33,6 +33,8 @@
 // Lines, boxes and filled primitives are written directly into the planes.
 // A color is mapped to the nearest of the six; set_dither(true) spreads the error with an ordered
 // 8 x 8 pattern instead, for pictures.
+// Black and white are swapped, a screen which is made for a dark display is black on white paper;
+// picture_mode() leaves the colors of a picture as they are.
 // All orientations are done in software. See doc/EPD_1IN69E.md for the programming summary.
 //
 // The controllers are not documented by the panel's datasheet: commands and sequence are those of the
@@ -140,6 +142,7 @@ private:
   bool                  ready_;                             // controllers set up with the panel's own values
   bool                  dirty_;                             // framebuffer changed since the last refresh
   bool                  dither_;                            // ordered dither instead of the nearest color
+  bool                  picture_;                           // picture mode: black and white are not swapped
   std::uint8_t          vcom_;                              // values of the OTP memory
   std::uint8_t          power_[OTP_POWER_SIZE];
   std::uint8_t          fb_[Planes][PLANE_SIZE];
@@ -159,6 +162,7 @@ public:
     , ready_(false)
     , dirty_(true)
     , dither_(false)
+    , picture_(false)
     , vcom_(0U)
     , power_()
   {
@@ -306,6 +310,16 @@ protected:
   // G R A P H I C   F U N C T I O N S
   //
 
+  /**
+   * Picture mode: the colors are meant as they are, black and white are not swapped
+   * \param enable True for a picture, false for normal drawing (default)
+   */
+  virtual void picture_mode(bool enable = true)
+  {
+    picture_ = enable;
+  }
+
+
   virtual void pixel_set(vertex_type vertex, color::value_type color)
   {
     if (!screen_is_inside(vertex)) {
@@ -326,7 +340,7 @@ protected:
     }
     const vertex_type p = to_phys(vertex);
     const std::uint8_t b = fb_[plane_of(p.x)][index_of(p)];
-    switch (is_left(p.x) ? (b >> 4U) : (b & 0x0FU)) {
+    switch (swap(static_cast<std::uint8_t>(is_left(p.x) ? (b >> 4U) : (b & 0x0FU)))) {
       case PIXEL_BLACK  : return color::argb(0x00U, 0x00U, 0x00U);
       case PIXEL_YELLOW : return color::argb(0xFFU, 0xFFU, 0x00U);
       case PIXEL_RED    : return color::argb(0xFFU, 0x00U, 0x00U);
@@ -493,15 +507,28 @@ private:
 
 
   /**
+   * Swap black and white, the other colors stay as they are; nothing is swapped in the picture mode
+   */
+  inline std::uint8_t swap(std::uint8_t code) const
+  {
+    if (!picture_) {
+      if (code == PIXEL_BLACK) { return PIXEL_WHITE; }
+      if (code == PIXEL_WHITE) { return PIXEL_BLACK; }
+    }
+    return code;
+  }
+
+
+  /**
    * Pixel code of a color, color::none is white paper
    */
-  static inline std::uint8_t to_pixel(color::value_type c)
+  inline std::uint8_t to_pixel(color::value_type c) const
   {
     if (c == color::none) {
       return PIXEL_WHITE;
     }
-    return nearest(static_cast<std::int32_t>(color::get_red(c)), static_cast<std::int32_t>(color::get_green(c)),
-                   static_cast<std::int32_t>(color::get_blue(c)));
+    return swap(nearest(static_cast<std::int32_t>(color::get_red(c)), static_cast<std::int32_t>(color::get_green(c)),
+                        static_cast<std::int32_t>(color::get_blue(c))));
   }
 
 
@@ -511,7 +538,7 @@ private:
    * \param x Panel column
    * \param y Panel row
    */
-  static std::uint8_t to_pixel_dithered(color::value_type c, std::int16_t x, std::int16_t y)
+  std::uint8_t to_pixel_dithered(color::value_type c, std::int16_t x, std::int16_t y) const
   {
     if (c == color::none) {
       return PIXEL_WHITE;
@@ -521,8 +548,8 @@ private:
     const unsigned u = static_cast<unsigned>(x) ^ v;
     const unsigned m = ((u & 1U) << 5U) | ((v & 1U) << 4U) | ((u & 2U) << 2U) | ((v & 2U) << 1U) | ((u & 4U) >> 1U) | ((v & 4U) >> 2U);
     const std::int32_t offset = static_cast<std::int32_t>(m) * 4 - 126;       // -126 .. 126
-    return nearest(static_cast<std::int32_t>(color::get_red(c)) + offset, static_cast<std::int32_t>(color::get_green(c)) + offset,
-                   static_cast<std::int32_t>(color::get_blue(c)) + offset);
+    return swap(nearest(static_cast<std::int32_t>(color::get_red(c)) + offset, static_cast<std::int32_t>(color::get_green(c)) + offset,
+                        static_cast<std::int32_t>(color::get_blue(c)) + offset));
   }
 
 

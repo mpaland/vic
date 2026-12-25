@@ -70,21 +70,27 @@ class image : public base
   // output of the decoders: the pixels are set by a drawing context, the image is presented when it is done
   class output_type : public ::vicpic::output
   {
-    dc* dc_;
+    dc*  dc_;
+    bool picture_;    // the pixels are a picture, else an icon which is drawn like text
 
   public:
     output_type()
       : dc_(nullptr)
+      , picture_(false)
     { }
 
-    inline void set_target(dc& _dc)
+    inline void set_target(dc& _dc, bool picture)
     {
-      dc_ = &_dc;
+      dc_      = &_dc;
+      picture_ = picture;
     }
 
     virtual void pixel(std::int16_t x, std::int16_t y, ::vicpic::color_type c) override
     {
+      // only around the pixel, other output may be drawn between the packets of a stream
+      dc_->picture_mode(picture_);
       dc_->pixel_set({ x, y }, c);
+      dc_->picture_mode(false);
     }
 
     virtual void done(::vicpic::result_type) override
@@ -125,12 +131,13 @@ class image : public base
 
   /**
    * Get the decoders of the arrays, there is one instance for all image widgets
+   * \param picture True for a picture, false for an icon (L1 and XPM) which is drawn like text
    * \return Decoders, their output draws to this widget
    */
-  array_decoder_type& array_decoder()
+  array_decoder_type& array_decoder(bool picture)
   {
     static array_decoder_type instance;
-    instance.output.set_target(dc_);
+    instance.output.set_target(dc_, picture);
     return instance;
   }
 
@@ -182,7 +189,7 @@ public:
     , file_output_()
     , file_decoder_(nullptr)
   {
-    file_output_.set_target(dc_);
+    file_output_.set_target(dc_, true);
   }
 
 
@@ -200,7 +207,7 @@ public:
     , file_output_()
     , file_decoder_(&decoder)
   {
-    file_output_.set_target(dc_);
+    file_output_.set_target(dc_, true);
   }
 
 
@@ -245,7 +252,7 @@ public:
         // unsupported format
         return;
     }
-    array_decoder_type& dec = array_decoder();
+    array_decoder_type& dec = array_decoder(format != color::format_L1);
     dec.raw.set(width, height, type, dc_.get_color());
     dec.raw.begin(box, ::vicpic::original);
     (void)dec.raw.write(data, size);
@@ -266,7 +273,7 @@ public:
     const std::uint16_t       height  = xpm_number(header);
     const std::uint32_t       strings = 1U + xpm_number(header) + height;
     const ::vicpic::rect_type box     = set_rect(origin, width, height);
-    array_decoder_type&       dec     = array_decoder();
+    array_decoder_type&       dec     = array_decoder(false);
     dec.xpm.begin(box, ::vicpic::original);
     // the decoder takes the text of an XPM file: the strings in quotes
     for (std::uint32_t i = 0U; (i < strings) && (dec.xpm.result() == ::vicpic::need_data); ++i) {

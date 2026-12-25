@@ -93,6 +93,8 @@ EPD_1IN69E(io::handle_type device);
 - `present()` runs a refresh only when something changed. Draw a whole picture under `dc::present_lock()`.
 - Every wait for BUSY has a limit (5 s in the init, 45 s for a refresh). The panel is not refreshed with values that could
   not be read: an answer with all bits equal (a line that stands still) counts as not read.
+- Black and white are swapped, a screen which is made for a dark display is black on white paper. In the picture mode
+  (`picture_mode()`) they are not, the other colors and `color::none` (white paper) are the same in both.
 - Cyan and magenta are nearest to blue.
 
 io layer:
