@@ -198,6 +198,20 @@ Keep the focus on the keyboard: NEXT / PREV wrap around at the last / first key,
 the focus on. The owner of the keyboard ends the entry, as the modal [textinput](/vic/reference/widgets/textinput/)
 does.
 
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the keyboard a new rect, e.g. the box of a [layout](/vic/reference/layout/#widgets) part: `rect` is set, the
+keys share it. `gap`, `radius` and the font stay: a caption which reaches over the edge of the keyboard is
+cut there, a key below 5 pixel shows no symbol. Nothing is drawn, `init()` draws the keyboard there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new rect of the keyboard |
+
 ### redraw
 
 ```cpp

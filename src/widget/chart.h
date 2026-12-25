@@ -62,6 +62,8 @@
 // - color_bg clears the plot and the labels (color::none draws over the background, but then the chart can't erase
 //   its old values), color_border frames the plot, color_grid / color_border color::none for none
 // - drawing order: background, areas, grid, thresholds, bars, lines, points
+// - place() gives the chart a new rect, plot and labels are laid out anew in it. Pen widths, point radii and the
+//   font stay. A rect which has no room for the labels beside a plot shows the plot only
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -158,6 +160,7 @@ private:
   std::uint8_t    halo_;        // pixels a line or point reaches beyond its vertex
   bool            aa_;          // anti aliasing
   bool            bars_;        // bar series present: the points are in the center of their slot
+  bool            labels_;      // the rect has room for the labels
   rect_type       plot_;        // plot rect incl. the frame
   rect_type       inner_;       // plot rect inside the frame
   rect_type       area_;        // value area: inner rect minus the halo
@@ -183,6 +186,7 @@ protected:
     , halo_(1U)
     , aa_(false)
     , bars_(false)
+    , labels_(false)
   {
     if (config_.series_count > series) {
       config_.series_count = series;
@@ -212,10 +216,31 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there.
+   * Plot and labels are laid out anew in the rect
+   * \param rect The new rect of the widget incl. the labels
+   */
+  void place(const rect_type& rect)
+  {
+    config_.rect = rect;
+    if (config_.rect.right < config_.rect.left) {
+      config_.rect.right = config_.rect.left;
+    }
+    if (config_.rect.bottom < config_.rect.top) {
+      config_.rect.bottom = config_.rect.top;
+    }
+    layout();
+  }
+
+
+  /**
    * Redraw the widget: labels, frame and plot
    */
   void redraw()
   {
+    if (!visible()) {
+      return;
+    }
     dc_.present_lock();
     if (config_.color_bg != color::none) {
       // label column and row
@@ -340,6 +365,13 @@ public:
     }
     if (count > points_) {
       count = points_;
+    }
+    if (!visible()) {
+      // hidden: the values are taken, nothing is drawn
+      for (std::uint16_t i = 0U; i < count; ++i) {
+        at(series, i) = values[i];
+      }
+      return;
     }
     dc_.present_lock();
     for (std::uint16_t i = 0U; i < count; ) {
@@ -562,6 +594,7 @@ private:
   {
     const rect_type& r = config_.rect;
     std::int16_t lw = 0, lh = 0;
+    labels_ = false;
     if (!!config_.font) {
       // the label column is as wide as the wider range limit, the label row as high as the font
       tc_.set_font(*config_.font);
@@ -575,6 +608,11 @@ private:
       lw = static_cast<std::int16_t>(max16(lw, ext.width()) + 2);
       if (!!config_.x_labels && !!config_.x_label_count) {
         lh = static_cast<std::int16_t>(tc_.char_height() + 1U);
+      }
+      // the labels need the rect to be wider than the label column and as high as a value label and as the label row
+      labels_ = (lw < r.width()) && (tc_.char_height() <= r.height()) && (lh <= r.height());
+      if (!labels_) {
+        lw = lh = 0;
       }
     }
     plot_  = { static_cast<std::int16_t>(r.left + lw), r.top, r.right, static_cast<std::int16_t>(r.bottom - lh) };
@@ -675,7 +713,7 @@ private:
   void render(rect_type clip)
   {
     clip = { max16(clip.left, inner_.left), max16(clip.top, inner_.top), min16(clip.right, inner_.right), min16(clip.bottom, inner_.bottom) };
-    if ((clip.left >= clip.right) || (clip.top >= clip.bottom)) {
+    if (!visible() || (clip.left >= clip.right) || (clip.top >= clip.bottom)) {
       return;
     }
     const bool         index_mode = config_.mode != xy;
@@ -817,7 +855,7 @@ private:
    */
   void labels()
   {
-    if (!config_.font) {
+    if (!labels_) {
       return;
     }
     tc_.set_font(*config_.font);
@@ -834,7 +872,7 @@ private:
       tc_.get_extend(ext, reinterpret_cast<const std::uint8_t*>(buf));
       std::int16_t y = static_cast<std::int16_t>(area_.bottom - 1 - grid(k, config_.div_y, area_.height()) - fh / 2);
       y = max16(min16(y, static_cast<std::int16_t>(config_.rect.bottom - fh)), config_.rect.top);
-      tc_.out({ static_cast<std::int16_t>(plot_.left - 2 - ext.width()), y }, reinterpret_cast<const std::uint8_t*>(buf));
+      tc_.out({ max16(plot_.left - 2 - ext.width(), config_.rect.left), y }, reinterpret_cast<const std::uint8_t*>(buf));
     }
 
     // x labels centered below the points
@@ -854,6 +892,9 @@ private:
                        (cnt > 1U) ? static_cast<std::int16_t>(x0 + (static_cast<std::int32_t>(x1 - x0) * k + (cnt - 1) / 2) / (cnt - 1)) :
                        static_cast<std::int16_t>((x0 + x1) / 2);
       tc_.get_extend(ext, reinterpret_cast<const std::uint8_t*>(text));
+      if (ext.width() > config_.rect.width()) {
+        continue;     // no room for this label
+      }
       x = static_cast<std::int16_t>(x - ext.width() / 2);
       x = max16(min16(x, static_cast<std::int16_t>(config_.rect.right - ext.width())), config_.rect.left);
       tc_.out({ x, static_cast<std::int16_t>(plot_.bottom + 1) }, reinterpret_cast<const std::uint8_t*>(text));

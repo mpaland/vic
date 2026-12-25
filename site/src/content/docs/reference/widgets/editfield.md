@@ -157,6 +157,19 @@ bool is_cursor_shown() const;
 Show or hide the cursor, e.g. to show which field is edited or to let the cursor blink. It is visible after
 construction.
 
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the field a new rect, e.g. the box of a [layout](/vic/reference/layout/#widgets) part: `rect` is set, the text
+is scrolled anew, so the cursor is visible in it. Nothing is drawn, `init()` draws the widget there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new rect of the widget |
+
 ### redraw
 
 ```cpp

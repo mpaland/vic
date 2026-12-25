@@ -58,11 +58,16 @@ namespace head {
  * \param Screen_Size_X (Virtual) screen width
  * \param Screen_Size_Y (virtual) screen height
  * \param Head_Count Number of used heads, all heads MUST be given in the ctor initializer list
+ *
+ * The pixel density (drv::screen_density()) is that of the first head.
  */
 template<std::uint16_t Screen_Size_X, std::uint16_t Screen_Size_Y, std::size_t Head_Count>
 class multihead : public drv
 {
 public:
+  // the screen as constants, the density is a constant of the heads
+  static constexpr std::uint16_t width  = Screen_Size_X;    // screen width in pixels
+  static constexpr std::uint16_t height = Screen_Size_Y;    // screen height in pixels
 
   /**
    * Head definition for initializer list of ctor
@@ -119,7 +124,10 @@ public:
    */
   multihead(const std::initializer_list<head_type>& il)
     : drv(Screen_Size_X, Screen_Size_Y,
-          Screen_Size_X, Screen_Size_Y)
+          Screen_Size_X, Screen_Size_Y,
+          0, 0,
+          orientation_0,
+          (il.begin() != il.end()) ? il.begin()->head.screen_density() : static_cast<std::uint16_t>(127U))   // the pixel density is that of the first head
     , count_(0U)
     , is_graphic_(false)
   {

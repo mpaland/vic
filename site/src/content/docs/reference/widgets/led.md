@@ -131,6 +131,20 @@ Enable anti aliasing for the round shape and the border, default is off. The wid
 |---|---|
 | `enable` | True to enable anti aliasing |
 
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the widget its place, e.g. the box of a [layout](/vic/reference/layout/#widgets) part: `center` is the center of
+the rect and `radius` half its shorter side, so the LED is inside the rect. Nothing is drawn, `init()` draws the widget
+there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new place of the widget |
+
 ### redraw
 
 ```cpp

@@ -408,3 +408,22 @@ TEST_CASE(drv_blit_fallback)
   h.blit_fallback({ 3, 3, 3, 5 }, block, 4U);
   CHECK_EQ(h.pixel_set_count(), 2U);
 }
+
+
+// the pixel density of a display: a head hands it to the drv ctor, 127 pixels per inch if it does not
+TEST_CASE(drv_screen_density)
+{
+  exposed<4, 4> h;
+  CHECK_EQ(h.screen_density(), 127U);
+  const drv& d = h;
+  CHECK_EQ(d.screen_density(), 127U);
+
+  head::memory<4, 4, 4, 4, 261U> dense;
+  CHECK_EQ(dense.screen_density(), 261U);
+  CHECK_EQ(dense.screen_width(), 4U);
+  CHECK_EQ(dense.screen_height(), 4U);
+
+  // a density of 0 makes no sense, it is taken as the default
+  head::memory<4, 4, 4, 4, 0U> none;
+  CHECK_EQ(none.screen_density(), 127U);
+}

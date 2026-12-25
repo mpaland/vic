@@ -42,6 +42,7 @@
 // - quiet_zone is the light margin around the code in modules, 4 by the standard, most scanners read 2
 // - color_fg is the color of the dark modules, color_bg the color of the light modules, the quiet zone and the rest
 //   of the rect, scanners need a dark code on a light background. An e-paper head does not swap them (picture mode)
+// - place() gives the widget a new rect, the module size follows it. show(false) hides it
 //
 // Behavior:
 // - set_text() encodes the text in the smallest mode which holds all its chars: numeric (digits only), alphanumeric
@@ -152,7 +153,7 @@ public:
       version_ = version;
       redraw();
     }
-    else {
+    else if (visible()) {
       const std::uint16_t bytes = static_cast<std::uint16_t>((get_size() * get_size() + 7U) / 8U);
       for (std::uint16_t i = 0U; i < bytes; ++i) {
         if (matrix_[front_][i] != matrix_[!front_][i]) {
@@ -202,10 +203,24 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there.
+   * The code is centered in the place with the biggest module size which fits
+   * \param rect The new place of the widget
+   */
+  void place(const rect_type& rect)
+  {
+    config_.rect = rect;
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
+    if (!visible()) {
+      return;
+    }
     dc_.present_lock();
     dc_.picture_mode();
     if (config_.color_bg != color::none) {

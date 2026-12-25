@@ -131,6 +131,90 @@ inline std::int16_t value_to_angle(std::int16_t value, std::int16_t range_lower,
 
 
 /**
+ * Cut a text which is wider than its room and end it with three dots, used by the widgets with a single line of text.
+ * Three dots, as the small bitmap fonts have no ellipsis char. If not even the dots fit, fewer dots are taken.
+ * \param _tc Text context with the font of the text selected
+ * \param text Zero terminated UTF-8 text
+ * \param width Room for the text in pixels
+ * \param buf Buffer for the cut text
+ * \param buf_size Size of the buffer, a longer text is cut to it
+ * \return The text itself if it fits (the buffer is not used), else the buffer with the cut text
+ */
+inline const char* fit_text(tc& _tc, const char* text, std::int16_t width, char* buf, std::size_t buf_size)
+{
+  rect_type ext;
+  _tc.get_extend(ext, reinterpret_cast<const std::uint8_t*>(text));
+  if ((ext.width() <= width) || (buf_size < 4U)) {
+    return text;
+  }
+  // take char by char as long as the text with the dots fits
+  std::size_t len = 0U;
+  for (;;) {
+    // the next char, an UTF-8 char is not split. An inline color escape (\aRRGGBB) in front of it goes with it
+    std::size_t n = len;
+    while (text[n] == '\a') {
+      ++n;
+      for (std::uint_fast8_t i = 0U; (i < 6U) && (text[n] != 0); ++i) {
+        ++n;
+      }
+    }
+    if (text[n] != 0) {
+      ++n;
+      while ((static_cast<std::uint8_t>(text[n]) & 0xC0U) == 0x80U) {
+        ++n;
+      }
+    }
+    if ((n == len) || (n + 4U > buf_size)) {
+      break;
+    }
+    for (std::size_t i = 0U; i < n; ++i) {
+      buf[i] = text[i];
+    }
+    buf[n] = '.'; buf[n + 1U] = '.'; buf[n + 2U] = '.'; buf[n + 3U] = 0;
+    _tc.get_extend(ext, reinterpret_cast<const std::uint8_t*>(buf));
+    if (ext.width() > width) {
+      break;
+    }
+    len = n;
+  }
+  for (std::size_t i = 0U; i < len; ++i) {
+    buf[i] = text[i];
+  }
+  // the dots, as many as fit
+  std::size_t dots = 3U;
+  for (;;) {
+    for (std::size_t i = 0U; i < dots; ++i) {
+      buf[len + i] = '.';
+    }
+    buf[len + dots] = 0;
+    _tc.get_extend(ext, reinterpret_cast<const std::uint8_t*>(buf));
+    if ((ext.width() <= width) || (dots == 0U)) {
+      break;
+    }
+    --dots;
+  }
+  return buf;
+}
+
+
+/**
+ * Scale a pixel value of a widget configuration with the size of the widget, used by place()
+ * \param value The value
+ * \param to New size
+ * \param from Old size
+ * \return The scaled value, rounded. A value above 0 stays at least 1
+ */
+inline std::int32_t scale_value(std::int32_t value, std::int32_t to, std::int32_t from)
+{
+  if ((from <= 0) || (value <= 0) || (to < 0)) {
+    return value;
+  }
+  const std::int32_t v = (value * to + from / 2) / from;
+  return v < 1 ? 1 : v;
+}
+
+
+/**
  * Widget base class
  */
 class base
@@ -151,6 +235,7 @@ protected:
   event_handler_type  event_handler_;   // event handler, nullptr for none
   void*               event_arg_;       // event handler argument
   bool                event_enabled_;   // false: the widget is skipped by event()
+  bool                visible_;         // false: the widget is hidden, see show()
 
 public:
   /**
@@ -163,6 +248,7 @@ public:
     , event_handler_(nullptr)
     , event_arg_(nullptr)
     , event_enabled_(true)
+    , visible_(true)
   {
     // register ctrl
     if (!*get_root()) {
@@ -260,7 +346,7 @@ public:
   static base* focus(event_type ev)
   {
     base* const f = *get_focused();
-    const bool  active = !!f && f->event_enabled_;   // a disabled widget (e.g. covered by a page) keeps no focus
+    const bool  active = !!f && f->event_enabled_ && f->visible_;   // a disabled widget (e.g. covered by a page) or a hidden one keeps no focus
     if (!active && (ev != event_next) && (ev != event_prev)) {
       return nullptr;
     }
@@ -282,7 +368,7 @@ public:
     base* c = f;
     for (; n > 0U; --n) {
       c = (ev == event_prev) ? chain_prev(c) : chain_next(c);
-      if (c->event_enabled_ && c->on_focus(ev)) {
+      if (c->event_enabled_ && c->visible_ && c->on_focus(ev)) {
         *get_focused() = c;
         if (active && (f != c)) {
           f->init();      // a disabled widget is not redrawn, it may be covered
@@ -291,8 +377,9 @@ public:
         return c;
       }
     }
-    *get_focused() = f;
-    return f;
+    // no other widget takes the focus: it stays where it is, a hidden widget loses it
+    *get_focused() = (!!f && f->visible_) ? f : nullptr;
+    return *get_focused();
   }
 
 
@@ -325,6 +412,29 @@ public:
   inline void event_enable(bool enable = true)
   {
     event_enabled_ = enable;
+  }
+
+
+  /**
+   * Show or hide the widget. A hidden widget draws nothing, gets no event and no focus. Its values can still be
+   * set, they are drawn when it is shown again.
+   * The call itself draws nothing: after show(true) call init() to draw the widget, after show(false) the
+   * application clears the place of the widget if it is not drawn over anyway.
+   * A layout hides the widgets of the parts which a screen has no room for, see layout.h
+   * \param on False to hide the widget
+   */
+  inline void show(bool on = true)
+  {
+    visible_ = on;
+  }
+
+
+  /**
+   * Returns true if the widget is shown, see show()
+   */
+  inline bool visible() const
+  {
+    return visible_;
   }
 
 
@@ -382,7 +492,7 @@ protected:
   {
     base* found = nullptr;
     for (base* b = *get_root(); b != nullptr; b = b->next_) {
-      if (b->event_enabled_ && b->is_inside(vertex)) {
+      if (b->event_enabled_ && b->visible_ && b->is_inside(vertex)) {
         found = b;
       }
     }

@@ -48,8 +48,9 @@ sb.set_value(3500);
 | `color_button` | `color::value_type` | Background of the minus / plus cells |
 | `color_border` | `color::value_type` | Border color of the buttons, `color::none` for no border |
 
-The minus and plus cells are squares at the left and right end, as wide as the rect is high. The signs are drawn as
-boxes, so the font needs no sign glyphs. The initial value is `range_lower`.
+The minus and plus cells are squares at the left and right end, as wide as the rect is high. A rect which is less
+than two cells wide is shared by them. The signs are drawn as boxes, so the font needs no sign glyphs. A value which
+reaches over the edge of the widget is cut there. The initial value is `range_lower`.
 
 ## Member functions
 
@@ -117,6 +118,19 @@ Set a new step.
 | Parameter | Description |
 |---|---|
 | `step` | Step per tap |
+
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the spinbox a new rect, e.g. the box of a [layout](/vic/reference/layout/#widgets) part: `rect` is set, the
+minus and plus cells follow its height. Nothing is drawn, `init()` draws the widget there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new rect of the widget |
 
 ### redraw
 

@@ -108,6 +108,21 @@ Enable anti aliasing for the rounded track and the knob, default is off. The wid
 |---|---|
 | `enable` | True to enable anti aliasing |
 
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the widget its place, e.g. the box of a [layout](/vic/reference/layout/#widgets) part: `origin`, `x_size` and
+`y_size` are set to the rect. The corner radius of the track and the knob follow the height of the rect. In a rect
+which is higher than wide they follow its width, the knob is centered in the height then. Nothing is drawn, `init()`
+draws the widget there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new place of the widget |
+
 ### redraw
 
 ```cpp

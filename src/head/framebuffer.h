@@ -59,6 +59,8 @@ namespace head {
  * \param Screen_Size_Y Screen (buffer) height, must match the bound head
  * \param Plane_Count Number of planes, drawing and display plane can differ (double buffering)
  * \param Format Storage format of the buffer: format_ARGB8888, format_RGB565, format_RGB332 or format_L1
+ *
+ * The pixel density (drv::screen_density()) is that of the bound head, so it is stated once, at the display.
  */
 template<std::uint16_t Screen_Size_X, std::uint16_t Screen_Size_Y, std::size_t Plane_Count = 1U, color::format_type Format = color::format_ARGB8888>
 class framebuffer : public drv
@@ -76,14 +78,20 @@ class framebuffer : public drv
   static const std::size_t LINE_PIXELS = Screen_Size_X < 64U ? Screen_Size_X : 64U;   // transfer chunk
 
 public:
+  // the screen as constants, the density is a constant of the bound head
+  static constexpr std::uint16_t width  = Screen_Size_X;    // screen width in pixels
+  static constexpr std::uint16_t height = Screen_Size_Y;    // screen height in pixels
 
   /**
    * ctor
-   * \param head The bound head
+   * \param head The bound head, it must be constructed before the framebuffer
    */
   framebuffer(drv& head)
     : drv(Screen_Size_X, Screen_Size_Y,
-          Screen_Size_X, Screen_Size_Y)
+          Screen_Size_X, Screen_Size_Y,
+          0, 0,
+          orientation_0,
+          head.screen_density())            // the pixel density is that of the display behind the framebuffer
     , head_(head)
     , plane_active_(0U)
     , plane_display_(0U)

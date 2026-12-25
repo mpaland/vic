@@ -18,13 +18,15 @@ starts a full refresh of about 18 s.
 ## Template parameters
 
 ```cpp
-template<drv::orientation_type Orientation = drv::orientation_0>
+template<drv::orientation_type Orientation = drv::orientation_0,
+         std::uint16_t Density = 127U>
 class EPD_1IN69E;
 ```
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
 | `Orientation` | `drv::orientation_type` | `orientation_0` | orientation, done in software |
+| `Density` | `std::uint16_t` | 127 | pixels per inch of the panel, for the [layout](/vic/reference/layout/#density-and-fonts). 127: one layout unit (0.2 mm) is one pixel |
 
 ## Constructor
 

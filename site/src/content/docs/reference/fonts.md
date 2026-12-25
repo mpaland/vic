@@ -131,6 +131,24 @@ no rounding error adds up along a line.
 vector fonts only, that is less than half of the data (see the table above). See
 [Configuration](/vic/reference/config/).
 
+### A vector font at a given size
+
+```cpp
+static const vic::font::Montserrat_vec montserrat;
+static const vic::font::sized          text_font(montserrat, 24);   // 24 pixel line height
+
+label_cfg.font = &text_font;      // a widget draws its text at this size
+tc.set_font(text_font);           // the same as tc.set_font(montserrat, 24U)
+```
+
+`vic::font::sized` (`font.h`) is a vector font at a fixed size, as a font of its own. It is for everything which
+takes a font and no size, like the `font` of a widget configuration. `sized(font, size)`: `size` is the line height
+in pixel (1 to 255), 0 keeps the default size of the font. A bitmap font has one size and is taken as it is. The
+font given to it must stay valid.
+
+With the [layout engine](/vic/reference/layout/#density-and-fonts) the size comes from the design, so a text has
+the same physical size on every display: `vic::font::sized text_font(montserrat, page.px(12));`
+
 ## Font structures
 
 ### `font_type`

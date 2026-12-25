@@ -41,6 +41,7 @@
 // - x_size is always the complete size in x-direction
 // - y_size is always the complete size in y-direction
 // - if border color is set, the border is one pixel wide and part of x_size * y_size
+// - place() gives the widget a new place: origin, x_size and y_size. show(false) hides it
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -187,10 +188,25 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there
+   * \param rect The new place of the widget, the border (if any) is part of it
+   */
+  void place(const rect_type& rect)
+  {
+    config_.origin = { rect.left, rect.top };
+    config_.x_size = static_cast<std::uint16_t>(rect.right  > rect.left ? rect.right  - rect.left : 0);
+    config_.y_size = static_cast<std::uint16_t>(rect.bottom > rect.top  ? rect.bottom - rect.top  : 0);
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
+    if (!visible()) {
+      return;
+    }
     dc_.present_lock();
     // render the border
     if (config_.color_border != color::none) {
@@ -296,6 +312,11 @@ private:
    */
   void render(std::int16_t pos, bool refresh = false)
   {
+    if (!visible()) {
+      // hidden: only the position is taken
+      pos_ = pos;
+      return;
+    }
     const rect_type    in     = inner_rect();
     const std::int16_t length = horizontal() ? in.width() : in.height();
     const std::int16_t bar    = bar_length(pos, length);

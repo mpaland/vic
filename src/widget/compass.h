@@ -39,6 +39,9 @@
 // - every heading change redraws the whole disc (within a present lock), so there is no sprite RAM,
 //   but it costs the disc pixels on slow displays
 // - anti_aliasing_enable() smooths the ring, the ticks and the pointer
+// - place() gives the widget a new place: center is the middle of the box, radius half its shorter side less
+//   the pixel by which the pointer rises above the ring. A place below 11 pixel has no room for the pointer,
+//   nothing is drawn there. show(false) hides it
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -72,6 +75,7 @@ private:
   tc            tc_;        // text context
   config_type   config_;    // configuration
   std::int16_t  heading_;   // heading in degree, 0 - 359
+  bool          room_;      // false: the place is too small for the pointer, nothing is drawn
 
 
 public:
@@ -86,6 +90,7 @@ public:
     , tc_(dc_)
     , config_(config)
     , heading_(0)
+    , room_(true)
   { }
 
 
@@ -134,10 +139,32 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there.
+   * The rose sits in the middle of the place, its radius is half the shorter side less the pixel by which the
+   * pointer rises above the ring. The ticks and the place of the letters follow the radius, the pointer and the
+   * font have a fixed size: a place below 11 pixel has no room for the pointer, nothing is drawn there
+   * \param rect The new place of the widget
+   */
+  void place(const rect_type& rect)
+  {
+    const std::int32_t w = rect.right  > rect.left ? rect.right  - rect.left : 0;
+    const std::int32_t h = rect.bottom > rect.top  ? rect.bottom - rect.top  : 0;
+    // the rose is 2 * radius + 1 wide, the pointer is 9 pixel wide and begins one pixel above the ring
+    const std::int32_t r = ((w < h ? w : h) - 1) / 2 - 1;
+    room_          = r >= 4;
+    config_.center = { static_cast<std::int16_t>(rect.left + w / 2), static_cast<std::int16_t>(rect.top + h / 2) };
+    config_.radius = static_cast<std::uint16_t>(room_ ? r : 0);
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
+    if (!visible() || !room_) {
+      return;
+    }
     const vertex_type  c = config_.center;
     const std::int16_t r = static_cast<std::int16_t>(config_.radius);
 

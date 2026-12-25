@@ -42,6 +42,8 @@
 //   (then the text is drawn over the old one, use it for static texts only)
 // - inline color escapes ("\aRRGGBB") in the text are supported
 // - the text is redrawn only when it changes, so set_text()/set_value() can be called every frame
+// - a text which is wider than the cell is cut and ends with three dots. The cell must be as high as the font
+// - place() gives the widget a new cell: origin, x_size and y_size. show(false) hides it
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -185,10 +187,25 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there
+   * \param rect The new place of the widget
+   */
+  void place(const rect_type& rect)
+  {
+    config_.origin = { rect.left, rect.top };
+    config_.x_size = static_cast<std::uint16_t>(rect.right  > rect.left ? rect.right  - rect.left : 0);
+    config_.y_size = static_cast<std::uint16_t>(rect.bottom > rect.top  ? rect.bottom - rect.top  : 0);
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
+    if (!visible()) {
+      return;
+    }
     const rect_type in = inner_rect();
 
     dc_.present_lock();
@@ -203,8 +220,11 @@ public:
     if ((text_[0] != 0) && !!config_.font) {
       tc_.set_font(*config_.font);
       tc_.set_color(config_.color_text);
+      // a text which is wider than the cell is cut and ends with three dots
+      char buf[VIC_WIDGET_LABEL_MAX_LEN + 4U];
+      const char* const text = fit_text(tc_, text_, in.width(), buf, sizeof(buf));
       rect_type ext;
-      tc_.get_extend(ext, reinterpret_cast<const std::uint8_t*>(text_));
+      tc_.get_extend(ext, reinterpret_cast<const std::uint8_t*>(text));
       std::int16_t x = in.left;
       switch (config_.align) {
         case align_center : x = static_cast<std::int16_t>(in.left + (in.width() - ext.width()) / 2); break;
@@ -212,7 +232,7 @@ public:
         default           : break;
       }
       const std::int16_t y = static_cast<std::int16_t>(in.top + (in.height() - ext.height()) / 2);
-      tc_.out({ x, y }, reinterpret_cast<const std::uint8_t*>(text_));
+      tc_.out({ x, y }, reinterpret_cast<const std::uint8_t*>(text));
     }
     dc_.present_lock(false);
   }

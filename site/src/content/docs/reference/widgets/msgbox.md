@@ -150,6 +150,14 @@ Show a message: lay out the box, take the focus, and draw the box over the scree
 Caption, text, buttons and XPM are not copied, they must stay valid while the box is open. A `show()` on an open box
 first closes it with `RESULT_NONE`. Pass `ICON_NONE` for no icon: a plain 0 is ambiguous between the two overloads.
 
+```cpp
+void show(bool on = true);
+```
+
+Show or hide the widget, like `show()` of every widget. It does not open or close the box: a hidden box draws
+nothing and gets no event, after `show(true)` `init()` draws the box if it is open. The box has no `place()`, it
+arranges itself on the screen.
+
 ### close
 
 ```cpp

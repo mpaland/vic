@@ -42,6 +42,8 @@
 //   Set it if the color or the document changes, else the anti aliased edges are blended twice
 // - Ram_Size is the RAM buffer of the renderer, 512 byte render an icon of 48 x 48 pixel in one band.
 //   A smaller buffer makes the rendering slower, never fail
+// - place() gives the widget a new box: origin, width and height, the document is fitted into it.
+//   show(false) hides it
 //
 // Profile:
 // vic configures SVGIN with the micro profile SVG_PROFILE_MICRO by default:
@@ -188,10 +190,25 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there
+   * \param rect The new box, the document is fitted and centered into it
+   */
+  void place(const rect_type& rect)
+  {
+    config_.origin = { rect.left, rect.top };
+    config_.width  = static_cast<std::uint16_t>(rect.right  > rect.left ? rect.right  - rect.left : 0);
+    config_.height = static_cast<std::uint16_t>(rect.bottom > rect.top  ? rect.bottom - rect.top  : 0);
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
+    if (!visible()) {
+      return;
+    }
     const rect_type box = outer_rect();
     dc_.present_lock();
     if (config_.color_bg != color::none) {

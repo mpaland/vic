@@ -39,6 +39,8 @@
 //   track (it is needed to erase the segment)
 // - a step draws only the changed sectors, with anti_aliasing_enable() the complete ring is
 //   redrawn on every step: the ring and two pixel around it are erased with color_bg first
+// - place() gives the widget a new place: center is the middle of the box, radius half its shorter side (one
+//   pixel less with a color_bg, for the erased edge), ring_width is scaled with the radius. show(false) hides it
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -72,6 +74,9 @@ private:
   config_type   config_;    // configuration
   std::int16_t  pos_;       // start angle of the segment in compass degrees, 0 - 359
   bool          aa_;        // anti aliasing, full redraw on every step
+  bool          room_;      // false: the place is too small for the ring, nothing is drawn
+  std::uint16_t radius_;    // radius of the constructor, place() scales from it
+  std::uint8_t  width_;     // ring width of the constructor
 
 
 public:
@@ -86,6 +91,9 @@ public:
     , config_(config)
     , pos_(0)
     , aa_(false)
+    , room_(true)
+    , radius_(config.radius)
+    , width_(config.ring_width)
   {
     if ((config_.sweep == 0U) || (config_.sweep > 359U)) {
       config_.sweep = 90U;
@@ -111,7 +119,7 @@ public:
     const std::int32_t sweep = config_.sweep;
     const std::int32_t old   = pos_;
     pos_ = static_cast<std::int16_t>((((old + s) % 360) + 360) % 360);
-    if (s == 0) {
+    if ((s == 0) || !visible() || !room_) {
       return;
     }
     if (aa_) {
@@ -171,10 +179,33 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there.
+   * The ring sits in the middle of the place, its radius is half the shorter side and ring_width is scaled with
+   * the radius. With a color_bg one pixel around the ring is left for the anti aliased edge, which is erased there
+   * \param rect The new place of the widget
+   */
+  void place(const rect_type& rect)
+  {
+    const std::int32_t w = rect.right  > rect.left ? rect.right  - rect.left : 0;
+    const std::int32_t h = rect.bottom > rect.top  ? rect.bottom - rect.top  : 0;
+    // a ring is 2 * radius + 1 wide
+    const std::int32_t r  = ((w < h ? w : h) - 1) / 2 - (config_.color_bg != color::none ? 1 : 0);
+    const std::int32_t rw = scale_value(width_, r, radius_);
+    room_              = r > 0;
+    config_.center     = { static_cast<std::int16_t>(rect.left + w / 2), static_cast<std::int16_t>(rect.top + h / 2) };
+    config_.radius     = static_cast<std::uint16_t>(room_ ? r : 0);
+    config_.ring_width = static_cast<std::uint8_t>(rw < 255 ? rw : 255);
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
+    if (!visible() || !room_) {
+      return;
+    }
     const std::uint16_t ri = inner_radius();
     dc_.present_lock();
     erase_edges(dc_, config_.center, ri, config_.radius, aa_, config_.color_bg);

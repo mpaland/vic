@@ -20,7 +20,8 @@ is named `digole`.
 template<std::uint16_t Screen_Size_X = 8U, std::uint16_t Screen_Size_Y = 8U,
          std::uint16_t Viewport_Size_X = Screen_Size_X, std::uint16_t Viewport_Size_Y = Screen_Size_Y,
          drv::orientation_type Orientation = drv::orientation_0,
-         digole_interface_type Interface_Mode = DIGOLE_UART>
+         digole_interface_type Interface_Mode = DIGOLE_UART,
+         std::uint16_t Density = 127U>
 class digole;
 ```
 
@@ -32,6 +33,7 @@ class digole;
 | `Viewport_Size_Y` | `std::uint16_t` | `Screen_Size_Y` | viewport height |
 | `Orientation` | `drv::orientation_type` | `orientation_0` | sent to the module in `init()` |
 | `Interface_Mode` | `digole_interface_type` | `DIGOLE_UART` | `DIGOLE_SPI`, `DIGOLE_I2C` or `DIGOLE_UART` |
+| `Density` | `std::uint16_t` | 127 | pixels per inch of the panel, for the [layout](/vic/reference/layout/#density-and-fonts). 127: one layout unit (0.2 mm) is one pixel |
 
 ## Constructor
 

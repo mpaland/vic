@@ -591,3 +591,17 @@ TEST_CASE(epd_1in69e_orientations)
   check_orientation<vic::drv::orientation_270>();
   check_orientation<vic::drv::orientation_270m>();
 }
+
+
+// the screen as constants of the head type, the density is the last template parameter
+TEST_CASE(epd_1in69e_density)
+{
+  static_assert((epd_type::width == 400U) && (epd_type::height == 400U), "the panel size");
+  static_assert((epd_type::density == 127U), "the default density");
+  static_assert((vic::head::EPD_1IN69E<vic::drv::orientation_90, 335U>::density == 335U), "");
+  CHECK_EQ(head().screen_density(), 127U);
+  static vic::head::EPD_1IN69E<vic::drv::orientation_90, 335U> dense(nullptr);
+  CHECK_EQ(dense.screen_density(), 335U);
+  CHECK_EQ(dense.screen_width(), 400U);
+  CHECK_EQ(dense.screen_height(), 400U);
+}

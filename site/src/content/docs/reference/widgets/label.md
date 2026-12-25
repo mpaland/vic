@@ -62,6 +62,9 @@ the cell and horizontally aligned by `align`. The cell is cleared with `color_bg
 `color::none` the new text is drawn over the old one, use it for static texts only. Inline color escapes
 (`"\aRRGGBB"`) are supported.
 
+A text which is wider than the cell is cut and ends with three dots. A text which fits is drawn as it is. The cell
+must be as high as the font: a text which is higher is drawn over the edge.
+
 | Define | Default | Meaning |
 |---|---|---|
 | `VIC_WIDGET_LABEL_MAX_LEN` | `63U` | Maximum text length in bytes without the terminating zero, an inline color escape takes 7 bytes. Can be defined before the include |
@@ -134,6 +137,19 @@ const char* get_text() const;
 ```
 
 Returns the actual text, zero terminated.
+
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the widget a new cell, e.g. the box of a [layout](/vic/reference/layout/#widgets) part: `origin`, `x_size` and
+`y_size` are set to the rect. Nothing is drawn, `init()` draws the widget there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new cell of the widget |
 
 ### redraw
 

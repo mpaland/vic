@@ -27,6 +27,13 @@ add_executable(vic_tests
   test_vicpic_smooth.cpp
   test_perf.cpp
   test_widget.cpp
+  test_widget_place.cpp
+  test_widget_place_a.cpp
+  test_widget_place_b.cpp
+  test_widget_place_c.cpp
+  test_widget_place_d.cpp
+  test_widget_canvas.cpp
+  test_layout.cpp
   test_framebuffer.cpp
   test_rgb565.cpp
   test_fonts.cpp
@@ -68,7 +75,7 @@ else()
 endif()
 
 # one ctest entry per module
-foreach(mod util color drv gpr dc shader txr tc sprite multihead heads epd avl vicpic perf widget framebuffer rgb565 fonts)
+foreach(mod util color drv gpr dc shader txr tc sprite multihead heads epd avl vicpic perf widget framebuffer rgb565 fonts layout)
   add_test(NAME vic.${mod} COMMAND vic_tests --filter ${mod}_)
 endforeach()
 
@@ -93,6 +100,24 @@ else()
   )
 endif()
 add_test(NAME vic.config COMMAND vic_tests_config --filter config_)
+
+# Layout engine at compile time (layout.h): its own test program, as it needs C++14. The checks are static_asserts,
+# so building it is the test: the compiler works the designs out and compares them with the expected results.
+add_executable(vic_tests_layout test_main.cpp io_stub.cpp test_layout_constexpr.cpp)
+target_link_libraries(vic_tests_layout PRIVATE vic::vic)
+set_target_properties(vic_tests_layout PROPERTIES CXX_STANDARD 14 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+if(MSVC)
+  target_compile_options(vic_tests_layout PRIVATE
+    /W4 /permissive- /utf-8 /EHsc /std:c++14 /Zc:__cplusplus
+    $<$<BOOL:${VIC_WARNINGS_AS_ERRORS}>:/WX>
+  )
+else()
+  target_compile_options(vic_tests_layout PRIVATE
+    -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion
+    $<$<BOOL:${VIC_WARNINGS_AS_ERRORS}>:-Werror>
+  )
+endif()
+add_test(NAME vic.layout_constexpr COMMAND vic_tests_layout --filter layout_constexpr_)
 
 # LVGL adapter (src/gui/lvgl.h): its own test program, only with -DVIC_LVGL_DIR=<LVGL 9 checkout, the folder
 # lvgl>, vic itself never needs LVGL. LVGL is built with its default warnings and test/lvgl/lv_conf.h, its

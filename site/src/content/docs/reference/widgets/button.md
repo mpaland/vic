@@ -81,6 +81,13 @@ Icon and caption are stacked with a gap of 2 pixel and centered as a block in `r
 button, without a caption a plain icon. The icon is rendered by an internal [`image`](/vic/reference/widgets/image/),
 which is excluded from the event routing. With `VICPIC_DISABLE_SUPPORT_XPM` the button has no icon and `xpm` is ignored.
 
+A caption which is wider than the button is cut and ends with three dots, a caption which fits is drawn as it is. An
+icon which is bigger than the button is not drawn.
+
+| Define | Default | Meaning |
+|---|---|---|
+| `VIC_WIDGET_BUTTON_MAX_LEN` | `31U` | Maximum length in bytes of a caption which is cut, without the three dots. Can be defined before the include |
+
 ## Member functions
 
 ### Constructor
@@ -141,6 +148,20 @@ bool is_pressed() const;
 ```
 
 Returns the pressed state: true while the button is pressed (between `event_down` and `event_up`).
+
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the button a new rect, e.g. the box of a [layout](/vic/reference/layout/#widgets) part. The corner radius is
+limited to half of the smaller side of the rect, the `radius` of the configuration is taken again in a bigger
+rect. Nothing is drawn, `init()` draws the button there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new rect of the button |
 
 ### redraw
 

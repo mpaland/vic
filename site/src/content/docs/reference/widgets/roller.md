@@ -166,6 +166,20 @@ void refresh();
 Ask the source for the options again and draw only the slots which changed, e.g. after the application data of a
 `set_source()` roller changed.
 
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the widget its place, e.g. the box of a [layout](/vic/reference/layout/#widgets) part. It sets `rect`, the number
+of slots follows the new height like at the construction, the slot height stays. A slot which is higher than the
+place is cut at its edges. Nothing is drawn, `init()` draws the widget there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new place of the widget |
+
 ### redraw
 
 ```cpp

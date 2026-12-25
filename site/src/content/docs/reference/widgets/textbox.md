@@ -50,8 +50,8 @@ if (lines > tb.get_visible_lines()) {
 | `color_border` | `color::value_type` | Border color, `color::none` for no border |
 
 `x_size * y_size` is the complete cell, the one pixel border (if any) is part of it. Lines are rendered from the top,
-lines which don't fit into the cell are not drawn. Inline color escapes (`"\aRRGGBB"`) are supported, the color is
-reset to `color_text` at every redraw.
+lines which don't fit into the cell are not drawn. A word which is wider than the cell is cut and ends with three
+dots. Inline color escapes (`"\aRRGGBB"`) are supported, the color is reset to `color_text` at every redraw.
 
 | Define | Default | Meaning |
 |---|---|---|
@@ -152,6 +152,21 @@ Set a new text color and redraw.
 | Parameter | Description |
 |---|---|
 | `color` | New text color |
+
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the widget its place, e.g. the box of a [layout](/vic/reference/layout/#widgets) part: `origin`, `x_size` and
+`y_size` are set to the rect, the border (if any) is part of it. The text is wrapped to the new width. With another
+width its lines are not the same, so it is shown from its first line. Nothing is drawn, `init()` draws the widget
+there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new place of the widget |
 
 ### redraw
 

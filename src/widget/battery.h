@@ -45,6 +45,8 @@
 // - set_charging() draws a bolt in color_charge over the level
 // - color_bg: the inside of the body is cleared with it, color::none leaves it untouched
 // - a change of the level draws only the changed part of the level
+// - place() gives the widget a new place: origin, x_size and y_size. Terminal, outline and level take their sizes
+//   from it. show(false) hides it
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -191,10 +193,25 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there
+   * \param rect The new place of the widget including the terminal
+   */
+  void place(const rect_type& rect)
+  {
+    config_.origin = { rect.left, rect.top };
+    config_.x_size = static_cast<std::uint16_t>(rect.right  > rect.left ? rect.right  - rect.left : 0);
+    config_.y_size = static_cast<std::uint16_t>(rect.bottom > rect.top  ? rect.bottom - rect.top  : 0);
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
+    if (!visible()) {
+      return;
+    }
     const std::int16_t across = size_across();
     const std::int16_t body   = body_length();
     // the terminal is half as wide as the body and centered
@@ -263,7 +280,8 @@ private:
   inline std::int16_t body_length() const
   {
     const std::int16_t terminal = static_cast<std::int16_t>(size_across() / 5);
-    return static_cast<std::int16_t>(size_along() - (terminal > 0 ? terminal : 1));
+    const std::int16_t body     = static_cast<std::int16_t>(size_along() - (terminal > 0 ? terminal : 1));
+    return body > 0 ? body : 0;   // a widget which is too short is terminal only
   }
 
 
@@ -357,7 +375,7 @@ private:
   {
     const std::int16_t length = level_area();
     const std::int16_t a1     = static_cast<std::int16_t>(size_across() - 2);
-    if ((length <= 0) || (a1 <= 2)) {
+    if ((length <= 0) || (a1 <= 2) || !visible()) {
       return;
     }
     const std::int32_t lit   = level_length();

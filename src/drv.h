@@ -79,6 +79,7 @@ protected:
   const std::uint16_t     viewport_size_x_;   // viewport (display) width in pixel (graphic) or chars (alpha)
   const std::uint16_t     viewport_size_y_;   // viewport (display) height in pixel (graphic) or chars (alpha)
   const orientation_type  orientation_;       // hardware orientation/rotation  of the display
+  const std::uint16_t     screen_density_;    // pixels per inch of the display
   vertex_type             viewport_;          // viewport top/left corner (x offset to screen)
 
 
@@ -91,16 +92,19 @@ protected:
    * \param viewport_x X offset within the screen, relative to top/left corner
    * \param viewport_y Y offset within the screen, relative to top/left corner
    * \param orientation Orientation of the display
+   * \param density Pixels per inch of the display. The default of 127 is one pixel per 0.2 mm, the unit of layout.h
    */
   drv(std::uint16_t screen_size_x,   std::uint16_t screen_size_y,
       std::uint16_t viewport_size_x, std::uint16_t viewport_size_y,
       std::int16_t  viewport_x = 0U, std::int16_t  viewport_y = 0U,
-      orientation_type orientation = orientation_0)
+      orientation_type orientation = orientation_0,
+      std::uint16_t density = 127U)
     : screen_size_x_(screen_size_x)
     , screen_size_y_(screen_size_y)
     , viewport_size_x_(viewport_size_x)
     , viewport_size_y_(viewport_size_y)
     , orientation_(orientation)
+    , screen_density_(density > 0U ? density : static_cast<std::uint16_t>(127U))
     , viewport_({ viewport_x, viewport_y })
   { }
 
@@ -467,6 +471,16 @@ public:
   inline std::uint16_t screen_height() const
   {
     return screen_size_y_;
+  }
+
+
+  /**
+   * Returns the pixel density of the display, a head states it with its template parameter Density
+   * \return Pixels per inch, 127 if the head does not state it
+   */
+  inline std::uint16_t screen_density() const
+  {
+    return screen_density_;
   }
 
 

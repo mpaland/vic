@@ -46,6 +46,10 @@
 //   background by itself, so a value change costs only the needle pixels
 // - anti_aliasing_enable() switches anti aliasing on for the scale, the needle is always anti aliased
 // - color_bg: the disc inside the ring is filled with it, color::none leaves it untouched
+// - place() gives the widget a new place: center is the middle of the box, radius half its shorter side less
+//   the pixel by which the ticks go over the ring. ring_width, needle_length and needle_width are scaled with
+//   the radius, so size Needle_Pixels for the biggest place. A place below 9 pixel has no room for the needle,
+//   nothing is drawn there. show(false) hides it
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -95,6 +99,11 @@ private:
   config_type                       config_;    // configuration
   std::int16_t                      value_;     // actual value
   bool                              shown_;     // needle is rendered
+  bool                              room_;      // false: the place is too small for the needle, nothing is drawn
+  std::uint16_t                     radius_;    // radius of the constructor, place() scales from these four values
+  std::uint8_t                      ring_;      // ring width of the constructor
+  std::uint8_t                      length_;    // needle length of the constructor
+  std::uint8_t                      width_;     // needle width of the constructor
 
 
 public:
@@ -110,6 +119,11 @@ public:
     , config_(config)
     , value_(config.range_lower)
     , shown_(false)
+    , room_(true)
+    , radius_(config.radius)
+    , ring_(config.ring_width)
+    , length_(config.needle_length)
+    , width_(config.needle_width)
   { }
 
 
@@ -178,10 +192,43 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there.
+   * The gauge sits in the middle of the place, its radius is half the shorter side less the pixel by which the
+   * ticks go over the ring. ring_width, needle_length and needle_width are scaled with the radius, the needle
+   * is not longer than the radius. Its tail and its hub have a fixed size: a place below 9 pixel has no room for
+   * them, nothing is drawn there
+   * \param rect The new place of the widget
+   */
+  void place(const rect_type& rect)
+  {
+    const std::int32_t w = rect.right  > rect.left ? rect.right  - rect.left : 0;
+    const std::int32_t h = rect.bottom > rect.top  ? rect.bottom - rect.top  : 0;
+    // the gauge is 2 * radius + 1 wide, the tail of the needle is 4 pixel long
+    const std::int32_t r = ((w < h ? w : h) - 1) / 2 - 1;
+    room_                 = r >= 3;
+    config_.center        = { static_cast<std::int16_t>(rect.left + w / 2), static_cast<std::int16_t>(rect.top + h / 2) };
+    config_.radius        = static_cast<std::uint16_t>(room_ ? r : 0);
+    config_.ring_width    = scale(ring_, r);
+    config_.needle_length = scale(length_, r);
+    config_.needle_width  = scale(width_, r);
+    if (room_ && (config_.needle_length > r)) {
+      config_.needle_length = static_cast<std::uint8_t>(r);
+    }
+    // the needle is drawn fresh at the new place
+    forget_needle();
+  }
+
+
+  /**
    * Redraw the control (scale and needle)
    */
   void redraw()
   {
+    if (!visible() || !room_) {
+      // hidden: the place of the needle is cleared by the application, so its background is not restored
+      forget_needle();
+      return;
+    }
     const vertex_type   c  = config_.center;
     const std::uint16_t ro = config_.radius;
     const std::uint16_t ri = static_cast<std::uint16_t>(ro > config_.ring_width ? ro - config_.ring_width : 0U);
@@ -242,6 +289,28 @@ protected:
 
 private:
 
+  // scale a value of the constructor with the radius
+  inline std::uint8_t scale(std::uint8_t value, std::int32_t radius) const
+  {
+    const std::int32_t v = scale_value(value, radius, radius_);
+    return static_cast<std::uint8_t>(v < 255 ? v : 255);
+  }
+
+
+  /**
+   * Forget the needle sprite without restoring its background, which is no longer the one of the widget
+   */
+  void forget_needle()
+  {
+    pixel_type p;
+    for (needle_.restore_it_next(false); needle_.restore_it_get(p);) {
+      needle_.restore_it_delete();
+    }
+    needle_.cls();
+    shown_ = false;
+  }
+
+
   // clamp a value to the valid range
   inline std::int16_t clamp(std::int16_t value) const
   {
@@ -274,6 +343,10 @@ private:
    */
   void render_needle()
   {
+    if (!visible() || !room_) {
+      forget_needle();
+      return;
+    }
     const std::int16_t a   = value_to_angle(value_);
     const std::int16_t len = static_cast<std::int16_t>(config_.needle_length);
 

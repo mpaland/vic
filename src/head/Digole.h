@@ -59,11 +59,13 @@ typedef enum tag_digole_interface_type {
  * \param Viewport_Size_Y Viewport (window) height
  * \param Orientation Hardware orientation of the display
  * \param Interface_Mode Interface type, SPI, I²C or UART are valid
+ * \param Density Pixels per inch of the display, see drv::screen_density(). 127 is one pixel per 0.2 mm
  */
 template<std::uint16_t Screen_Size_X   = 8U, std::uint16_t Screen_Size_Y   = 8U,
          std::uint16_t Viewport_Size_X = Screen_Size_X, std::uint16_t Viewport_Size_Y = Screen_Size_Y,
          drv::orientation_type Orientation = drv::orientation_0,
-         digole_interface_type Interface_Mode = DIGOLE_UART
+         digole_interface_type Interface_Mode = DIGOLE_UART,
+         std::uint16_t Density = 127U   // pixels per inch of the panel, 127: one layout unit (0.2 mm) is one pixel
 >
 class digole final : public drv
 {
@@ -72,6 +74,11 @@ class digole final : public drv
   color::value_type       color_;           // actual pixel color of the display
 
 public:
+
+  // the screen as constants, e.g. for a layout which the compiler works out (layout.h)
+  static constexpr std::uint16_t width   = Screen_Size_X;    // screen width in pixels
+  static constexpr std::uint16_t height  = Screen_Size_Y;    // screen height in pixels
+  static constexpr std::uint16_t density = Density;          // pixels per inch
 
   /**
    * ctor
@@ -83,7 +90,8 @@ public:
     : drv(Screen_Size_X,   Screen_Size_Y,
           Viewport_Size_X, Viewport_Size_Y,
           0, 0,
-          Orientation)
+          Orientation,
+          Density)
     , device_handle_(device_handle)
     , uart_baudrate_(uart_baudrate)
     , color_(color::none)

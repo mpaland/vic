@@ -80,6 +80,16 @@ std::uint16_t screen_height() const;
 
 Returns the screen (buffer) height in pixel or chars.
 
+### `screen_density()`
+
+```cpp
+std::uint16_t screen_density() const;
+```
+
+Returns the pixel density of the display in pixels per inch. A graphic head states it with its last template
+parameter `Density`, a `framebuffer` and a `multihead` take it from the head behind them. It is 127 if the head does
+not state it: one pixel per 0.2 mm, the unit of the [layout engine](/vic/reference/layout/#density-and-fonts).
+
 ### `screen_is_inside()`
 
 ```cpp

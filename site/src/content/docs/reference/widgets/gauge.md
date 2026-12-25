@@ -142,6 +142,26 @@ case.
 | `lower` | Lower range limit |
 | `upper` | Upper range limit |
 
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the widget its place, e.g. the box of a [layout](/vic/reference/layout/#widgets) part: `center` is the center of
+the rect, `radius` half its shorter side less the pixel by which the ticks go over the ring, so the gauge is inside
+the rect. `ring_width`, `needle_length` and `needle_width` are scaled with the radius, always from the values of the
+configuration, and the needle is not longer than the radius. `Needle_Pixels` has to hold the needle of the biggest
+place. The tail and the hub of the needle have a fixed size: a rect below 9 pixel has no room for them and draws
+nothing.
+
+The needle forgets the background of its old place, it is not restored. Nothing is drawn, `init()` draws the widget
+at the new place.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new place of the widget |
+
 ### redraw
 
 ```cpp

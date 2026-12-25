@@ -47,6 +47,7 @@
 //   ENTER accepts the option and passes the focus on
 // - the event handler is called after every event, set_selected(), set_value() and refresh() draw only the
 //   slots whose text changed
+// - place() gives the widget a new rect, the number of slots follows its height. show(false) hides it
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -148,16 +149,7 @@ public:
     if (config_.line_height == 0U) {
       config_.line_height = static_cast<std::uint8_t>(!!config_.font ? config_.font->info().ysize + 4U : 12U);
     }
-    // as many slots as fit, odd
-    const std::int16_t h   = area().height();
-    std::int16_t       fit = static_cast<std::int16_t>(h > 0 ? h / config_.line_height : 0);
-    if ((config_.visible != 0U) && (config_.visible < fit)) {
-      fit = config_.visible;
-    }
-    if ((fit & 1) == 0) {
-      --fit;
-    }
-    slots_ = static_cast<std::uint8_t>(fit < 1 ? 1 : (fit > 255 ? 255 : fit));
+    fit_slots();
   }
 
 
@@ -288,10 +280,26 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there.
+   * The number of slots follows the height of the place, the slot height stays
+   * \param rect The new place of the widget
+   */
+  void place(const rect_type& rect)
+  {
+    config_.rect = rect;
+    down_        = false;
+    fit_slots();
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
+    if (!visible()) {
+      return;
+    }
     dc_.present_lock();
     rect_type r = config_.rect;
     if (config_.color_border != color::none) {
@@ -425,6 +433,21 @@ private:
   }
 
 
+  // as many slots as fit into the area, odd, at least one
+  void fit_slots()
+  {
+    const std::int16_t h   = area().height();
+    std::int16_t       fit = static_cast<std::int16_t>(h > 0 ? h / config_.line_height : 0);
+    if ((config_.visible != 0U) && (config_.visible < fit)) {
+      fit = config_.visible;
+    }
+    if ((fit & 1) == 0) {
+      --fit;
+    }
+    slots_ = static_cast<std::uint8_t>(fit < 1 ? 1 : (fit > 255 ? 255 : fit));
+  }
+
+
   // the slots area: inside the border and the focus frame
   inline rect_type area() const
   {
@@ -481,6 +504,9 @@ private:
   // draw the slots, all (force) or only the ones whose text changed
   void draw_slots(bool force)
   {
+    if (!visible()) {
+      return;
+    }
     const std::int32_t half = slots_ / 2;
     dc_.present_lock();
     for (std::int32_t k = -half; k <= half; ++k) {
@@ -513,7 +539,13 @@ private:
       fg = color::mix(config_.color_text, config_.color_bg, static_cast<std::uint8_t>(255 - d * 160 / (slots_ / 2 + 1)));
     }
 
-    shader::clipping clip(r);
+    // a slot which is higher than the area is cut at its edges
+    const rect_type a = area();
+    const rect_type c = { r.left, r.top > a.top ? r.top : a.top, r.right, r.bottom < a.bottom ? r.bottom : a.bottom };
+    if ((c.right <= c.left) || (c.bottom <= c.top)) {
+      return;
+    }
+    shader::clipping clip(c);
     dc_.present_lock();
     dc_.shader_register(&clip);
     dc_.set_color(d == 0 ? config_.color_sel_bg : config_.color_bg);

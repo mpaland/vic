@@ -52,12 +52,19 @@ namespace head {
  * \param Screen_Size_Y Screen (buffer) height
  * \param Viewport_Size_X Viewport width
  * \param Viewport_Size_Y Viewport height
+ * \param Density Pixels per inch of the display, see drv::screen_density(). 127 is one pixel per 0.2 mm
  */
 template<std::uint16_t Screen_Size_X, std::uint16_t Screen_Size_Y,
-         std::uint16_t Viewport_Size_X = Screen_Size_X, std::uint16_t Viewport_Size_Y = Screen_Size_Y>
+         std::uint16_t Viewport_Size_X = Screen_Size_X, std::uint16_t Viewport_Size_Y = Screen_Size_Y,
+         std::uint16_t Density = 127U>   // pixels per inch of the panel, 127: one layout unit (0.2 mm) is one pixel
 class memory : public drv
 {
 public:
+  // the screen as constants, e.g. for a layout which the compiler works out (layout.h)
+  static constexpr std::uint16_t width   = Screen_Size_X;    // screen width in pixels
+  static constexpr std::uint16_t height  = Screen_Size_Y;    // screen height in pixels
+  static constexpr std::uint16_t density = Density;          // pixels per inch
+
   typedef std::uint32_t counter_type;
 
   /**
@@ -69,7 +76,8 @@ public:
     : drv(Screen_Size_X, Screen_Size_Y,
           Viewport_Size_X, Viewport_Size_Y,
           viewport_x, viewport_y,
-          orientation_0)
+          orientation_0,
+          Density)
     , present_count_(0U)
     , cls_count_(0U)
     , pixel_set_count_(0U)

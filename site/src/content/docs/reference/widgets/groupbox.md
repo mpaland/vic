@@ -53,6 +53,13 @@ The title starts `radius + 4` pixel right of the left edge and is vertically cen
 is cleared with `color_bg`, so it cuts the border. With `color::none` the background and the border under the title
 stay untouched.
 
+A title which reaches over the right edge of the frame is cut and ends with three dots. A title which fits is drawn as
+it is.
+
+| Define | Default | Meaning |
+|---|---|---|
+| `VIC_WIDGET_GROUPBOX_MAX_LEN` | `31U` | Maximum length in bytes of a title which is cut. Can be defined before the include |
+
 ## Member functions
 
 ### Constructor
@@ -85,6 +92,21 @@ Set a new title and redraw.
 | Parameter | Description |
 |---|---|
 | `title` | New title, `nullptr` for none, must stay valid |
+
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the group box a new place, e.g. the box of a [layout](/vic/reference/layout/#widgets) part: frame and title are
+inside the rect. With a font the frame starts half the font height below the top of the rect, which is the room of
+the title, without a font the frame takes the complete rect. `radius` is limited to half of the smaller side of the
+frame. Nothing is drawn, `init()` draws the widget there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new place of the widget: frame and title |
 
 ### redraw
 

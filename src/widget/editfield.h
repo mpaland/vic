@@ -45,6 +45,7 @@
 // - the cursor is a bar, show_cursor() shows / hides it (active field, blinking)
 // - insert(), erase(), set_cursor() and show_cursor() repaint only a clipped strip around the change (chars of
 //   anti aliased fonts reach into their neighbors, the strip covers that), color_bg must not be color::none
+// - place() gives the widget a new rect, the text is scrolled anew so the cursor is visible in it
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -327,10 +328,32 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there.
+   * The text is scrolled anew, so the cursor is visible in the new rect
+   * \param rect The new rect of the widget
+   */
+  void place(const rect_type& rect)
+  {
+    config_.rect = rect;
+    if (config_.rect.right < config_.rect.left) {
+      config_.rect.right = config_.rect.left;
+    }
+    if (config_.rect.bottom < config_.rect.top) {
+      config_.rect.bottom = config_.rect.top;
+    }
+    offset_ = 0;
+    scroll();
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
+    if (!visible()) {
+      return;
+    }
     dc_.present_lock();
     if (config_.color_border != color::none) {
       dc_.set_color(config_.color_border);
@@ -483,7 +506,7 @@ private:
   {
     const rect_type a = area();
     rect_type c = { strip.left < a.left ? a.left : strip.left, a.top, strip.right > a.right ? a.right : strip.right, a.bottom };
-    if ((c.left >= c.right) || !config_.font) {
+    if (!visible() || (c.left >= c.right) || (c.top >= c.bottom) || !config_.font) {
       return;
     }
     shader::clipping clip(c);

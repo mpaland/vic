@@ -134,6 +134,21 @@ any case.
 | `lower` | Lower range limit |
 | `upper` | Upper range limit |
 
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the widget its place, e.g. the box of a [layout](/vic/reference/layout/#widgets) part: `origin`, `x_size` and
+`y_size` are set to the rect. `segment_gap` is scaled with the length of the meter, always from the value of the
+configuration. A rect which is too short for the gaps has none, so that every segment keeps its pixel. Nothing is
+drawn, `init()` draws the widget there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new place of the widget |
+
 ### redraw
 
 ```cpp

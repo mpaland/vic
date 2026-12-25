@@ -68,6 +68,8 @@
 // - the handler reads get_item() and get_node(), refresh() redraws the items whose variables the application
 //   changed, the menu redraws only the changed rows after its own changes
 // - the menu is operated by NEXT and ENTER alone (see base::focus()), its list takes the focus
+// - place() gives the menu a new rect: the title row keeps its height at the top, the list gets the rest.
+//   show(false) hides the menu with its list
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -275,6 +277,41 @@ public:
 
 
   /**
+   * Show or hide the menu with its list, see base::show()
+   * \param on False to hide the menu
+   */
+  void show(bool on = true)
+  {
+    base::show(on);
+    list_.show(on);
+  }
+
+
+  /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there.
+   * The title row keeps its height at the top of the place, the list gets the rest
+   * \param rect The new place of the widget
+   */
+  void place(const rect_type& rect)
+  {
+    rect_type r = rect;
+    if (r.right < r.left) {
+      r.right = r.left;
+    }
+    if (r.bottom < r.top) {
+      r.bottom = r.top;
+    }
+    config_.list_cfg.rect = r;
+    // the list: below the title row, no list in a place which is lower than the title row
+    r.top = static_cast<std::int16_t>(r.top + title_height(config_));
+    if (r.top > r.bottom) {
+      r.top = r.bottom;
+    }
+    list_.place(r);
+  }
+
+
+  /**
    * Redraw the menu
    */
   void redraw()
@@ -328,10 +365,14 @@ private:
   void draw_title()
   {
     const std::int16_t th = title_height(config_);
-    if ((th == 0) || !config_.list_cfg.font) {
+    if ((th == 0) || !config_.list_cfg.font || !visible()) {
       return;
     }
-    const rect_type r = { config_.list_cfg.rect.left, config_.list_cfg.rect.top, config_.list_cfg.rect.right, static_cast<std::int16_t>(config_.list_cfg.rect.top + th) };
+    // the title row, cut at the bottom of a rect which is lower than the row
+    rect_type r = { config_.list_cfg.rect.left, config_.list_cfg.rect.top, config_.list_cfg.rect.right, static_cast<std::int16_t>(config_.list_cfg.rect.top + th) };
+    if (r.bottom > config_.list_cfg.rect.bottom) {
+      r.bottom = config_.list_cfg.rect.bottom;
+    }
     shader::clipping clip(r);
     dc_.present_lock();
     dc_.shader_register(&clip);

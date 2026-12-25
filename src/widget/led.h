@@ -37,6 +37,8 @@
 // - center and radius define the LED, a square LED is 2 * radius + 1 wide with slightly rounded corners
 // - color_border is a one pixel border, color::none for none
 // - anti_aliasing_enable() smooths the round shape
+// - place() gives the widget a new place: center is the middle of the box, radius half its shorter side.
+//   show(false) hides it
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -73,6 +75,7 @@ private:
   dc            dc_;        // drawing context
   config_type   config_;    // configuration
   bool          on_;        // actual state
+  bool          room_;      // false: the place is empty, nothing is drawn
 
 
 public:
@@ -86,6 +89,7 @@ public:
     , dc_(head)
     , config_(config)
     , on_(false)
+    , room_(true)
   { }
 
 
@@ -155,10 +159,30 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there.
+   * The LED sits in the middle of the place, its radius is half the shorter side
+   * \param rect The new place of the widget
+   */
+  void place(const rect_type& rect)
+  {
+    const std::int32_t w = rect.right  > rect.left ? rect.right  - rect.left : 0;
+    const std::int32_t h = rect.bottom > rect.top  ? rect.bottom - rect.top  : 0;
+    // the LED is 2 * radius + 1 wide
+    const std::int32_t r = ((w < h ? w : h) - 1) / 2;
+    room_          = (w > 0) && (h > 0);
+    config_.center = { static_cast<std::int16_t>(rect.left + w / 2), static_cast<std::int16_t>(rect.top + h / 2) };
+    config_.radius = static_cast<std::uint8_t>(r < 255 ? r : 255);
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
+    if (!visible() || !room_) {
+      return;
+    }
     const std::uint16_t r = config_.radius;
     dc_.present_lock();
     dc_.set_color(on_ ? config_.color_on : config_.color_off);

@@ -44,6 +44,8 @@
 // - an unlit segment shows its own color dimmed to off_lum (0: black, 255: full color)
 // - color_bg: the gaps are cleared with it, color::none leaves them untouched
 // - a value change draws only the segments which change their state
+// - place() gives the widget a new place: origin, x_size and y_size. segment_gap is scaled with the length
+//   of the meter, a place which is too short for the gaps has none. show(false) hides it
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -89,6 +91,8 @@ private:
   dc            dc_;        // drawing context
   config_type   config_;    // configuration
   std::int16_t  value_;     // actual value, valid from range_lower to range_upper
+  std::uint16_t length_;    // length of the meter of the constructor, place() scales from it
+  std::uint8_t  gap_;       // segment gap of the constructor
 
 
 public:
@@ -102,6 +106,8 @@ public:
     , dc_(head)
     , config_(config)
     , value_(config.range_lower)
+    , length_(horizontal() ? config.x_size : config.y_size)
+    , gap_(config.segment_gap)
   { }
 
 
@@ -124,7 +130,7 @@ public:
     const std::uint_fast8_t lit_old = lit_count(value_);
     const std::uint_fast8_t lit_new = lit_count(value);
     value_ = value;
-    if (lit_old != lit_new) {
+    if ((lit_old != lit_new) && visible()) {
       dc_.present_lock();
       render(lit_old < lit_new ? lit_old : lit_new, lit_old < lit_new ? lit_new : lit_old);
       dc_.present_lock(false);
@@ -159,10 +165,32 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there.
+   * segment_gap is scaled with the length of the meter. A place which is too short for the gaps has none
+   * \param rect The new place of the widget
+   */
+  void place(const rect_type& rect)
+  {
+    config_.origin = { rect.left, rect.top };
+    config_.x_size = static_cast<std::uint16_t>(rect.right  > rect.left ? rect.right  - rect.left : 0);
+    config_.y_size = static_cast<std::uint16_t>(rect.bottom > rect.top  ? rect.bottom - rect.top  : 0);
+    const std::int32_t length = horizontal() ? config_.x_size : config_.y_size;
+    std::int32_t       gap    = scale_value(gap_, length, length_);
+    if (length < config_.segment_count * (gap + 1)) {
+      gap = 0;    // too short for the gaps: every segment needs a pixel
+    }
+    config_.segment_gap = static_cast<std::uint8_t>(gap < 255 ? gap : 255);
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
+    if (!visible()) {
+      return;
+    }
     dc_.present_lock();
     if (config_.color_bg != color::none) {
       dc_.set_color(config_.color_bg);

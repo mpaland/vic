@@ -31,6 +31,9 @@ multihead(const std::initializer_list<head_type>& il);
 
 `head_count()` returns the number of registered heads.
 
+The multihead has no density parameter. Its pixel density (`screen_density()`) is that of its first head, 127 without
+a head. The type has the constants `width` and `height`, see [layout](/vic/reference/layout/#density-and-fonts).
+
 ## How it works
 
 | Function | Behaviour |

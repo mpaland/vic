@@ -118,6 +118,21 @@ Enable anti aliasing for the knob, default is off. The widget is redrawn.
 |---|---|
 | `enable` | True to enable anti aliasing |
 
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the widget its place, e.g. the box of a [layout](/vic/reference/layout/#widgets) part: `origin`, `x_size` and
+`y_size` are set to the rect. `track_width` and `knob_radius` are scaled with the size across the track (`y_size` of a
+horizontal slider), always from the values of the configuration. The knob radius is limited, so that the knob stays
+inside the rect. Nothing is drawn, `init()` draws the widget there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new place of the widget |
+
 ### redraw
 
 ```cpp

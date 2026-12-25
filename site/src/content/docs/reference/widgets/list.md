@@ -192,6 +192,20 @@ Ask the source for the visible rows again and draw only the rows which changed. 
 drawn visible row (text, value, mark, selection, edit mode), at most `VIC_WIDGET_LIST_ROWS` (default 16) rows, rows
 beyond are always redrawn.
 
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the list a new rect, e.g. the box of a [layout](/vic/reference/layout/#widgets) part: `rect` is set, the rows
+scroll to keep the selection visible in it. `line_height` and `scrollbar` stay, a rect which is lower than a row shows
+no row. Nothing is drawn, `init()` draws the widget there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new rect of the widget |
+
 ### redraw
 
 ```cpp

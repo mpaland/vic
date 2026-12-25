@@ -1876,3 +1876,90 @@ TEST_CASE(heads_SSD1351)
   mod.init();
   CHECK_EQ(io_stub::written()[10], 0x74U);
 }
+
+
+///////////////////////////////////////////////////////////////////////////////
+// The pixel density: the last template parameter of every graphic head which is a screen of its own.
+// Every head is taken once without it (the declarations of today, 127 pixels per inch) and once with it.
+
+#include "head/RGB565.h"
+
+namespace {
+
+// the constants of the head type and what the head tells at run time
+template<typename Head>
+void check_facts(const Head& h, std::uint16_t width, std::uint16_t height, std::uint16_t density)
+{
+  const std::uint16_t w = Head::width, ht = Head::height, d = Head::density;    // by value
+  CHECK_EQ(w, width);
+  CHECK_EQ(ht, height);
+  CHECK_EQ(d, density);
+  CHECK_EQ(h.screen_width(), width);
+  CHECK_EQ(h.screen_height(), height);
+  CHECK_EQ(h.screen_density(), density);
+}
+
+static_assert((head::MIPI_DCS<head::MIPI_DCS_ST7789, 240U, 240U>::density == 127U), "the default density");
+static_assert((head::MIPI_DCS<head::MIPI_DCS_ST7789, 240U, 240U, drv::orientation_0, false, true, false, 0U, 0U, 261U>::density == 261U), "");
+static_assert((head::MIPI_DCS<head::MIPI_DCS_ST7789, 240U, 320U>::width == 240U) && (head::MIPI_DCS<head::MIPI_DCS_ST7789, 240U, 320U>::height == 320U), "");
+static_assert((head::framebuffer<8U, 4U, 2U>::width == 8U) && (head::framebuffer<8U, 4U, 2U>::height == 4U), "");
+
+} // namespace
+
+
+TEST_CASE(heads_density)
+{
+  { head::skeleton<8, 4> h(nullptr);                                                   check_facts(h, 8U, 4U, 127U); }
+  { head::skeleton<8, 4, 8, 4, drv::orientation_0, 200U> h(nullptr);                   check_facts(h, 8U, 4U, 200U); }
+  { head::memory<8, 4> h;                                                              check_facts(h, 8U, 4U, 127U); }
+  { head::memory<8, 4, 8, 4, 200U> h;                                                  check_facts(h, 8U, 4U, 200U); }
+  { head::dummy<10, 10> h;                                                             check_facts(h, 10U, 10U, 127U); }
+  { head::dummy<10, 10, 10, 10, 200U> h;                                               check_facts(h, 10U, 10U, 200U); }
+  { head::RGB565<16, 8> h;                                                             check_facts(h, 16U, 8U, 127U); }
+  { head::RGB565<16, 8, drv::orientation_0, 200U> h;                                   check_facts(h, 16U, 8U, 200U); }
+  { head::MAX7219<8, 8> h(nullptr);                                                    check_facts(h, 8U, 8U, 127U); }
+  { head::MAX7219<8, 8, drv::orientation_0, 200U> h(nullptr);                          check_facts(h, 8U, 8U, 200U); }
+  { head::STPxxP05<8, 1> h(nullptr);                                                   check_facts(h, 8U, 1U, 127U); }
+  { head::STPxxP05<8, 1, 1U, 200U> h(nullptr);                                         check_facts(h, 8U, 1U, 200U); }
+  { head::digole<128, 64> h(nullptr, 115200U);                                         check_facts(h, 128U, 64U, 127U); }
+  { head::digole<128, 64, 128, 64, drv::orientation_0, head::DIGOLE_UART, 200U> h(nullptr, 115200U);
+                                                                                       check_facts(h, 128U, 64U, 200U); }
+  { head::ILI9325<240, 320> h(nullptr, nullptr, nullptr, false);                       check_facts(h, 240U, 320U, 127U); }
+  { head::ILI9325<240, 320, drv::orientation_0, 0U, false, false, 200U> h(nullptr, nullptr, nullptr, false);
+                                                                                       check_facts(h, 240U, 320U, 200U); }
+  { head::SSD1306<128, 64> h(nullptr);                                                 check_facts(h, 128U, 64U, 127U); }
+  { head::SSD1306<128, 64, drv::orientation_0, head::SSD1306_I2C, true, true, head::SSD1306_CTRL_SSD1306, 0U, 200U> h(nullptr);
+                                                                                       check_facts(h, 128U, 64U, 200U); }
+  { head::SSD1331<96, 64> h(nullptr);                                                  check_facts(h, 96U, 64U, 127U); }
+  { head::SSD1331<96, 64, drv::orientation_0, head::SSD1331_SPI, false, true, 0U, 200U> h(nullptr);
+                                                                                       check_facts(h, 96U, 64U, 200U); }
+  { head::MIPI_DCS<head::MIPI_DCS_ILI9341, 19, 27> h(nullptr);                         check_facts(h, 19U, 27U, 127U); }
+  { head::MIPI_DCS<head::MIPI_DCS_ST7789, 240U, 240U, drv::orientation_0, false, true, false, 0U, 0U, 261U> h(nullptr);
+                                                                                       check_facts(h, 240U, 240U, 261U); }
+  { head::PCD8544<84, 48> h(nullptr);                                                  check_facts(h, 84U, 48U, 127U); }
+  { head::PCD8544<84, 48, drv::orientation_0, 0x38U, 0x04U, 200U> h(nullptr);          check_facts(h, 84U, 48U, 200U); }
+  { head::ST7565<head::ST7565_ST7565, 128, 64> h(nullptr);                             check_facts(h, 128U, 64U, 127U); }
+  { head::ST7565<head::ST7565_ST7565, 128, 64, drv::orientation_0, 0U, 0x20U, 0x06U, false, 200U> h(nullptr);
+                                                                                       check_facts(h, 128U, 64U, 200U); }
+  { head::ST7920<128, 64> h(nullptr);                                                  check_facts(h, 128U, 64U, 127U); }
+  { head::ST7920<128, 64, drv::orientation_0, 200U> h(nullptr);                        check_facts(h, 128U, 64U, 200U); }
+  { head::SSD1680<122, 250> h(nullptr);                                                check_facts(h, 122U, 250U, 127U); }
+  { head::SSD1680<122, 250, drv::orientation_0, false, true, 3000U, 200U> h(nullptr);  check_facts(h, 122U, 250U, 200U); }
+  { head::JD79667<> h(nullptr);                                                        check_facts(h, 200U, 384U, 127U); }
+  { head::JD79667<200, 384, drv::orientation_0, 25000U, 200U> h(nullptr);              check_facts(h, 200U, 384U, 200U); }
+  { head::IT8951<32, 16> h(nullptr);                                                   check_facts(h, 32U, 16U, 127U); }
+  { head::IT8951<32, 16, drv::orientation_0, 2U, 0U, 0U, 200U> h(nullptr);             check_facts(h, 32U, 16U, 200U); }
+  { head::SSD1322<256, 64> h(nullptr);                                                 check_facts(h, 256U, 64U, 127U); }
+  { head::SSD1322<256, 64, drv::orientation_0, 0x1CU, 0x9FU, 200U> h(nullptr);         check_facts(h, 256U, 64U, 200U); }
+  { head::SSD1351<128, 128> h(nullptr);                                                check_facts(h, 128U, 128U, 127U); }
+  { head::SSD1351<128, 128, drv::orientation_0, true, 200U> h(nullptr);                check_facts(h, 128U, 128U, 200U); }
+
+  // a turned display: width and height are those of the screen as it is used
+  { head::MIPI_DCS<head::MIPI_DCS_ST7789, 320U, 172U, drv::orientation_90, false, true, false, 0U, 34U, 247U> h(nullptr);
+                                                                                       check_facts(h, 320U, 172U, 247U); }
+
+  // the text heads have no density of their own: the default
+  { head::seven_segment<4> h(nullptr);                                                 CHECK_EQ(h.screen_density(), 127U); }
+  { head::HD44780<16, 2> h(nullptr);                                                   CHECK_EQ(h.screen_density(), 127U); }
+  { head::BA6x<head::BA63> h(nullptr);                                                 CHECK_EQ(h.screen_density(), 127U); }
+}

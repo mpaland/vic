@@ -109,6 +109,22 @@ it are erased with `color_bg` first.
 |---|---|
 | `enable` | True to enable anti aliasing |
 
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the widget its place, e.g. the box of a [layout](/vic/reference/layout/#widgets) part: `center` is the center of
+the rect and `radius` half its shorter side, so the ring is inside the rect. With a `color_bg` the radius is one pixel
+less, for the anti aliased edge which is erased around the ring. `ring_width` is scaled with the radius, always from
+the values of the configuration. A rect which has no room for a ring draws nothing. Nothing is drawn, `init()` draws
+the widget there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new place of the widget |
+
 ### redraw
 
 ```cpp

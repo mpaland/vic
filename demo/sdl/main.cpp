@@ -32,11 +32,18 @@
 #include "widget/widget.h"
 
 
+// the size of the demo window: 320 x 200 pixels with zoom factor 2. A demo which needs another window sets these
+// defines in CMakeLists.txt
+#ifndef VIC_DEMO_WIDTH
+#define VIC_DEMO_WIDTH    320
+#define VIC_DEMO_HEIGHT   200
+#define VIC_DEMO_ZOOM     2U
+#endif
+
 // create a single head
 vic::drv& get_singlehead()
 {
-  // create 320 x 200 pixel window with zoom factor 2
-  static vic::head::sdl<320, 200> _head( 0, 0, 0, 0, 2U, 2U );
+  static vic::head::sdl<VIC_DEMO_WIDTH, VIC_DEMO_HEIGHT> _head( 0, 0, 0, 0, VIC_DEMO_ZOOM, VIC_DEMO_ZOOM );
   return _head;
 }
 

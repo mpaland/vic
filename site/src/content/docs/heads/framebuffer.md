@@ -37,7 +37,11 @@ framebuffer(drv& head);
 | `Screen_Size_Y` | `std::uint16_t` | | buffer height, must match the bound head |
 | `Plane_Count` | `std::size_t` | 1 | number of planes, drawing and display plane can differ (double buffering) |
 | `Format` | `color::format_type` | `format_ARGB8888` | storage format of the buffer |
-| `head` | `drv&` | | the bound head |
+| `head` | `drv&` | | the bound head, it must be constructed before the framebuffer |
+
+The framebuffer has no density parameter. Its pixel density (`screen_density()`) is that of the bound head, so it is
+stated once, at the panel. The type has the constants `width` and `height`; for a
+[layout](/vic/reference/layout/#density-and-fonts) which the compiler works out, take the density of the panel type.
 
 | `Format` | RAM per pixel | 240 x 320 | 128 x 64 | Notes |
 |---|---|---|---|---|

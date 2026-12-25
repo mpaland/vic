@@ -128,6 +128,20 @@ void anti_aliasing_enable(bool enable = true);
 
 Enable anti aliasing. It smooths the arcs, the bars don't need it. The symbol is then completely redrawn on every change.
 
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the widget its place, e.g. the box of a [layout](/vic/reference/layout/#widgets) part: `origin`, `x_size` and
+`y_size` are set to the rect, the symbol takes its size from this box. Nothing is drawn, `init()` draws the widget
+there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new place of the widget |
+
 ### redraw
 
 ```cpp

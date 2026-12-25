@@ -72,6 +72,8 @@
 // - a widget below the box which is updated while the box is open draws over it, pause such updates or
 //   call redraw() after them
 // - the widget which had the focus at show() must stay alive until the box is closed
+// - show(false) hides the box: it draws nothing and gets no event, show(true) and init() draw an open box again;
+//   the box has no place(), it arranges itself on the screen
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -262,6 +264,17 @@ public:
 
 
   /**
+   * Show or hide the widget, see base::show(). This does not open or close the box: a hidden box draws nothing
+   * and gets no event, after show(true) init() draws the box if it is open
+   * \param on False to hide the widget
+   */
+  inline void show(bool on = true)
+  {
+    base::show(on);
+  }
+
+
+  /**
    * Close the box: the focus goes back, then the close callback is called
    * The box is not erased, the close callback redraws the screen.
    * \param result Result given to the close callback, RESULT_NONE by default
@@ -353,7 +366,7 @@ public:
    */
   void redraw()
   {
-    if (!open_ || !config_.font) {
+    if (!open_ || !config_.font || !visible()) {
       return;
     }
     const std::int16_t bd = (config_.color_border != color::none) ? 1 : 0;

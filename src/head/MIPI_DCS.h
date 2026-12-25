@@ -268,6 +268,7 @@ namespace MIPI_DCS_init {
  *                 ST7735 128 x 160 "green tab": 2 / 1, 128 x 128: 2 / 3 (TFT_eSPI colstart / rowstart, swapped for MV);
  *                 JD9853 1.47" 172 x 320: 34 / 0 (the panel is centred on the 240 GRAM columns)
  * \param Offset_Y Row offset of the panel in the GRAM
+ * \param Density Pixels per inch of the display, see drv::screen_density(). 127 is one pixel per 0.2 mm
  */
 template<MIPI_DCS_controller_type Controller,
          std::uint16_t Screen_Size_X, std::uint16_t Screen_Size_Y,                 // X, Y size, must match the orientation
@@ -276,7 +277,8 @@ template<MIPI_DCS_controller_type Controller,
          bool Invert      = (Controller == MIPI_DCS_ST7789) || (Controller == MIPI_DCS_GC9A01) ||
                             (Controller == MIPI_DCS_ILI9342C) || (Controller == MIPI_DCS_ILI9342E),   // display inversion on
          bool Color_18bit = (Controller == MIPI_DCS_ILI9488),                      // 18 bit pixels
-         std::uint16_t Offset_X = 0U, std::uint16_t Offset_Y = 0U                  // panel offset in the GRAM
+         std::uint16_t Offset_X = 0U, std::uint16_t Offset_Y = 0U,                 // panel offset in the GRAM
+         std::uint16_t Density = 127U                                              // pixels per inch of the panel, 127: one layout unit (0.2 mm) is one pixel
 >
 class MIPI_DCS final : public drv
 {
@@ -340,6 +342,11 @@ class MIPI_DCS final : public drv
 
 public:
 
+  // the screen as constants, e.g. for a layout which the compiler works out (layout.h)
+  static constexpr std::uint16_t width   = Screen_Size_X;    // screen width in pixels
+  static constexpr std::uint16_t height  = Screen_Size_Y;    // screen height in pixels
+  static constexpr std::uint16_t density = Density;          // pixels per inch
+
   /////////////////////////////////////////////////////////////////////////////
   // M A N D A T O R Y   F U N C T I O N S
 
@@ -351,7 +358,8 @@ public:
     : drv(Screen_Size_X, Screen_Size_Y,
           Screen_Size_X, Screen_Size_Y,         // no viewport support (screen = viewport)
           0, 0,                                 // no viewport support
-          Orientation)
+          Orientation,
+          Density)
     , device_handle_(device_handle)
     , stream_idx_(0U)
     , win_({ 0, 0, 0, 0 })

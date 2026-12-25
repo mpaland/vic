@@ -47,6 +47,32 @@ prog.set_pos(50);                         // delta draw: only the changed part o
 - Widgets with `anti_aliasing_enable()` need a head which can read its pixels back (or a background color set in the
   drawing context), see [Anti aliasing](/vic/design/anti-aliasing/).
 
+### Place and visibility
+
+Every widget can be moved and hidden. This is what a [layout](/vic/reference/layout/#widgets) uses to give each
+widget its box on the display at hand, and to hide the widgets a small display has no room for.
+
+```cpp
+prog.place({ 20, 60, 220, 76 });          // the new box of the widget, nothing is drawn
+prog.init();                              // draws it there
+
+prog.show(false);                         // hidden: draws nothing, gets no event and no focus
+prog.set_pos(70);                         // the value is kept
+prog.show(true);
+prog.init();                              // draws it with the value 70
+```
+
+- `place(const rect_type& rect)` gives the widget its box. It sets the geometry of the configuration (a rect, origin
+  and sizes, or center and radius) and scales the pixel values of the configuration which belong to the outer size,
+  e.g. the ring width of a gauge. The widget keeps inside the box. The page of each widget says what its `place()`
+  sets and scales. `msgbox` and `editor` arrange themselves over the screen and have no `place()`.
+- `place()` draws nothing, and nothing at the old place is erased. Call `init()` afterwards.
+- `show(bool on = true)` and `visible()` are functions of the base class. `show()` draws nothing either: after
+  `show(true)` call `init()`, after `show(false)` the application clears the place of the widget, if it is not
+  drawn over anyway.
+- A text which is higher than the box of its widget is drawn over the edge. `label`, `button`, `checkbox`,
+  `groupbox` and `textbox` cut a text which is too wide and end it with three dots.
+
 ### Canvas sprites for needles and markers
 
 Moving parts are [canvas sprites](/vic/reference/sprite/): the needle of `gauge` and the markers of `bargauge`. A
@@ -63,6 +89,8 @@ pixels and the scale is never redrawn. The template parameter sizes the sprite b
 | `sector_cw(dc, center, ri, ro, a0, a1)` | Draw a ring sector from compass angle `a0` to `a1` (0 is 12 o'clock, clockwise). |
 | `erase_edges(dc, center, ri, ro, aa, bg)` | Erase a ring including two pixel of anti aliased halo with `bg`, does nothing if `aa` is false or `bg` is `color::none`. |
 | `value_to_angle(value, lower, upper, a_start, a_end)` | Map a value of a range to an angle, rounded to the closest degree. |
+| `fit_text(tc, text, width, buf, buf_size)` | Cut a text which is wider than `width` pixels and end it with three dots. Returns `text` if it fits, else `buf`. UTF-8 chars and inline color escapes are not split. |
+| `scale_value(value, to, from)` | Scale a pixel value of a configuration with the size of the widget, rounded, a value above 0 stays at least 1. Used by `place()`. |
 
 ## Input routing
 
@@ -220,6 +248,7 @@ on release `event_up` and `event_tap`, or `event_long_tap` after a long press.
 | [`bargauge`](/vic/reference/widgets/bargauge/) | `widget/bargauge.h` | Linear scale with bands, ticks, fill bar and up to two markers |
 | [`battery`](/vic/reference/widgets/battery/) | `widget/battery.h` | Battery symbol with a level from 0 to 100 %, low level color and charging symbol |
 | [`button`](/vic/reference/widgets/button/) | `widget/button.h` | Push button with a caption and an optional XPM icon, a soft key |
+| [`canvas`](/vic/reference/widgets/canvas/) | `widget/canvas.h` | Area the application draws itself, with a view which scales the drawing into it |
 | [`chart`](/vic/reference/widgets/chart/) | `widget/chart.h` | Line, area, bar and point series or xy plot with grid, thresholds and labels |
 | [`checkbox`](/vic/reference/widgets/checkbox/) | `widget/checkbox.h` | Box with a check mark and a caption |
 | [`compass`](/vic/reference/widgets/compass/) | `widget/compass.h` | Heading up compass rose |

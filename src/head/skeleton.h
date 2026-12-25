@@ -48,11 +48,13 @@ namespace head {
  * \param Viewport_Size_X Viewport (window / physical display) width
  * \param Viewport_Size_Y Viewport (window / physical display) height
  * \param Orientation Orientation of the display
+ * \param Density Pixels per inch of the display, see drv::screen_density(). 127 is one pixel per 0.2 mm
  */
 template<std::uint16_t Screen_Size_X,   std::uint16_t Screen_Size_Y,    // Screen (buffer) size in pixel on graphic displays or chars on text displays, must match the orientation
          std::uint16_t Viewport_Size_X = Screen_Size_X,                 // Viewport (physical) size in pixel on graphic displays or chars on text displays
          std::uint16_t Viewport_Size_Y = Screen_Size_Y,
-         drv::orientation_type Orientation = drv::orientation_0         // Orientation of the display
+         drv::orientation_type Orientation = drv::orientation_0,        // Orientation of the display
+         std::uint16_t Density = 127U                                   // pixels per inch of the panel, 127: one layout unit (0.2 mm) is one pixel
 >
 class skeleton : public drv
 {
@@ -61,6 +63,11 @@ class skeleton : public drv
 
 // ctor(), dtor(), init(), shutdown(), version() and is_graphic() are the only public functions
 public:
+
+  // the screen as constants, e.g. for a layout which the compiler works out (layout.h)
+  static constexpr std::uint16_t width   = Screen_Size_X;    // screen width in pixels
+  static constexpr std::uint16_t height  = Screen_Size_Y;    // screen height in pixels
+  static constexpr std::uint16_t density = Density;          // pixels per inch
 
   /**
    * ctor
@@ -73,7 +80,8 @@ public:
     : drv(Screen_Size_X,   Screen_Size_Y,
           Viewport_Size_X, Viewport_Size_Y,
           viewport_x,      viewport_y,
-          Orientation)
+          Orientation,
+          Density)
     , device_handle_(device_handle)
   {
     // init of memory structures, normally empty

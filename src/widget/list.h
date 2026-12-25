@@ -49,6 +49,8 @@
 //   the event handler and the focus stays
 // - set_selected() draws only the old and the new row (all rows when it scrolls), refresh() asks the source
 //   again and draws only the rows which changed
+// - place() gives the widget a new rect, the rows scroll to keep the selection visible in it. Row height and
+//   scrollbar width stay, a rect which is lower than a row shows no row
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -214,8 +216,12 @@ public:
     }
     const std::uint16_t old = sel_;
     sel_ = index;
+    const bool scrolled = scroll();
+    if (!visible()) {
+      return;
+    }
     dc_.present_lock();
-    if (scroll()) {
+    if (scrolled) {
       draw_rows();
     }
     else {
@@ -288,8 +294,11 @@ public:
    */
   void refresh()
   {
+    if (!visible()) {
+      return;
+    }
     dc_.present_lock();
-    for (std::uint16_t i = first_; (i < count_) && (i < first_ + visible()); ++i) {
+    for (std::uint16_t i = first_; (i < count_) && (i < first_ + visible_rows()); ++i) {
       if ((static_cast<std::uint32_t>(i - first_) >= VIC_WIDGET_LIST_ROWS) || (cache_[i - first_] != checksum(i))) {
         draw_row(i);
       }
@@ -299,10 +308,31 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there.
+   * The rows scroll to keep the selection visible in the new rect
+   * \param rect The new rect of the widget
+   */
+  void place(const rect_type& rect)
+  {
+    config_.rect = rect;
+    if (config_.rect.right < config_.rect.left) {
+      config_.rect.right = config_.rect.left;
+    }
+    if (config_.rect.bottom < config_.rect.top) {
+      config_.rect.bottom = config_.rect.top;
+    }
+    scroll();
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
+    if (!visible()) {
+      return;
+    }
     dc_.present_lock();
     rect_type r = config_.rect;
     if (config_.color_border != color::none) {
@@ -337,15 +367,15 @@ protected:
     }
     const rect_type a = rows_rect();
     const std::uint16_t i = row_at(vertex);
-    if ((ev == event_down) && down_ && (count_ > 0U)) {
+    if ((ev == event_down) && down_ && (count_ > 0U) && (visible_rows() > 0U)) {
       // dragging over the top / bottom row scrolls
       const std::int16_t lh = static_cast<std::int16_t>(config_.line_height);
       if ((vertex.y < a.top + lh) && (first_ > 0U)) {
         set_selected(static_cast<std::uint16_t>(first_ - 1U));
         return;
       }
-      if ((vertex.y >= a.top + static_cast<std::int16_t>(visible() - 1U) * lh) && (first_ + visible() < count_)) {
-        set_selected(static_cast<std::uint16_t>(first_ + visible()));
+      if ((vertex.y >= a.top + static_cast<std::int16_t>(visible_rows() - 1U) * lh) && (first_ + visible_rows() < count_)) {
+        set_selected(static_cast<std::uint16_t>(first_ + visible_rows()));
         return;
       }
     }
@@ -426,8 +456,8 @@ private:
   }
 
 
-  // number of fully visible rows
-  inline std::uint16_t visible() const
+  // number of rows which fit completely into the rows area
+  inline std::uint16_t visible_rows() const
   {
     const std::int16_t h = area().height();
     return static_cast<std::uint16_t>(h > 0 ? h / config_.line_height : 0);
@@ -438,7 +468,7 @@ private:
   bool scroll()
   {
     const std::uint16_t old = first_;
-    const std::uint16_t v   = visible() > 0U ? visible() : 1U;
+    const std::uint16_t v   = visible_rows() > 0U ? visible_rows() : 1U;
     if (sel_ < first_) {
       first_ = sel_;
     }
@@ -478,10 +508,10 @@ private:
     const rect_type a  = rows_rect();
     const std::int16_t lh = static_cast<std::int16_t>(config_.line_height);
     dc_.present_lock();
-    for (std::uint16_t i = first_; (i < count_) && (i < first_ + visible()); ++i) {
+    for (std::uint16_t i = first_; (i < count_) && (i < first_ + visible_rows()); ++i) {
       draw_row(i);
     }
-    const std::int16_t y = static_cast<std::int16_t>(a.top + static_cast<std::int16_t>(count_ - first_ < visible() ? count_ - first_ : visible()) * lh);
+    const std::int16_t y = static_cast<std::int16_t>(a.top + static_cast<std::int16_t>(count_ - first_ < visible_rows() ? count_ - first_ : visible_rows()) * lh);
     if (y < a.bottom) {
       dc_.set_color(config_.color_bg);
       dc_.box({ a.left, y, a.right, a.bottom });
@@ -494,18 +524,19 @@ private:
   // draw the scrollbar: track in the background color, thumb in the text color
   void draw_scrollbar()
   {
-    if (config_.scrollbar == 0U) {
-      return;
-    }
     const rect_type a = area();
+    if ((config_.scrollbar == 0U) || (a.width() < config_.scrollbar)) {
+      return;     // no scrollbar, or no room for it
+    }
     const rect_type t = { static_cast<std::int16_t>(a.right - config_.scrollbar), a.top, a.right, a.bottom };
     dc_.set_color(config_.color_bg);
     dc_.box(t);
-    const std::uint16_t v = visible();
+    const std::uint16_t v = visible_rows();
     if ((count_ > v) && (v > 0U)) {
       const std::int32_t h  = t.height();
       std::int32_t th = h * v / count_;
       th = th < 3 ? 3 : th;
+      th = th > h ? h : th;
       const std::int32_t y = t.top + (h - th) * first_ / (count_ - v);
       dc_.set_color(config_.color_text);
       dc_.box({ static_cast<std::int16_t>(t.left + 1), static_cast<std::int16_t>(y), t.right, static_cast<std::int16_t>(y + th) });
@@ -516,7 +547,7 @@ private:
   // draw a row if it is visible
   void draw_row(std::uint16_t index)
   {
-    if ((index < first_) || (index >= first_ + visible()) || (index >= count_) || !config_.font) {
+    if (!visible() || (index < first_) || (index >= first_ + visible_rows()) || (index >= count_) || !config_.font) {
       return;
     }
     const rect_type a  = rows_rect();

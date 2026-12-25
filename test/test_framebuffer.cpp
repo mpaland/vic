@@ -847,3 +847,28 @@ TEST_CASE(framebuffer_raw_transfer_SSD1331_rotated)
 {
   compare_ssd<head::SSD1331<64U, 96U, drv::orientation_90, head::SSD1331_SPI, false, false>, 64U, 96U>(true, true);
 }
+
+
+// the pixel density of a framebuffer is that of the head behind it: it is stated once, at the display
+TEST_CASE(framebuffer_density)
+{
+  head::memory<16, 12, 16, 12, 217U> panel;
+  head::framebuffer<16, 12> fb(panel);
+  CHECK_EQ(fb.screen_density(), 217U);
+  const drv& d = fb;
+  CHECK_EQ(d.screen_density(), 217U);
+
+  // a head which does not state it: the default
+  head::memory<16, 12> plain;
+  head::framebuffer<16, 12, 2U, color::format_RGB565> fb2(plain);
+  CHECK_EQ(fb2.screen_density(), 127U);
+
+  // a framebuffer in front of a framebuffer hands it on
+  head::framebuffer<16, 12> fb3(fb);
+  CHECK_EQ(fb3.screen_density(), 217U);
+
+  // the size as constants
+  const std::uint16_t w = head::framebuffer<16, 12>::width, h = head::framebuffer<16, 12>::height;
+  CHECK_EQ(w, 16U);
+  CHECK_EQ(h, 12U);
+}

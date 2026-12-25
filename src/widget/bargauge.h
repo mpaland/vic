@@ -46,6 +46,10 @@
 //   rest of the strip; the fill is delta drawn
 // - the markers are canvas sprites, moving a marker costs only its pixels
 // - color_bg: the marker lanes are cleared with it, color::none leaves the background untouched
+// - a marker at an end of the scale reaches over the end of the strip by its size - 1 pixel
+// - place() gives the widget a new place: origin, x_size and y_size. bar_width and the marker sizes are scaled
+//   with the size across the strip, a marker is limited to its lane. The strip is shortened at both ends by the
+//   reach of the markers, so that they stay inside the place. show(false) hides the widget
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -118,6 +122,10 @@ private:
   sprite::canvas<Marker_Pixels, 1U> marker_[VIC_WIDGET_BARGAUGE_MAX_MARKERS];     // marker sprites
   config_type                       config_;                                      // configuration
   std::int16_t                      value_[VIC_WIDGET_BARGAUGE_MAX_MARKERS];      // marker values
+  std::uint8_t                      size_[VIC_WIDGET_BARGAUGE_MAX_MARKERS];       // marker sizes, scaled by place()
+  std::uint16_t                     across_;                                      // size across the strip of the configuration, place() scales from it
+  std::uint8_t                      bar_;                                         // bar_width of the configuration
+  std::uint8_t                      inset_;                                       // place(): the strip is shorter by this at both ends
   bool                              shown_;                                       // markers are rendered
 
 
@@ -132,6 +140,9 @@ public:
     , dc_(head)
     , marker_{ { head, 0 }, { head, 0 } }
     , config_(config)
+    , across_(((config.orientation == left_to_right) || (config.orientation == right_to_left)) ? config.y_size : config.x_size)
+    , bar_(config.bar_width)
+    , inset_(0U)
     , shown_(false)
   {
     if (config_.marker_count > VIC_WIDGET_BARGAUGE_MAX_MARKERS) {
@@ -139,6 +150,7 @@ public:
     }
     for (std::uint_fast8_t m = 0U; m < VIC_WIDGET_BARGAUGE_MAX_MARKERS; ++m) {
       value_[m] = config.range_lower;
+      size_[m]  = m < config_.marker_count ? config_.markers[m].size : static_cast<std::uint8_t>(0U);
     }
   }
 
@@ -171,6 +183,9 @@ public:
     }
     const std::int16_t old = value_[marker];
     value_[marker] = value;
+    if (!visible()) {
+      return;
+    }
 
     if ((marker == 0U) && (config_.color_fill != color::none)) {
       // fill delta: the strip and the lanes don't overlap, the markers don't need to be hidden
@@ -217,10 +232,55 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there.
+   * The strip width and the marker sizes are scaled with the size across the strip. The strip is shortened at both
+   * ends by the reach of the markers, so that a marker at an end of the scale stays inside the place
+   * \param rect The new place of the widget
+   */
+  void place(const rect_type& rect)
+  {
+    forget_markers();
+    config_.origin = { rect.left, rect.top };
+    config_.x_size = static_cast<std::uint16_t>(rect.right  > rect.left ? rect.right  - rect.left : 0);
+    config_.y_size = static_cast<std::uint16_t>(rect.bottom > rect.top  ? rect.bottom - rect.top  : 0);
+    const std::int32_t across = horizontal() ? config_.y_size : config_.x_size;
+    const std::int32_t along  = horizontal() ? config_.x_size : config_.y_size;
+    std::int32_t bar = scale_value(bar_, across, across_);
+    bar = bar > across ? across : bar;
+    bar = bar > 255 ? 255 : bar;
+    config_.bar_width = static_cast<std::uint8_t>(bar);
+
+    // a marker fits its lane, the length of the strip and its sprite (size * size pixels)
+    const std::int32_t lane = (across - bar) / 2;    // the lane before the strip, the other one has the rest
+    std::int32_t reach = 0;
+    for (std::uint_fast8_t m = 0U; m < config_.marker_count; ++m) {
+      const std::int32_t room = config_.markers[m].side == side_before ? lane : across - bar - lane;
+      std::int32_t size = scale_value(config_.markers[m].size, across, across_);
+      size = size > room ? room : size;
+      size = size > (along + 1) / 2 ? (along + 1) / 2 : size;
+      while (size * size > static_cast<std::int32_t>(Marker_Pixels)) {
+        --size;
+      }
+      size_[m] = static_cast<std::uint8_t>(size);
+      reach    = size - 1 > reach ? size - 1 : reach;
+      draw_marker(m);     // the pattern of the new size, nothing is drawn on the display
+    }
+    inset_ = static_cast<std::uint8_t>(reach);
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
+    if (!visible()) {
+      // the application draws over a hidden widget: there is nothing to restore when it is shown again
+      if (shown_) {
+        forget_markers();
+      }
+      return;
+    }
     // hide the markers, the lanes below are redrawn
     if (shown_) {
       for (std::uint_fast8_t m = 0U; m < config_.marker_count; ++m) {
@@ -273,16 +333,30 @@ private:
   }
 
 
-  // the strip rect, centered across the orientation axis
+  // the strip rect, centered across the orientation axis. In a place (inset_) it ends before the ends of the widget
   rect_type strip_rect() const
   {
     const rect_type out = outer_rect();
     if (horizontal()) {
       const std::int16_t top = static_cast<std::int16_t>(out.top + (out.height() - config_.bar_width) / 2);
-      return { out.left, top, out.right, static_cast<std::int16_t>(top + config_.bar_width) };
+      return { static_cast<std::int16_t>(out.left + inset_), top, static_cast<std::int16_t>(out.right - inset_), static_cast<std::int16_t>(top + config_.bar_width) };
     }
     const std::int16_t left = static_cast<std::int16_t>(out.left + (out.width() - config_.bar_width) / 2);
-    return { left, out.top, static_cast<std::int16_t>(left + config_.bar_width), out.bottom };
+    return { left, static_cast<std::int16_t>(out.top + inset_), static_cast<std::int16_t>(left + config_.bar_width), static_cast<std::int16_t>(out.bottom - inset_) };
+  }
+
+
+  // forget the marker sprites without restoring their background, e.g. as the widget moves
+  void forget_markers()
+  {
+    for (std::uint_fast8_t m = 0U; m < config_.marker_count; ++m) {
+      pixel_type p;
+      for (marker_[m].restore_it_next(false); marker_[m].restore_it_get(p);) {
+        marker_[m].restore_it_delete();
+      }
+      marker_[m].hide();    // nothing is left to restore, the sprite is just no longer rendered
+    }
+    shown_ = false;
   }
 
 
@@ -399,7 +473,7 @@ private:
     const std::int16_t dir = (mk.side == side_before) ? -1 : 1;
     marker_[m].cls();
     marker_[m].set_color(mk.color);
-    for (std::int16_t i = 0; i < static_cast<std::int16_t>(mk.size); ++i) {
+    for (std::int16_t i = 0; i < static_cast<std::int16_t>(size_[m]); ++i) {
       const std::int16_t d = static_cast<std::int16_t>(i * dir);   // distance from the tip, away from the strip
       if (horizontal()) {
         marker_[m].box({ static_cast<std::int16_t>(-i), d, static_cast<std::int16_t>(i + 1), static_cast<std::int16_t>(d + 1) });

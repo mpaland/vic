@@ -57,9 +57,11 @@ namespace head {
  * \param Screen_Size_X Logical screen width in pixel
  * \param Screen_Size_Y Logical screen height in pixel
  * \param Orientation Orientation of the display (done in software)
+ * \param Density Pixels per inch of the display, see drv::screen_density(). 127 is one pixel per 0.2 mm
  */
 template<std::uint16_t Screen_Size_X = 128U, std::uint16_t Screen_Size_Y = 64U,  // X, Y size, must match the orientation
-         drv::orientation_type Orientation = drv::orientation_0                   // orientation of the display
+         drv::orientation_type Orientation = drv::orientation_0,                  // orientation of the display
+         std::uint16_t Density = 127U                                             // pixels per inch of the panel, 127: one layout unit (0.2 mm) is one pixel
 >
 class ST7920 final : public drv
 {
@@ -93,6 +95,11 @@ class ST7920 final : public drv
 
 public:
 
+  // the screen as constants, e.g. for a layout which the compiler works out (layout.h)
+  static constexpr std::uint16_t width   = Screen_Size_X;    // screen width in pixels
+  static constexpr std::uint16_t height  = Screen_Size_Y;    // screen height in pixels
+  static constexpr std::uint16_t density = Density;          // pixels per inch
+
   /**
    * ctor
    * \param device_handle Device handle
@@ -101,7 +108,8 @@ public:
     : drv(Screen_Size_X, Screen_Size_Y,
           Screen_Size_X, Screen_Size_Y,         // no viewport support (screen = viewport)
           0, 0,                                 // no viewport support
-          Orientation)
+          Orientation,
+          Density)
     , device_handle_(device_handle)
   {
     for (std::size_t i = 0U; i < FB_SIZE; ++i) {

@@ -43,7 +43,7 @@ else()
   set(VIC_DEMO_LIBS X11::X11)
 endif()
 
-set(VIC_DEMOS demo_sprite demo_clock demo_aa demo_font demo_vecfont demo_gauges demo_widget demo_input demo_keyboard demo_focus demo_fill demo_slideshow)
+set(VIC_DEMOS demo_sprite demo_clock demo_aa demo_font demo_vecfont demo_gauges demo_widget demo_input demo_keyboard demo_focus demo_fill demo_slideshow demo_layout)
 
 foreach(demo ${VIC_DEMOS})
   add_executable(vic_${demo} ${VIC_DEMO_MAIN} ${demo}.cpp)
@@ -51,6 +51,10 @@ foreach(demo ${VIC_DEMOS})
   target_include_directories(vic_${demo} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
   if(WIN32)
     target_compile_definitions(vic_${demo} PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+  endif()
+  if(demo STREQUAL "demo_layout")
+    # the layout demo shows the screens of boards up to 800 x 480 pixels 1 : 1, with a line of text below
+    target_compile_definitions(vic_${demo} PRIVATE VIC_DEMO_WIDTH=800 VIC_DEMO_HEIGHT=824 VIC_DEMO_ZOOM=1U)
   endif()
   if(VIC_DEMO_SDL AND WIN32 AND TARGET SDL3::SDL3-shared)
     # the demo runs from the build folder: copy SDL3.dll next to it

@@ -39,6 +39,8 @@
 // - color_bg is used to erase the knob, use the background color of the display
 // - focus (see base::focus()): a frame in color_knob, NEXT / PREV step the value by 5 % of the range (NEXT wraps
 //   from the upper to the lower end), ENTER accepts the value and passes the focus on
+// - place() gives the widget a new place: origin, x_size and y_size. track_width and knob_radius are scaled with
+//   the size across the track, the knob is limited so that it stays inside the place. show(false) hides it
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -81,6 +83,9 @@ private:
   dc            dc_;        // drawing context
   config_type   config_;    // configuration
   std::int16_t  value_;     // actual value
+  std::uint16_t across_;    // size across the track of the configuration, place() scales from it
+  std::uint8_t  track_;     // track_width of the configuration
+  std::uint8_t  knob_;      // knob_radius of the configuration
 
 
 public:
@@ -94,6 +99,9 @@ public:
     , dc_(head)
     , config_(config)
     , value_(config.range_lower)
+    , across_(config.orientation == horizontal ? config.y_size : config.x_size)
+    , track_(config.track_width)
+    , knob_(config.knob_radius)
   { }
 
 
@@ -157,11 +165,41 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there.
+   * The track width and the knob radius are scaled with the size across the track, the knob stays inside the place
+   * \param rect The new place of the widget
+   */
+  void place(const rect_type& rect)
+  {
+    config_.origin = { rect.left, rect.top };
+    config_.x_size = static_cast<std::uint16_t>(rect.right  > rect.left ? rect.right  - rect.left : 0);
+    config_.y_size = static_cast<std::uint16_t>(rect.bottom > rect.top  ? rect.bottom - rect.top  : 0);
+    const std::int32_t across = config_.orientation == horizontal ? config_.y_size : config_.x_size;
+    const std::int32_t along  = config_.orientation == horizontal ? config_.x_size : config_.y_size;
+    std::int32_t track = scale_value(track_, across, across_);
+    std::int32_t knob  = scale_value(knob_,  across, across_);
+    track = track > across ? across : track;
+    track = track > 255 ? 255 : track;
+    // the room of the knob: around the middle of the track, and half of the length
+    const std::int32_t mid = (across - track) / 2 + track / 2;
+    knob = knob > mid              ? mid              : knob;
+    knob = knob > across - 1 - mid ? across - 1 - mid : knob;
+    knob = knob > (along - 1) / 2  ? (along - 1) / 2  : knob;
+    knob = knob > 255 ? 255 : knob;
+    config_.track_width = static_cast<std::uint8_t>(track);
+    config_.knob_radius = static_cast<std::uint8_t>(knob > 0 ? knob : 0);
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
     const rect_type   r    = outer_rect();
+    if (!visible() || r.empty()) {
+      return;
+    }
     const vertex_type knob = knob_pos();
 
     dc_.present_lock();

@@ -153,6 +153,43 @@ const std::uint8_t FORMAT_BITMAP    =  0x00U;   // bitmap font, fixed size
 const std::uint8_t FORMAT_VECTOR    =  0x40U;   // vector (outline) font, scalable, anti aliased, the AA bits are unused
 
 
+/**
+ * A vector font at a given size, as a font of its own.
+ * Everything which takes a font draws it at this size, e.g. the font of a widget configuration:
+ *   static const vic::font::Montserrat_vec montserrat;
+ *   static const vic::font::sized          text_font(montserrat, 24);   // 24 pixels line height
+ * A bitmap font has one size, it is taken as it is.
+ */
+class sized final : public font_type
+{
+  info_type info_;
+
+public:
+  /**
+   * ctor
+   * \param font The font, a vector font
+   * \param size Line height in pixels, 1 to 255. 0 keeps the default size of the font
+   */
+  sized(const font_type& font, std::int16_t size)
+    : info_(font.info())
+  {
+    if (((info_.attr & FORMAT_MASK) == FORMAT_VECTOR) && (size > 0) && (info_.ysize > 0U)) {
+      const std::uint32_t to   = static_cast<std::uint32_t>(size > 255 ? 255 : size);
+      const std::uint32_t from = info_.ysize;
+      const std::uint32_t dist = (info_.ydist * to + from / 2U) / from;
+      info_.ydist    = static_cast<std::uint8_t>(dist > 255U ? 255U : dist);
+      info_.baseline = static_cast<std::uint8_t>((info_.baseline * to + from / 2U) / from);
+      info_.ysize    = static_cast<std::uint8_t>(to);
+    }
+  }
+
+  virtual const info_type& info() const
+  {
+    return info_;
+  }
+};
+
+
 ////////////////////////////////////////////////////////////////
 // CONSTANTS AND DEFINES
 

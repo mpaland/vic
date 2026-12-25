@@ -171,3 +171,6 @@ Restore the text of the session start, the handler gets `event_long_tap`.
 
 The editor is never hit by events (it has no area), it gets the events of its keyboard and edit field. Its handler
 gets `event_tap` on accept and `event_long_tap` on cancel. See [input routing](/vic/reference/widgets/#input-routing).
+
+A hidden editor (`show(false)`) ignores the keys and the taps on the field, the text and the cursor stay. The editor
+has no `place()`, the keyboard and the edit field have their own.

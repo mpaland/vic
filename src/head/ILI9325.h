@@ -63,12 +63,14 @@ namespace head {
  * \param Color_256k false: 64k colors (RGB565), true: 256k colors (RGB666). The 9 and 18 bit buses are always 256k.
  *                   Don't use true with the SPI device interface, the SPI 18 bit format (TRI = 1, DFM = 1) is not supported.
  * \param RGB_to_BGR Swap R and B color components, some displays need that
+ * \param Density Pixels per inch of the display, see drv::screen_density(). 127 is one pixel per 0.2 mm
  */
 template<std::uint16_t Screen_Size_X = 240U, std::uint16_t Screen_Size_Y = 320U,  // X, Y size, must match the orientation
          drv::orientation_type Orientation = drv::orientation_0,                  // hardware orientation of the display
          std::uint8_t Interface_Mode = 0U,                                        // 0: device, 8: mem 8bit, 9: mem 9bit, 16: mem 16 bit, 18: mem 18bit
          bool Color_256k = false,                                                 // false: 64k, true: 256k color mode. Used in 'device', '8 or 16 bit' mode. Use false for SPI device interface!
-         bool RGB_to_BGR = false                                                  // swap R and B color components, so displays need that
+         bool RGB_to_BGR = false,                                                 // swap R and B color components, so displays need that
+         std::uint16_t Density = 127U                                             // pixels per inch of the panel, 127: one layout unit (0.2 mm) is one pixel
 >
 class ILI9325 final : public drv
 {
@@ -156,6 +158,11 @@ class ILI9325 final : public drv
 
 public:
 
+  // the screen as constants, e.g. for a layout which the compiler works out (layout.h)
+  static constexpr std::uint16_t width   = Screen_Size_X;    // screen width in pixels
+  static constexpr std::uint16_t height  = Screen_Size_Y;    // screen height in pixels
+  static constexpr std::uint16_t density = Density;          // pixels per inch
+
   /**
    * ctor
    * \param device_handle Device handle for the device (SPI) interface
@@ -170,7 +177,8 @@ public:
     : drv(Screen_Size_X, Screen_Size_Y,
           Screen_Size_X, Screen_Size_Y,         // no viewport support (screen = viewport)
           0, 0,                                 // no viewport support
-          Orientation)
+          Orientation,
+          Density)
     , device_handle_(device_handle)
     , mem_reg_addr_(mem_reg_addr)
     , mem_data_addr_(mem_data_addr)

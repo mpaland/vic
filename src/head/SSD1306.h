@@ -86,6 +86,7 @@ typedef enum tag_SSD1306_controller_type {
  *                    external VCC supply; the SSD1309 has no charge pump
  * \param Controller SSD1306 (default), SSD1309 or SH1106
  * \param Column_Offset First RAM column of the panel: 2 for 128 pixel SH1106 panels (132 column RAM), 32 for 64 x 48 SSD1306 panels
+ * \param Density Pixels per inch of the display, see drv::screen_density(). 127 is one pixel per 0.2 mm
  */
 template<std::uint16_t Screen_Size_X = 128U, std::uint16_t Screen_Size_Y = 64U,   // X, Y size, must match the orientation
          drv::orientation_type Orientation = drv::orientation_0,                  // hardware orientation of the display
@@ -93,7 +94,8 @@ template<std::uint16_t Screen_Size_X = 128U, std::uint16_t Screen_Size_Y = 64U, 
          bool Framebuffer = true,                                                 // use framebuffer for fast rendering and pixel read
          bool Charge_Pump = true,                                                 // enable the internal charge pump, false for external VCC
          SSD1306_controller_type Controller = SSD1306_CTRL_SSD1306,               // controller variant
-         std::uint8_t Column_Offset = (Controller == SSD1306_CTRL_SH1106) ? 2U : 0U   // first RAM column of the panel
+         std::uint8_t Column_Offset = (Controller == SSD1306_CTRL_SH1106) ? 2U : 0U,  // first RAM column of the panel
+         std::uint16_t Density = 127U                                             // pixels per inch of the panel, 127: one layout unit (0.2 mm) is one pixel
 >
 class SSD1306 final : public drv
 {
@@ -160,6 +162,11 @@ class SSD1306 final : public drv
 
 public:
 
+  // the screen as constants, e.g. for a layout which the compiler works out (layout.h)
+  static constexpr std::uint16_t width   = Screen_Size_X;    // screen width in pixels
+  static constexpr std::uint16_t height  = Screen_Size_Y;    // screen height in pixels
+  static constexpr std::uint16_t density = Density;          // pixels per inch
+
   /////////////////////////////////////////////////////////////////////////////
   // M A N D A T O R Y   F U N C T I O N S
 
@@ -171,7 +178,8 @@ public:
     : drv(Screen_Size_X, Screen_Size_Y,
           Screen_Size_X, Screen_Size_Y,         // no viewport support (screen = viewport)
           0, 0,                                 // no viewport support
-          Orientation)
+          Orientation,
+          Density)
     , device_handle_(device_handle)
     , io_buffer_idx_(0U)
     , io_data_(false)

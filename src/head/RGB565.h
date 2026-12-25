@@ -69,9 +69,11 @@ namespace head {
  * \param Screen_Size_X Logical screen width, must match the orientation
  * \param Screen_Size_Y Logical screen height, must match the orientation
  * \param Orientation Orientation of the screen on the panel
+ * \param Density Pixels per inch of the display, see drv::screen_density(). 127 is one pixel per 0.2 mm
  */
 template<std::uint16_t Screen_Size_X, std::uint16_t Screen_Size_Y,
-         drv::orientation_type Orientation = drv::orientation_0>
+         drv::orientation_type Orientation = drv::orientation_0,
+         std::uint16_t Density = 127U>   // pixels per inch of the panel, 127: one layout unit (0.2 mm) is one pixel
 class RGB565 : public drv
 {
   static const bool ROTATED = (Orientation == orientation_90)  || (Orientation == orientation_270) ||
@@ -111,6 +113,11 @@ private:
 
 public:
 
+  // the screen as constants, e.g. for a layout which the compiler works out (layout.h)
+  static constexpr std::uint16_t width   = Screen_Size_X;    // screen width in pixels
+  static constexpr std::uint16_t height  = Screen_Size_Y;    // screen height in pixels
+  static constexpr std::uint16_t density = Density;          // pixels per inch
+
   /**
    * ctor
    * \param buffer The frame buffer, Native_X * Native_Y pixels; nullptr: set later with set_buffer()
@@ -119,7 +126,8 @@ public:
     : drv(Screen_Size_X, Screen_Size_Y,
           Screen_Size_X, Screen_Size_Y,
           0, 0,
-          Orientation)
+          Orientation,
+          Density)
     , buffer_(buffer)
     , first_(Native_Y)
     , end_(0U)
@@ -353,10 +361,10 @@ private:
     vertex_type b = to_panel({ static_cast<std::int16_t>(r.right - 1), static_cast<std::int16_t>(r.bottom - 1) });
     util::min_max_swap(a.x, b.x);
     util::min_max_swap(a.y, b.y);
-    const std::size_t width = static_cast<std::size_t>(b.x - a.x + 1);
+    const std::size_t count = static_cast<std::size_t>(b.x - a.x + 1);
     for (std::int16_t y = a.y; y <= b.y; ++y) {
       std::uint16_t* row = buffer_ + static_cast<std::ptrdiff_t>(y) * PANEL_LINE_ + a.x;
-      for (std::size_t x = 0U; x < width; ++x) {
+      for (std::size_t x = 0U; x < count; ++x) {
         row[x] = pixel;
       }
     }

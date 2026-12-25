@@ -115,6 +115,20 @@ virtual void init() final;
 
 Render the document the first time.
 
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the widget its place, e.g. the box of a [layout](/vic/reference/layout/#widgets) part: `origin`, `width` and
+`height` are set to the rect, the document is fitted and centered into this box. Nothing is drawn, `init()` draws the
+widget there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new place of the widget |
+
 ### redraw
 
 ```cpp

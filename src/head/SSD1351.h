@@ -57,10 +57,12 @@ namespace head {
  * \param Screen_Size_Y Logical screen height in pixel
  * \param Orientation Hardware orientation of the display
  * \param RGB_to_BGR Swap the color order (remap bit A[2]), the common modules need it with RGB565 data
+ * \param Density Pixels per inch of the display, see drv::screen_density(). 127 is one pixel per 0.2 mm
  */
 template<std::uint16_t Screen_Size_X = 128U, std::uint16_t Screen_Size_Y = 128U, // X, Y size, must match the orientation
          drv::orientation_type Orientation = drv::orientation_0,                  // hardware orientation of the display
-         bool RGB_to_BGR = true                                                   // color order swap
+         bool RGB_to_BGR = true,                                                  // color order swap
+         std::uint16_t Density = 127U                                             // pixels per inch of the panel, 127: one layout unit (0.2 mm) is one pixel
 >
 class SSD1351 final : public drv
 {
@@ -138,6 +140,11 @@ class SSD1351 final : public drv
 
 public:
 
+  // the screen as constants, e.g. for a layout which the compiler works out (layout.h)
+  static constexpr std::uint16_t width   = Screen_Size_X;    // screen width in pixels
+  static constexpr std::uint16_t height  = Screen_Size_Y;    // screen height in pixels
+  static constexpr std::uint16_t density = Density;          // pixels per inch
+
   /////////////////////////////////////////////////////////////////////////////
   // M A N D A T O R Y   F U N C T I O N S
 
@@ -149,7 +156,8 @@ public:
     : drv(Screen_Size_X, Screen_Size_Y,
           Screen_Size_X, Screen_Size_Y,         // no viewport support (screen = viewport)
           0, 0,                                 // no viewport support
-          Orientation)
+          Orientation,
+          Density)
     , device_handle_(device_handle)
     , stream_idx_(0U)
     , win_({ 0, 0, 0, 0 })

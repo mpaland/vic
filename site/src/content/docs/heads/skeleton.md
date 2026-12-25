@@ -25,17 +25,24 @@ namespace head {
 template<std::uint16_t Screen_Size_X,   std::uint16_t Screen_Size_Y,    // screen (buffer) size, must match the orientation
          std::uint16_t Viewport_Size_X = Screen_Size_X,                 // viewport (physical) size
          std::uint16_t Viewport_Size_Y = Screen_Size_Y,
-         drv::orientation_type Orientation = drv::orientation_0>
+         drv::orientation_type Orientation = drv::orientation_0,
+         std::uint16_t Density = 127U>                                  // pixels per inch of the panel
 class mylcd : public drv
 {
   const io::handle_type device_handle_;   // logical device handle of the display interface
 
 public:
+  // the screen as constants, e.g. for a layout which the compiler works out
+  static constexpr std::uint16_t width   = Screen_Size_X;
+  static constexpr std::uint16_t height  = Screen_Size_Y;
+  static constexpr std::uint16_t density = Density;
+
   mylcd(io::handle_type device_handle, std::int16_t viewport_x = 0, std::int16_t viewport_y = 0)
     : drv(Screen_Size_X,   Screen_Size_Y,
           Viewport_Size_X, Viewport_Size_Y,
           viewport_x,      viewport_y,
-          Orientation)
+          Orientation,
+          Density)
     , device_handle_(device_handle)
   { }
 
@@ -52,6 +59,11 @@ public:
 
 The constructor only initializes memory, no I/O: heads are usually static objects which are constructed before the
 platform is ready. Most device heads have no viewport and pass the screen size twice and `0, 0` as offset.
+
+`Density` is the last template parameter of every graphic head: the pixels per inch of the panel, 127 if a
+declaration does not state it. The head passes it to `drv` (`screen_density()` returns it) and has the constants
+`width`, `height` and `density`. The [layout engine](/vic/reference/layout/#density-and-fonts) takes them to work a
+screen design out for this display.
 
 ## 2. The mandatory functions
 

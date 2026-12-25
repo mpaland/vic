@@ -62,6 +62,8 @@
 //   cancel keep the focus, e.g. for a modal entry which ends itself (see textinput.h)
 // - monochrome displays: keys black, border and text white, pressed key white with color_text_pressed black,
 //   and a font without anti aliasing (LCD_6x8, LCD_6x10), anti aliased edges switch on and make the glyphs bold
+// - place() gives the keyboard a new rect, which the keys share. Gap, corner radius and font stay: a caption
+//   which reaches over the edge of the keyboard is cut there, a key below 5 pixel shows no symbol
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -236,10 +238,30 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there.
+   * The keys share the new rect, the gap between them and their corner radius stay
+   * \param rect The new rect of the keyboard
+   */
+  void place(const rect_type& rect)
+  {
+    config_.rect = rect;
+    if (config_.rect.right < config_.rect.left) {
+      config_.rect.right = config_.rect.left;
+    }
+    if (config_.rect.bottom < config_.rect.top) {
+      config_.rect.bottom = config_.rect.top;
+    }
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
+    if (!visible()) {
+      return;
+    }
     dc_.present_lock();
     if (config_.color_bg != color::none) {
       dc_.set_color(config_.color_bg);
@@ -506,6 +528,9 @@ private:
   // draw all keys, or only the keys which change with shift
   void draw_keys(bool shift_only)
   {
+    if (!visible()) {
+      return;
+    }
     dc_.present_lock();
     for (std::uint8_t row = 0U; row < layout().row_count; ++row) {
       std::uint16_t code;
@@ -528,6 +553,9 @@ private:
     const std::int16_t  g    = config_.gap;
     const rect_type     k    = { static_cast<std::int16_t>(c.left + g / 2), static_cast<std::int16_t>(c.top + g / 2),
                                  static_cast<std::int16_t>(c.right - (g - g / 2)), static_cast<std::int16_t>(c.bottom - (g - g / 2)) };
+    if ((k.right <= k.left) || (k.bottom <= k.top)) {
+      return;     // no room for the key
+    }
     const bool pressed = ((row == pressed_row_) && (idx == pressed_idx_)) || (has_focus() && (row == focus_row_) && (idx == focus_idx_));
     const color::value_type text = pressed ? config_.color_text_pressed : config_.color_text;
 
@@ -558,8 +586,19 @@ private:
       tc_.set_color(text);
       rect_type ext;
       tc_.get_extend(ext, caption);
-      tc_.out({ static_cast<std::int16_t>(k.left + (k.width()  - ext.width())  / 2),
-                static_cast<std::int16_t>(k.top  + (k.height() - ext.height()) / 2) }, caption);
+      const std::int16_t x = static_cast<std::int16_t>(k.left + (k.width()  - ext.width())  / 2);
+      const std::int16_t y = static_cast<std::int16_t>(k.top  + (k.height() - ext.height()) / 2);
+      // a caption which reaches over the edge of the keyboard is cut there
+      const rect_type& r   = config_.rect;
+      const bool       cut = (x < r.left) || (x + ext.width() > r.right) || (y < r.top) || (y + ext.height() > r.bottom);
+      shader::clipping clip(r);
+      if (cut) {
+        dc_.shader_register(&clip);
+      }
+      tc_.out({ x, y }, caption);
+      if (cut) {
+        dc_.shader_remove(&clip);
+      }
     }
     dc_.present_lock(false);
   }
@@ -568,6 +607,9 @@ private:
   // draw the symbol of a special key with primitives, so no glyphs are needed
   void draw_symbol(const rect_type& k, std::uint16_t code, color::value_type color)
   {
+    if ((k.width() < 5) || (k.height() < 5)) {
+      return;     // no room for a symbol
+    }
     const std::int16_t s  = static_cast<std::int16_t>((k.width() < k.height() ? k.width() : k.height()) / 2);   // symbol size
     const std::int16_t a  = static_cast<std::int16_t>(s / 3 > 1 ? s / 3 : 1);                                     // arrow head size
     const std::int16_t t  = static_cast<std::int16_t>(s >= 12 ? 2 : 1);                                           // stroke

@@ -34,6 +34,7 @@
 - Streaming image decoders for JPEG, PNG, BMP, GIF, ICO and XPM files (`lib/vicpic.h`): the file comes in byte packets and is drawn scaled into a box
   while it is decoded, without heap and without an image buffer, a JPEG of any size takes 3.8 KB RAM
 - Simple widgets like bitmaps (raw and XPM), SVG icons, QR codes, charts, gauges, checkboxes, progress bars, etc.
+- Layout engine: one screen design for every display, sizes in physical units, worked out by the compiler (`layout.h`)
 - Text entry, menus and message boxes: edit field, on-screen keyboard, a modal text input, list, roller, a `static const` menu tree and a modal message box, by touch or with NEXT / ENTER
 - Support of scaling vector fonts
 - Support of different font formats (proportional, monospace), ASCII/UTF-8 support and text/font rendering
@@ -399,6 +400,48 @@ the photos are CC0 / public domain from Wikimedia Commons, see `demo/images/imag
 
 ![](doc/demo_slideshow.gif)
 
+### layout
+The layout engine (`layout.h`) lets one screen design run on every display, from 172 x 172 to 800 x 480 pixels.
+A screen is described once, as an outline of boxes and parts, with all sizes in units of 0.2 mm. The rules:
+- the head states the pixels per inch of its panel (its last template parameter `Density`), the engine turns units into pixels
+- every part has a minimum size
+- a part marked `optional(n)` comes only if there is room, in the order of the numbers
+- spare room goes to the parts marked `grow()`
+- on a screen which is too tight, the parts with a `least()` size shrink, and a design which still does not fit stops the build
+
+```cpp
+constexpr vic::layout::design<16> player_design(std::int16_t width, std::int16_t height, std::uint16_t density)
+{
+  vic::layout::design<16> ui(width, height, density);
+  ui.margin(4);
+  ui.gap(4);
+  ui.auto_row().grow();                          // a row on a landscape screen, a column on a portrait one
+    ui.add(COVER, 60, 60).optional(2).grow();    // comes second, if there is room
+    ui.column().grow(2);
+      ui.add(TITLE,  80, 16);                    // required
+      ui.add(ARTIST, 80, 13).optional(1);        // comes first, if there is room
+    ui.end();
+  ui.end();
+  ui.add(SEEK, 80, 12);                          // required
+  ui.apply();
+  return ui;
+}
+
+static constexpr vic::layout::design<16> page = player_design(lcd_type::width, lcd_type::height, lcd_type::density);
+static_assert(page.fits(), "the required parts do not fit this screen");
+
+vic::layout::place(page, TITLE, title);          // places the widget if its part is shown, hides it if not
+```
+
+With C++14 the compiler works the layout out: `page` is a constant and no engine code gets into the program. Every
+widget has `place(rect)` and `show(bool)`, `vic::font::sized` scales a vector font with the density, and a
+`vic::layout::view` scales a drawing of the application into its box. `demo/demo_layout.cpp` shows a weather page and
+a player page on the screens of nine boards:
+
+![](doc/demo_layout.png)
+
+See the [layout page](https://mpaland.github.io/vic/reference/layout/) of the documentation.
+
 
 ## Anti aliasing
 Anti aliasing is switched on per drawing context with `dc.anti_aliasing_enable(true)` (and off again with `false`).
@@ -643,6 +686,7 @@ void init();  void shutdown();
 const char* version() const;
 bool is_graphic() const;
 std::uint16_t screen_width() const;  std::uint16_t screen_height() const;
+std::uint16_t screen_density() const;                    // pixels per inch, the template parameter Density of a head
 std::uint16_t viewport_width() const;  std::uint16_t viewport_height() const;
 void viewport_set(vertex_type v);  vertex_type viewport_get() const;
 bool screen_is_inside(vertex_type v) const;  bool viewport_is_inside(vertex_type v) const;
@@ -691,7 +735,7 @@ Every widget takes the head and a `config_type` struct, `init()` draws it.
 | Widget | Main functions |
 |---|---|
 | `progress` | `set_pos()`, `set_range()`, `set_step()`, `step_it()`, `set_color()` |
-| `image` | `image(head, decoder)`, `render_raw(origin, w, h, format, data)`, `render_xpm(origin, xpm)`, `render_image(box, data, len, scale)`, `render_stream(box, scale)`, `write(data, len)` |
+| `image` | `image(head, decoder)`, `render_raw(origin, w, h, format, data)`, `render_xpm(origin, xpm)`, `render_image(box, data, len, scale)`, `render_stream(box, scale)`, `write(data, len)`, with a place: `set_image()`, `set_xpm()`, `set_raw()` |
 | `label` | `set_text()`, `set_value(value, decimals, suffix)`, `set_color()` |
 | `textbox` | `set_text()`, `scroll()`, `set_first_line()`, `get_line_count()` |
 | `groupbox` | `set_title()` |
@@ -708,6 +752,7 @@ Every widget takes the head and a `config_type` struct, `init()` draws it.
 | `svg<>` | `set_document()`, `set_color()` (tint), `result()` |
 | `qrcode<>` | `set_text()`, `get_version()`, `get_size()`, `get_module()` |
 | `button` | pressed look on down / up, optional XPM icon, `set_caption()`, `set_active()` |
+| `canvas` | area the application draws itself: `set_draw_handler()`, `view()` scales the drawing into it |
 | `checkbox` | `set_checked()`, `toggle()`, toggles on tap |
 | `toggle` (switch) | `set_state()`, `toggle_state()`, toggles on tap |
 | `slider` | `set_value()`, `set_range()`, value follows the tap / down position |
@@ -727,6 +772,42 @@ widget::base::event(vertex_type pos, widget::event_type ev);   // event_down, ev
 void set_event_handler(event_handler_type handler, void* arg = nullptr);   // per widget callback
 void event_enable(bool enable = true);                    // exclude a widget from the routing
 widget::base* find(vertex_type pos);                      // hit test
+```
+
+Place and visibility, of every widget:
+```cpp
+void place(const rect_type& rect);                        // give the widget its box, init() draws it there
+void show(bool on = true);  bool visible() const;         // a hidden widget draws nothing and gets no event
+```
+
+### Layout `vic::layout` (`layout.h`)
+```cpp
+design<N>(std::int16_t width, std::int16_t height, std::uint16_t density = 127);   // N: parts and boxes at most
+design<N>(const rect_type& area, std::uint16_t density = 127);                     // a part of the screen
+void  margin(std::int16_t units);  void gap(std::int16_t units);                   // one unit is 0.2 mm
+part& add(std::uint8_t id, std::int16_t min_w, std::int16_t min_h);                // a part, minimum size in units
+part& space();                                                                     // empty room
+part& row();  part& column();  part& auto_row();  part& auto_column();             // boxes, up to end()
+part& pick();                                                                      // shows the first child which fits
+part& grid(std::uint8_t id, std::int16_t tile_w, std::int16_t tile_h, std::uint8_t columns = 1, std::uint8_t rows = 1);
+void  end();  void apply();
+// settings of a part, chained: ui.add(COVER, 60, 60).optional(2).grow();
+part& optional(std::uint8_t number);  part& grow(std::uint8_t share = 1);  part& when(bool condition);
+part& least(std::int16_t w, std::int16_t h);  part& most(std::int16_t w, std::int16_t h);
+part& pixels();  part& pad(std::uint8_t units);
+// the result, after apply()
+bool  fits() const;  std::int16_t need_width() const;  std::int16_t need_height() const;
+bool  shown(std::uint8_t id) const;  rect_type rect(std::uint8_t id) const;        // in pixels
+std::int16_t px(std::int16_t units) const;                                         // units to pixels
+view  view(std::uint8_t id, std::int16_t design_w, std::int16_t design_h) const;   // a drawing which scales
+std::uint16_t tiles(std::uint8_t id) const;  std::uint16_t columns(std::uint8_t id) const;  std::uint16_t rows(std::uint8_t id) const;
+rect_type tile(std::uint8_t id, std::uint16_t index) const;
+// view: the coordinates of a drawing as pixels
+std::int16_t x(std::int16_t v) const;  std::int16_t y(std::int16_t v) const;  std::int16_t len(std::int16_t v) const;
+// free functions
+vic::layout::place(page, id, widget);                     // bind a widget to a part
+vic::layout::density(width, height, diagonal);            // pixels per inch, diagonal in 1/100 inch
+vic::layout::outline(page, dc);                           // debug aid: the edges of all shown parts
 ```
 
 ### Image decoders `vicpic` (`lib/vicpic.h`)

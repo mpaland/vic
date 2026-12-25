@@ -56,12 +56,19 @@ namespace head {
  * \param Screen_Size_Y Screen (buffer) height
  * \param Viewport_Size_X Viewport (window) width
  * \param Viewport_Size_Y Viewport (window) height
+ * \param Density Pixels per inch of the display, see drv::screen_density(). 127 is one pixel per 0.2 mm
  */
 template<std::uint16_t Screen_Size_X, std::uint16_t Screen_Size_Y,
-         std::uint16_t Viewport_Size_X = Screen_Size_X, std::uint16_t Viewport_Size_Y = Screen_Size_Y>
+         std::uint16_t Viewport_Size_X = Screen_Size_X, std::uint16_t Viewport_Size_Y = Screen_Size_Y,
+         std::uint16_t Density = 127U>   // pixels per inch of the panel, 127: one layout unit (0.2 mm) is one pixel
 class x11 final : public drv
 {
 public:
+
+  // the screen as constants, e.g. for a layout which the compiler works out (layout.h)
+  static constexpr std::uint16_t width   = Screen_Size_X;    // screen width in pixels
+  static constexpr std::uint16_t height  = Screen_Size_Y;    // screen height in pixels
+  static constexpr std::uint16_t density = Density;          // pixels per inch
 
   /**
    * ctor
@@ -80,7 +87,8 @@ public:
     : drv(Screen_Size_X, Screen_Size_Y,
           Viewport_Size_X, Viewport_Size_Y,
           static_cast<std::int16_t>(viewport_x), static_cast<std::int16_t>(viewport_y),
-          orientation_0)
+          orientation_0,
+          Density)
     , caption_(caption)
     , window_x_(window_x)
     , window_y_(window_y)
@@ -125,9 +133,9 @@ public:
       return;
     }
     const int screen = DefaultScreen(display_);
-    const unsigned int width  = static_cast<unsigned int>(viewport_width()  * zoom_x_);
-    const unsigned int height = static_cast<unsigned int>(viewport_height() * zoom_y_);
-    window_ = ::XCreateSimpleWindow(display_, RootWindow(display_, screen), window_x_, window_y_, width, height, 0U,
+    const unsigned int window_width  = static_cast<unsigned int>(viewport_width()  * zoom_x_);
+    const unsigned int window_height = static_cast<unsigned int>(viewport_height() * zoom_y_);
+    window_ = ::XCreateSimpleWindow(display_, RootWindow(display_, screen), window_x_, window_y_, window_width, window_height, 0U,
                                     BlackPixel(display_, screen), BlackPixel(display_, screen));
 
     // fixed window size at the given position
@@ -135,8 +143,8 @@ public:
     hints.flags      = USPosition | PMinSize | PMaxSize;
     hints.x          = window_x_;
     hints.y          = window_y_;
-    hints.min_width  = hints.max_width  = static_cast<int>(width);
-    hints.min_height = hints.max_height = static_cast<int>(height);
+    hints.min_width  = hints.max_width  = static_cast<int>(window_width);
+    hints.min_height = hints.max_height = static_cast<int>(window_height);
     ::XSetWMNormalHints(display_, window_, &hints);
     ::XStoreName(display_, window_, caption_);
 

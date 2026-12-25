@@ -34,7 +34,8 @@ template<MIPI_DCS_controller_type Controller,
          bool RGB_to_BGR  = (Controller != MIPI_DCS_ST7789),
          bool Invert      = (Controller == MIPI_DCS_ST7789) || (Controller == MIPI_DCS_GC9A01),
          bool Color_18bit = (Controller == MIPI_DCS_ILI9488),
-         std::uint16_t Offset_X = 0U, std::uint16_t Offset_Y = 0U>
+         std::uint16_t Offset_X = 0U, std::uint16_t Offset_Y = 0U,
+         std::uint16_t Density = 127U>
 class MIPI_DCS;
 ```
 
@@ -49,6 +50,7 @@ class MIPI_DCS;
 | `Color_18bit` | `bool` | true for the ILI9488 | 18 bit pixels (3 bytes, 3Ah = 66h) instead of RGB565 (3Ah = 55h), mandatory for the ILI9488 on SPI |
 | `Offset_X` | `std::uint16_t` | 0 | column offset of the panel in the GRAM, in the orientation the window commands see (after MADCTL) |
 | `Offset_Y` | `std::uint16_t` | 0 | row offset of the panel in the GRAM |
+| `Density` | `std::uint16_t` | 127 | pixels per inch of the panel, for the [layout](/vic/reference/layout/#density-and-fonts). 127: one layout unit (0.2 mm) is one pixel |
 
 Offset examples from the header: ST7789 240 x 240: 0 / 0 for `orientation_0` and `orientation_90`, 0 / 80 for
 `orientation_0m` and `orientation_180`, 80 / 0 for `orientation_270` and `orientation_90m` (MV puts the row offset

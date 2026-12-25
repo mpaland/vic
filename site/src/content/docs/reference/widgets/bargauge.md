@@ -152,6 +152,22 @@ any case.
 | `lower` | Lower range limit |
 | `upper` | Upper range limit |
 
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the widget its place, e.g. the box of a [layout](/vic/reference/layout/#widgets) part: `origin`, `x_size` and
+`y_size` are set to the rect. `bar_width` and the marker sizes are scaled with the size across the strip (`y_size` of
+a horizontal gauge), always from the values of the configuration. A marker is limited to its lane and to
+`Marker_Pixels`. The strip is shortened at both ends by the reach of the biggest marker (its size - 1 pixel), so that
+a marker at an end of the scale stays inside the rect. Nothing is drawn, `init()` draws the widget there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new place of the widget |
+
 ### redraw
 
 ```cpp

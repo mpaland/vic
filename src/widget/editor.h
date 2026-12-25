@@ -45,6 +45,8 @@
 // - with the focus (see base::focus()) the focus leaves the keyboard after enter and cancel
 // - accept() and cancel() serve OK / Cancel buttons of a dialog
 // - the editor draws nothing, it is not focusable and not hit by events
+// - show(false) hides the editor: the keys and the taps on the field are ignored, the text and the cursor stay.
+//   The editor has no place(), the keyboard and the edit field have their own
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -204,8 +206,8 @@ private:
   {
     (void)w; (void)v;
     editor& ed = *static_cast<editor*>(arg);
-    if ((ev != event_tap) && (ev != event_long_tap)) {
-      return;
+    if (((ev != event_tap) && (ev != event_long_tap)) || !ed.visible()) {
+      return;     // a hidden editor takes no key
     }
     const bool lng = ev == event_long_tap;
     editfield* f = ed.config_.field;
@@ -245,7 +247,7 @@ private:
   static void on_field(base& w, vertex_type v, event_type ev, void* arg)
   {
     editor& ed = *static_cast<editor*>(arg);
-    if ((&w == ed.config_.field) && ((ev == event_down) || (ev == event_tap)) && (v.x >= 0)) {
+    if (ed.visible() && (&w == ed.config_.field) && ((ev == event_down) || (ev == event_tap)) && (v.x >= 0)) {
       ed.config_.field->set_cursor(ed.config_.field->cursor_at(v));
     }
   }

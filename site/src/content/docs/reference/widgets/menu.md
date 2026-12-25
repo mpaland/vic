@@ -235,6 +235,28 @@ list& get_list();
 
 Returns the list of the menu, e.g. to read or set the selection.
 
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the menu its place, e.g. the box of a [layout](/vic/reference/layout/#widgets) part. It sets the rect of the
+configuration: the title row keeps its height at the top of the place, the list gets the rest and scrolls to keep
+the selection visible. Row height, scrollbar width and font stay. Nothing is drawn, `init()` draws the menu there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new place of the menu, title row included |
+
+### show
+
+```cpp
+void show(bool on = true);
+```
+
+Show or hide the menu together with its list, like `show()` of every widget.
+
 ### redraw
 
 ```cpp

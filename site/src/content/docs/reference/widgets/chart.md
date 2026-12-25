@@ -236,6 +236,20 @@ void anti_aliasing_enable(bool enable = true);
 
 Anti aliased lines and points, takes effect with the next drawing.
 
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the chart a new rect, e.g. the box of a [layout](/vic/reference/layout/#widgets) part: `rect` is set, plot and
+labels are laid out anew in it. Pen widths, point radii and the font stay. A rect which has no room for the labels
+beside a plot shows the plot only. Nothing is drawn, `init()` draws the widget there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new rect of the widget incl. the labels |
+
 ## Events
 
 The hit area is `rect`. The chart has no own reaction, the event handler is still called. It is not focusable.

@@ -42,6 +42,9 @@
 // - the text is NOT copied, the pointer must stay valid as long as the widget shows it
 // - a line is at most VIC_WIDGET_TEXTBOX_LINE_LEN bytes, longer words are cut
 // - inline color escapes ("\aRRGGBB") are supported, the color is reset to color_text at every redraw
+// - a word which is wider than the cell is cut and ends with three dots
+// - place() gives the widget a new cell: origin, x_size and y_size. The text is wrapped to the new width, with
+//   another width it is shown from its first line. show(false) hides it
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -206,20 +209,42 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there.
+   * The text is wrapped to the new width. With another width its lines are not the same, so it is shown from
+   * its first line
+   * \param rect The new place of the widget
+   */
+  void place(const rect_type& rect)
+  {
+    const std::uint16_t x_size = static_cast<std::uint16_t>(rect.right > rect.left ? rect.right - rect.left : 0);
+    if (x_size != config_.x_size) {
+      first_line_ = 0U;
+    }
+    config_.origin = { rect.left, rect.top };
+    config_.x_size = x_size;
+    config_.y_size = static_cast<std::uint16_t>(rect.bottom > rect.top ? rect.bottom - rect.top : 0);
+  }
+
+
+  /**
    * Redraw the control: clear the cell, wrap and render the text
+   * A hidden widget draws nothing, it wraps the text to count its lines
    */
   void redraw()
   {
-    const rect_type in = inner_rect();
+    const rect_type in   = inner_rect();
+    const bool      draw = visible();
 
-    dc_.present_lock();
-    if (config_.color_bg != color::none) {
-      dc_.set_color(config_.color_bg);
-      dc_.box(in);
-    }
-    if (config_.color_border != color::none) {
-      dc_.set_color(config_.color_border);
-      dc_.rectangle(outer_rect());
+    if (draw) {
+      dc_.present_lock();
+      if (config_.color_bg != color::none) {
+        dc_.set_color(config_.color_bg);
+        dc_.box(in);
+      }
+      if (config_.color_border != color::none) {
+        dc_.set_color(config_.color_border);
+        dc_.rectangle(outer_rect());
+      }
     }
 
     line_count_ = 0U;
@@ -279,7 +304,9 @@ public:
         }
       }
     }
-    dc_.present_lock(false);
+    if (draw) {
+      dc_.present_lock(false);
+    }
   }
 
 
@@ -334,19 +361,22 @@ private:
     while ((len > 0U) && (line[len - 1U] == ' ')) { line[--len] = 0; }
 
     const std::uint16_t n = line_count_++;
-    if ((n < first_line_) || (y + static_cast<std::int16_t>(config_.font->info().ysize) > in.bottom)) {
-      // scrolled out or below the cell
+    if ((n < first_line_) || (y + static_cast<std::int16_t>(config_.font->info().ysize) > in.bottom) || !visible()) {
+      // scrolled out, below the cell or hidden
       return;
     }
+    // a word which is wider than the cell is cut and ends with three dots
+    char buf[VIC_WIDGET_TEXTBOX_LINE_LEN + 4U];
+    const char* const text = fit_text(tc_, line, in.width(), buf, sizeof(buf));
     rect_type ext;
-    tc_.get_extend(ext, reinterpret_cast<const std::uint8_t*>(line));
+    tc_.get_extend(ext, reinterpret_cast<const std::uint8_t*>(text));
     std::int16_t x = in.left;
     switch (config_.align) {
       case align_center : x = static_cast<std::int16_t>(in.left + (in.width() - ext.width()) / 2); break;
       case align_right  : x = static_cast<std::int16_t>(in.right - ext.width());                   break;
       default           : break;
     }
-    tc_.out({ x, y }, reinterpret_cast<const std::uint8_t*>(line));
+    tc_.out({ x, y }, reinterpret_cast<const std::uint8_t*>(text));
     y = static_cast<std::int16_t>(y + line_height);
   }
 };

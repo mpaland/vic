@@ -37,6 +37,8 @@
 // - the track is a rounded box, the knob a disc at the left (off) or right (on) end
 // - the class is named toggle, as switch is a C++ keyword
 // - focus (see base::focus()): the track border is drawn in color_knob, ENTER toggles
+// - place() gives the widget a new place: origin, x_size and y_size. The rounding of the track and the knob take
+//   their sizes from the shorter side. show(false) hides it
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -137,14 +139,32 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there
+   * \param rect The new place of the track
+   */
+  void place(const rect_type& rect)
+  {
+    config_.origin = { rect.left, rect.top };
+    config_.x_size = static_cast<std::uint16_t>(rect.right  > rect.left ? rect.right  - rect.left : 0);
+    config_.y_size = static_cast<std::uint16_t>(rect.bottom > rect.top  ? rect.bottom - rect.top  : 0);
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
+    if (!visible() || (config_.x_size == 0U) || (config_.y_size == 0U)) {
+      return;
+    }
+    // the shorter side sets the rounding and the knob (the height, as the track is wider than high).
+    // A track below 3 pixel has a knob of one pixel
     const rect_type     r      = outer_rect();
-    const std::uint16_t radius = static_cast<std::uint16_t>(config_.y_size / 2U);
-    const std::uint16_t knob   = static_cast<std::uint16_t>(radius > 2U ? radius - 2U : 1U);
-    const vertex_type   center = { static_cast<std::int16_t>(on_ ? r.right - 1 - radius : r.left + radius), static_cast<std::int16_t>(r.top + radius) };
+    const std::uint16_t side   = config_.x_size < config_.y_size ? config_.x_size : config_.y_size;
+    const std::uint16_t radius = static_cast<std::uint16_t>(side / 2U);
+    const std::uint16_t knob   = static_cast<std::uint16_t>(radius > 2U ? radius - 2U : (side > 2U ? 1U : 0U));
+    const vertex_type   center = { static_cast<std::int16_t>(on_ ? r.right - 1 - radius : r.left + radius), static_cast<std::int16_t>(r.top + config_.y_size / 2) };
 
     dc_.present_lock();
     dc_.set_color(on_ ? config_.color_on : config_.color_off);

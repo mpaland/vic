@@ -39,6 +39,8 @@
 // - the value is shown with 'decimals' decimal places, e.g. 275 with decimals 1 is "27.5"
 // - focus (see base::focus()): a frame in color_text around the value, NEXT / PREV step the value by step (NEXT wraps from the
 //   upper to the lower end), ENTER accepts the value and passes the focus on
+// - place() gives the widget a new rect, the minus and plus cells follow its height. A rect which is less than two
+//   cells wide is shared by them, a value which reaches over the edge of the widget is cut there
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -153,12 +155,32 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there.
+   * The minus and plus cells follow the height of the place
+   * \param rect The new rect of the widget
+   */
+  void place(const rect_type& rect)
+  {
+    config_.rect = rect;
+    if (config_.rect.right < config_.rect.left) {
+      config_.rect.right = config_.rect.left;
+    }
+    if (config_.rect.bottom < config_.rect.top) {
+      config_.rect.bottom = config_.rect.top;
+    }
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
+    if (!visible()) {
+      return;
+    }
     const rect_type    r = config_.rect;
-    const std::int16_t w = r.height();    // button width
+    const std::int16_t w = button_width();
     const rect_type    minus = { r.left, r.top, static_cast<std::int16_t>(r.left + w), r.bottom };
     const rect_type    plus  = { static_cast<std::int16_t>(r.right - w), r.top, r.right, r.bottom };
 
@@ -172,15 +194,17 @@ public:
       dc_.rectangle(minus, config_.radius);
       dc_.rectangle(plus, config_.radius);
     }
-    // signs, drawn as lines so no font glyphs are needed
-    const std::int16_t len = static_cast<std::int16_t>(w / 3);
-    const std::int16_t cy  = static_cast<std::int16_t>(r.top + w / 2);
-    const std::int16_t cxm = static_cast<std::int16_t>(minus.left + w / 2);
-    const std::int16_t cxp = static_cast<std::int16_t>(plus.left + w / 2);
-    dc_.set_color(config_.color_text);
-    dc_.box({ static_cast<std::int16_t>(cxm - len / 2), static_cast<std::int16_t>(cy - 1), static_cast<std::int16_t>(cxm + len / 2 + 1), static_cast<std::int16_t>(cy + 1) });
-    dc_.box({ static_cast<std::int16_t>(cxp - len / 2), static_cast<std::int16_t>(cy - 1), static_cast<std::int16_t>(cxp + len / 2 + 1), static_cast<std::int16_t>(cy + 1) });
-    dc_.box({ static_cast<std::int16_t>(cxp - 1), static_cast<std::int16_t>(cy - len / 2), static_cast<std::int16_t>(cxp + 1), static_cast<std::int16_t>(cy + len / 2 + 1) });
+    // signs, drawn as lines so no font glyphs are needed, a cell below 3 pixel has no room for them
+    if ((w >= 3) && (r.height() >= 3)) {
+      const std::int16_t len = static_cast<std::int16_t>(w / 3);
+      const std::int16_t cy  = static_cast<std::int16_t>(r.top + r.height() / 2);
+      const std::int16_t cxm = static_cast<std::int16_t>(minus.left + w / 2);
+      const std::int16_t cxp = static_cast<std::int16_t>(plus.left + w / 2);
+      dc_.set_color(config_.color_text);
+      dc_.box({ static_cast<std::int16_t>(cxm - len / 2), static_cast<std::int16_t>(cy - 1), static_cast<std::int16_t>(cxm + len / 2 + 1), static_cast<std::int16_t>(cy + 1) });
+      dc_.box({ static_cast<std::int16_t>(cxp - len / 2), static_cast<std::int16_t>(cy - 1), static_cast<std::int16_t>(cxp + len / 2 + 1), static_cast<std::int16_t>(cy + 1) });
+      dc_.box({ static_cast<std::int16_t>(cxp - 1), static_cast<std::int16_t>(cy - len / 2), static_cast<std::int16_t>(cxp + 1), static_cast<std::int16_t>(cy + len / 2 + 1) });
+    }
     render_value();
     if (has_focus()) {
       dc_.set_color(config_.color_text);                // focus frame around the value cell, the value stays inside it
@@ -206,7 +230,7 @@ protected:
     if ((ev != event_tap) && (ev != event_long_tap)) {
       return;
     }
-    const std::int16_t w    = config_.rect.height();
+    const std::int16_t w    = button_width();
     const std::int32_t step = static_cast<std::int32_t>(config_.step) * (ev == event_long_tap ? 10 : 1);
     std::int32_t value = value_;
     if (vertex.x < config_.rect.left + w) {
@@ -256,11 +280,22 @@ private:
   }
 
 
+  // width of the minus / plus cells: squares, a rect which is less than two squares wide is shared by them
+  inline std::int16_t button_width() const
+  {
+    const std::int16_t h = config_.rect.height(), half = static_cast<std::int16_t>(config_.rect.width() / 2);
+    return h < half ? h : half;
+  }
+
+
   // render the value cell between the buttons
   void render_value()
   {
+    if (!visible()) {
+      return;
+    }
     const rect_type    r = config_.rect;
-    const std::int16_t w = r.height();
+    const std::int16_t w = button_width();
     const std::int16_t f = has_focus() ? 1 : 0;        // inside the focus frame
     const rect_type    cell = { static_cast<std::int16_t>(r.left + w + 1 + f), static_cast<std::int16_t>(r.top + f),
                                 static_cast<std::int16_t>(r.right - w - 1 - f), static_cast<std::int16_t>(r.bottom - f) };
@@ -275,9 +310,18 @@ private:
       tc_.set_color(config_.color_text);
       rect_type ext;
       tc_.get_extend(ext, reinterpret_cast<const std::uint8_t*>(buf));
-      tc_.out({ static_cast<std::int16_t>(cell.left + (cell.width()  - ext.width())  / 2),
-                static_cast<std::int16_t>(cell.top  + (cell.height() - ext.height()) / 2) },
-              reinterpret_cast<const std::uint8_t*>(buf));
+      const std::int16_t x = static_cast<std::int16_t>(cell.left + (cell.width()  - ext.width())  / 2);
+      const std::int16_t y = static_cast<std::int16_t>(cell.top  + (cell.height() - ext.height()) / 2);
+      // a value which reaches over the edge of the widget is cut there
+      const bool cut = (x < r.left) || (x + ext.width() > r.right) || (y < r.top) || (y + ext.height() > r.bottom);
+      shader::clipping clip(r);
+      if (cut) {
+        dc_.shader_register(&clip);
+      }
+      tc_.out({ x, y }, reinterpret_cast<const std::uint8_t*>(buf));
+      if (cut) {
+        dc_.shader_remove(&clip);
+      }
     }
     dc_.present_lock(false);
   }

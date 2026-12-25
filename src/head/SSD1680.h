@@ -69,13 +69,15 @@ namespace head {
  * \param Source_S8 Display update control 1: use sources S8 .. S167 (true for the 122 / 128 wide panels, false for 176 / 200 wide);
  *                  the reference drivers (Adafruit_EPD) always send 80h, toggle this if the image is shifted by 8 pixels
  * \param Refresh_Delay Delay in ms used instead of the BUSY poll when the io layer can't read the BUSY pin
+ * \param Density Pixels per inch of the display, see drv::screen_density(). 127 is one pixel per 0.2 mm
  */
 template<std::uint16_t Screen_Size_X = 122U, std::uint16_t Screen_Size_Y = 250U,   // X, Y size, must match the orientation
          drv::orientation_type Orientation = drv::orientation_0,                    // orientation of the display
          bool Tri_Color = false,                                                    // black/white/red panel
          bool Source_S8 = ((((Orientation == drv::orientation_90)  || (Orientation == drv::orientation_270) ||
                              (Orientation == drv::orientation_90m) || (Orientation == drv::orientation_270m)) ? Screen_Size_Y : Screen_Size_X) <= 160U),
-         std::uint16_t Refresh_Delay = 3000U                                       // ms, fallback for the BUSY poll
+         std::uint16_t Refresh_Delay = 3000U,                                      // ms, fallback for the BUSY poll
+         std::uint16_t Density = 127U                                              // pixels per inch of the panel, 127: one layout unit (0.2 mm) is one pixel
 >
 class SSD1680 final : public drv
 {
@@ -122,6 +124,11 @@ class SSD1680 final : public drv
 
 public:
 
+  // the screen as constants, e.g. for a layout which the compiler works out (layout.h)
+  static constexpr std::uint16_t width   = Screen_Size_X;    // screen width in pixels
+  static constexpr std::uint16_t height  = Screen_Size_Y;    // screen height in pixels
+  static constexpr std::uint16_t density = Density;          // pixels per inch
+
   /**
    * ctor
    * \param device_handle Device handle
@@ -130,7 +137,8 @@ public:
     : drv(Screen_Size_X, Screen_Size_Y,
           Screen_Size_X, Screen_Size_Y,         // no viewport support (screen = viewport)
           0, 0,                                 // no viewport support
-          Orientation)
+          Orientation,
+          Density)
     , device_handle_(device_handle)
     , dirty_(true)
     , picture_(false)

@@ -47,14 +47,21 @@ namespace head {
  * \param Screen_Size_Y Screen (buffer) height
  * \param Viewport_Size_X Viewport (window) width
  * \param Viewport_Size_Y Viewport (window) height
+ * \param Density Pixels per inch of the display, see drv::screen_density(). 127 is one pixel per 0.2 mm
  */
 template<std::uint16_t Screen_Size_X = 0U, std::uint16_t Screen_Size_Y = 0U,
-         std::uint16_t Viewport_Size_X = Screen_Size_X, std::uint16_t Viewport_Size_Y = Screen_Size_Y>
+         std::uint16_t Viewport_Size_X = Screen_Size_X, std::uint16_t Viewport_Size_Y = Screen_Size_Y,
+         std::uint16_t Density = 127U>   // pixels per inch of the panel, 127: one layout unit (0.2 mm) is one pixel
 class dummy : public drv
 {
   bool is_graphic_;   // true if this dummy acts as graphic head, false for alpha numeric head
 
 public:
+  // the screen as constants, e.g. for a layout which the compiler works out (layout.h)
+  static constexpr std::uint16_t width   = Screen_Size_X;    // screen width in pixels
+  static constexpr std::uint16_t height  = Screen_Size_Y;    // screen height in pixels
+  static constexpr std::uint16_t density = Density;          // pixels per inch
+
   /////////////////////////////////////////////////////////////////////////////
   // M A N D A T O R Y   F U N C T I O N S
 
@@ -67,7 +74,9 @@ public:
   dummy(std::int16_t viewport_x = 0, std::int16_t viewport_y = 0, bool is_graphic = true)
     : drv(Screen_Size_X, Screen_Size_Y,
           Viewport_Size_X, Viewport_Size_Y,
-          viewport_x, viewport_y)
+          viewport_x, viewport_y,
+          orientation_0,
+          Density)
     , is_graphic_(is_graphic)
   { }
 

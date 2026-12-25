@@ -787,3 +787,69 @@ TEST_CASE(fonts_dseg)
     CHECK_EQ(bottom, 3 + baseline);
   }
 }
+
+
+// font::sized: a vector font at a given size as a font of its own, for everything which takes a font
+TEST_CASE(fonts_vector_sized)
+{
+  static const font::Montserrat_vec vec;
+  const char* const text = "Layout 12.5 \xC2\xB0" "C";
+
+  // it draws like set_font(font, size)
+  const std::int16_t sizes[4] = { 9, 16, 24, 41 };
+  for (std::size_t i = 0U; i < 4U; ++i) {
+    const font::sized sized(vec, sizes[i]);
+    CHECK_EQ(sized.info().ysize, sizes[i]);
+    CHECK((sized.info().attr & font::FORMAT_MASK) == font::FORMAT_VECTOR);
+    head::memory<240, 60> a, b;
+    {
+      dc d(a);
+      tc t(d);
+      t.set_font(vec, static_cast<std::uint8_t>(sizes[i]));
+      t.set_color(color::white);
+      t.out({ 2, 2 }, reinterpret_cast<const std::uint8_t*>(text));
+    }
+    {
+      dc d(b);
+      tc t(d);
+      t.set_font(sized);
+      t.set_color(color::white);
+      CHECK_EQ(t.char_height(), sizes[i]);
+      rect_type ext;
+      t.get_extend(ext, reinterpret_cast<const std::uint8_t*>(text));
+      CHECK_EQ(ext.height(), sizes[i]);
+      t.out({ 2, 2 }, reinterpret_cast<const std::uint8_t*>(text));
+    }
+    bool same = true;
+    for (std::int16_t y = 0; y < 60; ++y) {
+      for (std::int16_t x = 0; x < 240; ++x) {
+        same = same && (a.pixel({ x, y }) == b.pixel({ x, y }));
+      }
+    }
+    CHECK(same);
+    CHECK(vic_test::count_pixels_not(a, color::none) > 20U);
+  }
+
+  // line distance and baseline scale with the size
+  const font::info_type& base = static_cast<const font::font_type&>(vec).info();   // info() of a font is reached through its base
+  const font::sized twice(vec, static_cast<std::int16_t>(base.ysize * 2));
+  CHECK_EQ(twice.info().ydist, base.ydist * 2);
+  CHECK_EQ(twice.info().baseline, base.baseline * 2);
+  CHECK(twice.info().family.vector == base.family.vector);
+
+  // 0 and below keep the default size, the size is limited to 255
+  CHECK_EQ(font::sized(vec, 0).info().ysize, base.ysize);
+  CHECK_EQ(font::sized(vec, -4).info().ysize, base.ysize);
+  CHECK_EQ(font::sized(vec, 255).info().ysize, 255U);
+  CHECK_EQ(font::sized(vec, 4000).info().ysize, 255U);
+  CHECK_EQ(font::sized(vec, 1).info().ysize, 1U);
+
+  // a bitmap font has one size: it is taken as it is
+  static const font::Montserrat_24_aa4 bitmap;
+  const font::sized same_font(bitmap, 40);
+  const font::info_type& bitmap_info = static_cast<const font::font_type&>(bitmap).info();
+  CHECK_EQ(same_font.info().ysize, bitmap_info.ysize);
+  CHECK_EQ(same_font.info().ydist, bitmap_info.ydist);
+  CHECK_EQ(same_font.info().attr, bitmap_info.attr);
+  CHECK(same_font.info().family.prop_ext == bitmap_info.family.prop_ext);
+}

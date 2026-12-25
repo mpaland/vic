@@ -18,7 +18,8 @@ states are kept in a buffer (the chip can't be read back) and shifted out with `
 
 ```cpp
 template<std::uint16_t Screen_Size_X = 8U, std::uint16_t Screen_Size_Y = 1U,
-         std::uint_fast8_t Byte_Count = 1U>
+         std::uint_fast8_t Byte_Count = 1U,
+         std::uint16_t Density = 127U>
 class STPxxP05;
 
 STPxxP05(io::handle_type device_handle);
@@ -29,6 +30,7 @@ STPxxP05(io::handle_type device_handle);
 | `Screen_Size_X` | `std::uint16_t` | 8 | screen width, an 8 LED bar is 8 x 1 |
 | `Screen_Size_Y` | `std::uint16_t` | 1 | screen height |
 | `Byte_Count` | `std::uint_fast8_t` | 1 | available channels in bytes: 1 for STP08xP05, 2 for STP16xP05, 3 for STP24DP05, more for chained chips |
+| `Density` | `std::uint16_t` | 127 | pixels per inch of the panel, for the [layout](/vic/reference/layout/#density-and-fonts). 127: one layout unit (0.2 mm) is one pixel |
 | `device_handle` | `io::handle_type` | | logical SPI device handle |
 
 LED `n` is bit `n & 7` of buffer byte `n >> 3`; pixels without a channel (`n >= Byte_Count * 8`) are ignored.

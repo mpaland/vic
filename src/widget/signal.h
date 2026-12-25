@@ -43,6 +43,8 @@
 //   color::none doesn't draw them
 // - color_bg: the box is cleared with it, color::none leaves it untouched. A falling level needs color_off or color_bg
 // - a change of the level draws only the changed elements. With anti aliasing, or without color_off, all are redrawn
+// - place() gives the widget a new box: origin, x_size and y_size, the symbol takes its size from the box.
+//   show(false) hides it
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -117,7 +119,7 @@ public:
     const std::uint8_t lit_old = get_lit();
     level_ = level > 100U ? static_cast<std::uint8_t>(100U) : level;
     const std::uint8_t lit_new = get_lit();
-    if (lit_old == lit_new) {
+    if ((lit_old == lit_new) || !visible()) {
       return;
     }
     if (aa_ || (config_.color_off == color::none)) {
@@ -176,10 +178,25 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there
+   * \param rect The new box of the symbol
+   */
+  void place(const rect_type& rect)
+  {
+    config_.origin = { rect.left, rect.top };
+    config_.x_size = static_cast<std::uint16_t>(rect.right  > rect.left ? rect.right  - rect.left : 0);
+    config_.y_size = static_cast<std::uint16_t>(rect.bottom > rect.top  ? rect.bottom - rect.top  : 0);
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
+    if (!visible()) {
+      return;
+    }
     dc_.present_lock();
     if (config_.color_bg != color::none) {
       dc_.set_color(config_.color_bg);

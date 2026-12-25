@@ -102,8 +102,8 @@ Layout, from top to bottom:
 - The edit field: one line of `font` and twice the padding, a text wider than the field scrolls.
 - The keyboard: the rest of the box. All keys of a layout have the same unit width, the widest row fills the width.
 
-The rects of the field and the keyboard are fixed when the object is created. On a 320 x 240 screen with a 12 pixel
-font the field is about 20 pixels high and each of the four keyboard rows about 45 pixels.
+The rects of the field and the keyboard are set when the object is created and by `place()`. On a 320 x 240 screen
+with a 12 pixel font the field is about 20 pixels high and each of the four keyboard rows about 45 pixels.
 
 To close by touch, a layout needs the cancel key `'\x1B'` and enter `'\r'`. The predefined letter layouts have both.
 
@@ -138,6 +138,29 @@ without shift.
 | `text` | Text (UTF-8) in the field at the start, copied and cut to `max_len`, `nullptr` for an empty field |
 
 A `show()` on an open box first closes it, not accepted.
+
+```cpp
+void show(bool on = true);
+```
+
+Show or hide the widget with its field and keyboard, like `show()` of every widget. It does not open or close the
+box: a hidden box draws nothing and gets no event, after `show(true)` `init()` draws the box if it is open.
+
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the box its place, e.g. the box of a [layout](/vic/reference/layout/#widgets) part. It sets the box rect, cut at
+the screen, and the rects of the field and the keyboard in it, like at the construction. Padding, gap, corner radius
+and the fonts stay: a caption which is wider than the box is cut at its edge, a box which is too low loses the
+keyboard first, then the field. Unlike in the configuration, an empty rect gives an empty box. Nothing is drawn,
+`init()` draws an open box there. An open box still takes the events of the whole screen.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new place of the box |
 
 ### close
 
@@ -177,7 +200,7 @@ is open).
 ### show_cursor
 
 ```cpp
-void show_cursor(bool visible);
+void show_cursor(bool on);
 ```
 
 Hide or show the cursor of the field. The cursor does not blink by itself: call it from a timer to let it blink.

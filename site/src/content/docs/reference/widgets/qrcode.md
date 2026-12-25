@@ -154,6 +154,19 @@ Returns true for a dark module of the shown code, false for a light one or a pos
 | `x` | Column, 0 is left |
 | `y` | Row, 0 is top |
 
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the widget its place, e.g. the box of a [layout](/vic/reference/layout/#widgets) part. It sets `rect`, the module
+size follows the new rect like at the construction. Nothing is drawn, `init()` draws the widget there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new place of the widget |
+
 ### redraw
 
 ```cpp

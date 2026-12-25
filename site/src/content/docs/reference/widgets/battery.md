@@ -159,6 +159,20 @@ bool is_charging() const;
 
 Returns true if the charging symbol is shown.
 
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the widget its place, e.g. the box of a [layout](/vic/reference/layout/#widgets) part: `origin`, `x_size` and
+`y_size` are set to the rect. Terminal, outline, level and charging symbol take their sizes from it. Nothing is
+drawn, `init()` draws the widget there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new place of the widget |
+
 ### redraw
 
 ```cpp

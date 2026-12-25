@@ -233,3 +233,27 @@ TEST_CASE(multihead_fewer_heads)
   CHECK_EQ(vic_test::count_pixels(h1, color::white), 4U);
   CHECK_EQ(vic_test::count_pixels(h2, color::white), 0U);
 }
+
+
+// the pixel density of a multihead is that of its first head
+TEST_CASE(multihead_density)
+{
+  head::memory<4, 4, 4, 4, 200U> h0;
+  head::memory<4, 4, 4, 4, 300U> h1;
+  head::multihead<8, 4, 2> mh = { { h0, { 0, 0 } }, { h1, { 4, 0 } } };
+  CHECK_EQ(mh.screen_density(), 200U);
+  head::multihead<8, 4, 2> turned = { { h1, { 0, 0 } }, { h0, { 4, 0 } } };
+  CHECK_EQ(turned.screen_density(), 300U);
+
+  // heads which do not state it, and no head at all: the default
+  head::memory<4, 4> p0;
+  head::multihead<8, 4, 1> plain = { { p0, { 0, 0 } } };
+  CHECK_EQ(plain.screen_density(), 127U);
+  head::multihead<8, 4, 1> empty = { };
+  CHECK_EQ(empty.screen_density(), 127U);
+
+  // the size as constants
+  const std::uint16_t w = head::multihead<8, 4, 2>::width, h = head::multihead<8, 4, 2>::height;
+  CHECK_EQ(w, 8U);
+  CHECK_EQ(h, 4U);
+}

@@ -45,6 +45,10 @@ cb.set_checked(true);
 
 The caption starts 4 pixel right of the box and is vertically centered to it. The initial state is unchecked.
 
+| Define | Default | Meaning |
+|---|---|---|
+| `VIC_WIDGET_CHECKBOX_MAX_LEN` | `31U` | Maximum length in bytes of a caption which is cut by `place()`, without the three dots. Can be defined before the include |
+
 ## Member functions
 
 ### Constructor
@@ -94,6 +98,21 @@ bool is_checked() const;
 
 Returns the state, true if checked.
 
+### place
+
+```cpp
+void place(const rect_type& rect);
+```
+
+Give the widget its place, e.g. the box of a [layout](/vic/reference/layout/#widgets) part. The rect is the place of
+box and caption: the box takes the shorter side of it as its `size` (255 at most), at the left and centered in the
+height. The caption gets the room at the right of the box, a caption which is wider is cut and ends with three dots.
+Nothing is drawn, `init()` draws the widget there.
+
+| Parameter | Description |
+|---|---|
+| `rect` | The new place of the widget |
+
 ### redraw
 
 ```cpp
@@ -104,7 +123,8 @@ Redraw the control (box and caption).
 
 ## Events
 
-The hit area is the box and the caption (the caption width is measured by `redraw()`).
+The hit area is the box and the caption (the caption width is measured by `redraw()`). After `place()` it is the
+complete width of the place, in the height of the box.
 
 | Event | Reaction |
 |---|---|

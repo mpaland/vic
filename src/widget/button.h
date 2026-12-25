@@ -47,6 +47,10 @@
 // - the caption is centered, nullptr for a blank button. With an icon, icon and caption are stacked and
 //   centered as a block, the icon above the caption. Without an icon it is a plain button
 // - focus (see base::focus()): a ring in color_text 2 pixel inside the rect, ENTER acts like a tap
+// - a caption which is wider than the button is cut and ends with three dots (up to VIC_WIDGET_BUTTON_MAX_LEN bytes
+//   of it are shown then), an icon which is bigger than the button is not drawn
+// - place() gives the button a new rect, the corner radius is limited to half of its smaller side. show(false)
+//   hides it
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -55,6 +59,11 @@
 
 #include "widget.h"
 #include "image.h"
+
+// maximum length in bytes of a caption which is cut, as it is wider than the button
+#ifndef VIC_WIDGET_BUTTON_MAX_LEN
+#define VIC_WIDGET_BUTTON_MAX_LEN  31U
+#endif
 
 
 namespace vic {
@@ -85,6 +94,7 @@ private:
   image         icon_;      // icon renderer, not part of the event routing
 #endif
   config_type   config_;    // configuration
+  std::uint8_t  radius_;    // corner radius of the configuration, place() limits the used one
   bool          pressed_;   // pressed state
   bool          active_;    // latched state
 
@@ -103,6 +113,7 @@ public:
     , icon_(head)
 #endif
     , config_(config)
+    , radius_(config.radius)
     , pressed_(false)
     , active_(false)
   {
@@ -166,11 +177,36 @@ public:
 
 
   /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws it there
+   * \param rect The new rect of the button
+   */
+  void place(const rect_type& rect)
+  {
+    config_.rect = rect;
+    if (config_.rect.right < config_.rect.left) {
+      config_.rect.right = config_.rect.left;
+    }
+    if (config_.rect.bottom < config_.rect.top) {
+      config_.rect.bottom = config_.rect.top;
+    }
+    // the corners never take more than the half of the smaller side
+    const std::int16_t side = static_cast<std::int16_t>((config_.rect.width() < config_.rect.height() ? config_.rect.width() : config_.rect.height()) / 2);
+    config_.radius = (radius_ > side) ? static_cast<std::uint8_t>(side) : radius_;
+  }
+
+
+  /**
    * Redraw the control
    */
   void redraw()
   {
+    if (!visible()) {
+      return;
+    }
     const rect_type r = config_.rect;
+    if (r.empty()) {
+      return;
+    }
     dc_.present_lock();
     dc_.set_color(pressed_ ? config_.color_bg_pressed : (active_ ? config_.color_bg_active : config_.color_bg));
     dc_.box(r, config_.radius);
@@ -178,7 +214,7 @@ public:
       dc_.set_color(config_.color_border);
       dc_.rectangle(r, config_.radius);
     }
-    if (has_focus()) {
+    if (has_focus() && (r.width() > 6) && (r.height() > 6)) {
       // focus ring inside the border, visible with and without a border and on monochrome displays
       dc_.set_color(config_.color_text);
       dc_.rectangle({ static_cast<std::int16_t>(r.left + 2), static_cast<std::int16_t>(r.top + 2),
@@ -192,11 +228,18 @@ public:
     std::int16_t icon_w = 0;
     if (!!config_.xpm) {
       xpm_size(config_.xpm[0], icon_w, icon_h);
+      if ((icon_w > r.width()) || (icon_h > r.height())) {
+        icon_w = icon_h = 0;    // an icon which is bigger than the button is not drawn
+      }
     }
 #endif
+    // a caption which is wider than the button is cut and ends with three dots
+    char buf[VIC_WIDGET_BUTTON_MAX_LEN + 4U];
+    const char* caption = config_.caption;
     if (!!config_.caption && !!config_.font) {
       tc_.set_font(*config_.font);
-      tc_.get_extend(ext, reinterpret_cast<const std::uint8_t*>(config_.caption));
+      caption = fit_text(tc_, config_.caption, static_cast<std::int16_t>(r.width() - (config_.color_border != color::none ? 2 : 0)), buf, sizeof(buf));
+      tc_.get_extend(ext, reinterpret_cast<const std::uint8_t*>(caption));
       text_w = ext.width();
       text_h = ext.height();
     }
@@ -210,7 +253,7 @@ public:
 #endif
     if (text_h > 0) {
       tc_.set_color(config_.color_text);
-      tc_.out({ static_cast<std::int16_t>(r.left + (r.width() - text_w) / 2), y }, reinterpret_cast<const std::uint8_t*>(config_.caption));
+      tc_.out({ static_cast<std::int16_t>(r.left + (r.width() - text_w) / 2), y }, reinterpret_cast<const std::uint8_t*>(caption));
     }
     dc_.present_lock(false);
   }

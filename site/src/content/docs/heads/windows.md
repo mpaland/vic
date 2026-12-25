@@ -17,7 +17,8 @@ displays are readable. They need no `io::init()`, `io::write()` or `io::read()`,
 
 ```cpp
 template<std::uint16_t Screen_Size_X, std::uint16_t Screen_Size_Y,
-         std::uint16_t Viewport_Size_X = Screen_Size_X, std::uint16_t Viewport_Size_Y = Screen_Size_Y>
+         std::uint16_t Viewport_Size_X = Screen_Size_X, std::uint16_t Viewport_Size_Y = Screen_Size_Y,
+         std::uint16_t Density = 127U>
 class windows;
 
 windows(std::uint16_t viewport_x = 0U, std::uint16_t viewport_y = 0U,
@@ -32,6 +33,7 @@ windows(std::uint16_t viewport_x = 0U, std::uint16_t viewport_y = 0U,
 | `Screen_Size_Y` | `std::uint16_t` | | screen (buffer) height |
 | `Viewport_Size_X` | `std::uint16_t` | `Screen_Size_X` | viewport (window) width |
 | `Viewport_Size_Y` | `std::uint16_t` | `Screen_Size_Y` | viewport (window) height |
+| `Density` | `std::uint16_t` | 127 | pixels per inch of the panel, for the [layout](/vic/reference/layout/#density-and-fonts). 127: one layout unit (0.2 mm) is one pixel |
 | `viewport_x` | `std::uint16_t` | 0 | viewport x position (left) on the screen |
 | `viewport_y` | `std::uint16_t` | 0 | viewport y position (top) on the screen |
 | `window_x` | `std::uint16_t` | 0 | window x position on the Windows desktop |

@@ -54,9 +54,11 @@ namespace head {
  * \param Screen_Size_X Screen (buffer) width
  * \param Screen_Size_Y Screen (buffer) height
  * \param Byte_Count Available channels (in byte) of the chip (1 for STP08xP05, 2 for STP16xP05, 3 for STP24DP05)
+ * \param Density Pixels per inch of the display, see drv::screen_density(). 127 is one pixel per 0.2 mm
  */
 template<std::uint16_t Screen_Size_X = 8U, std::uint16_t Screen_Size_Y = 1U,
-         std::uint_fast8_t Byte_Count = 1U
+         std::uint_fast8_t Byte_Count = 1U,
+         std::uint16_t Density = 127U   // pixels per inch of the panel, 127: one layout unit (0.2 mm) is one pixel
 >
 class STPxxP05 : public drv
 {
@@ -65,6 +67,11 @@ class STPxxP05 : public drv
   std::uint8_t          buffer_[Byte_Count];  // display buffer, cause reading data isn't supported
 
 public:
+
+  // the screen as constants, e.g. for a layout which the compiler works out (layout.h)
+  static constexpr std::uint16_t width   = Screen_Size_X;    // screen width in pixels
+  static constexpr std::uint16_t height  = Screen_Size_Y;    // screen height in pixels
+  static constexpr std::uint16_t density = Density;          // pixels per inch
 
   /////////////////////////////////////////////////////////////////////////////
   // M A N D A T O R Y   F U N C T I O N S
@@ -75,7 +82,10 @@ public:
    */
   STPxxP05(io::handle_type device_handle)
     : drv(Screen_Size_X, Screen_Size_Y,
-          Screen_Size_X, Screen_Size_Y)
+          Screen_Size_X, Screen_Size_Y,
+          0, 0,
+          orientation_0,
+          Density)
     , device_handle_(device_handle)
   {
     // clear buffer

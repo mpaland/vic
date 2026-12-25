@@ -45,13 +45,15 @@
 // - the box fills config.rect, an empty rect ({ 0, 0, 0, 0 }) for the whole screen; from top to bottom: a caption
 //   bar (one line of font_caption and the padding), the edit field (one line of font and twice the padding) and
 //   the keyboard, which takes the rest of the box
-// - the rects of the field and the keyboard follow from the configuration, they are fixed at the construction,
-//   get_field_rect() and get_keyboard_rect() return them
+// - the rects of the field and the keyboard follow from the configuration, they are set at the construction and
+//   by place(), get_field_rect() and get_keyboard_rect() return them
 // - layouts: the keyboard layouts (see keyboard.h), nullptr for layout_qwerty() and layout_symbols(); the layouts
 //   need the cancel key '\x1B' and enter '\r' to close the box by touch, the predefined letter layouts have both
 // - max_len and mask are the ones of the edit field: the text length in bytes, a mask char for a PIN or password
 // - color_border frames the box, the field and the keys, color::none for no borders
 // - the caption is NOT copied, it must stay valid while the box is open; the text is copied into the field
+// - place() gives the box a new rect, the field and the keyboard get their rects in it like at the construction.
+//   Padding, gap, corner radius and the fonts stay. show(false) hides the box with its field and keyboard
 //
 // Behavior:
 // - show() draws the box over the screen with the text in the field and the cursor at its end, the keyboard
@@ -153,8 +155,8 @@ public:
     , tc_(dc_)
     , config_(config)
     , box_(box_rect(head, config))
-    , field_(head, field_config(head, config))
-    , kb_(head, keyboard_config(head, config))
+    , field_(head, field_config(box_, config))
+    , kb_(head, keyboard_config(box_, config))
     , ed_(head, editor_config(kb_))
     , caption_(nullptr)
     , on_close_(nullptr)
@@ -221,6 +223,33 @@ public:
 
 
   /**
+   * Show or hide the widget with its field and keyboard, see base::show(). This does not open or close the box:
+   * a hidden box draws nothing and gets no event, after show(true) init() draws the box if it is open
+   * \param on False to hide the widget
+   */
+  void show(bool on = true)
+  {
+    base::show(on);
+    field_.show(on);
+    kb_.show(on);
+  }
+
+
+  /**
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws an open
+   * box there. The field and the keyboard get their rects in the new box, an empty rect gives an empty box.
+   * An open box still takes the events of the whole screen
+   * \param rect The new place of the box
+   */
+  void place(const rect_type& rect)
+  {
+    box_ = clip_rect(head_, rect);
+    field_.place(field_config(box_, config_).rect);
+    kb_.place(keyboard_config(box_, config_).rect);
+  }
+
+
+  /**
    * Close the box: the focus goes back, then the close callback is called
    * The box is not erased, the close callback redraws the screen.
    * \param accept True to accept the text (like enter), false to restore the text of show() (like cancel)
@@ -270,12 +299,12 @@ public:
 
   /**
    * Show or hide the cursor of the field, e.g. from a timer to let it blink
-   * \param visible True to show the cursor
+   * \param on True to show the cursor
    */
-  void show_cursor(bool visible)
+  void show_cursor(bool on)
   {
     if (open_) {
-      field_.show_cursor(visible);
+      field_.show_cursor(on);
     }
   }
 
@@ -285,7 +314,7 @@ public:
    */
   inline rect_type get_field_rect() const
   {
-    return field_config(head_, config_).rect;
+    return field_config(box_, config_).rect;
   }
 
 
@@ -294,7 +323,7 @@ public:
    */
   inline rect_type get_keyboard_rect() const
   {
-    return keyboard_config(head_, config_).rect;
+    return keyboard_config(box_, config_).rect;
   }
 
 
@@ -315,7 +344,7 @@ public:
    */
   void redraw()
   {
-    if (!open_ || !config_.font) {
+    if (!open_ || !config_.font || !visible()) {
       return;
     }
     const std::int16_t bd = border(config_);
@@ -324,10 +353,15 @@ public:
     dc_.present_lock();
     draw_frame();
     if (!!caption_) {
+      // a caption which is wider than the box is cut at its edge
+      shader::clipping clip({ static_cast<std::int16_t>(box_.left + bd), static_cast<std::int16_t>(box_.top + bd),
+                              static_cast<std::int16_t>(box_.right - bd), static_cast<std::int16_t>(box_.bottom - bd) });
+      dc_.shader_register(&clip);
       tc_.set_font(caption_font(config_));
       tc_.set_color(config_.color_caption);
       tc_.out({ static_cast<std::int16_t>(box_.left + bd + p), static_cast<std::int16_t>(box_.top + bd + p / 2) },
               reinterpret_cast<const std::uint8_t*>(caption_));
+      dc_.shader_remove(&clip);
     }
     field_.init();
     kb_.init();
@@ -363,15 +397,11 @@ private:
   }
 
 
-  // the box: the configured rect on the screen, the whole screen for an empty rect
-  static rect_type box_rect(const drv& head, const config_type& c)
+  // a rect on the screen
+  static rect_type clip_rect(const drv& head, rect_type r)
   {
     const std::int16_t sw = static_cast<std::int16_t>(head.screen_width());
     const std::int16_t sh = static_cast<std::int16_t>(head.screen_height());
-    rect_type r = c.rect;
-    if (r.empty()) {
-      r = { 0, 0, sw, sh };
-    }
     r.left   = (r.left < 0)    ? static_cast<std::int16_t>(0) : r.left;
     r.top    = (r.top < 0)     ? static_cast<std::int16_t>(0) : r.top;
     r.right  = (r.right > sw)  ? sw : r.right;
@@ -380,29 +410,39 @@ private:
   }
 
 
-  // the field: below the caption bar, one line of the font and the padding above and below it
-  static editfield::config_type field_config(const drv& head, const config_type& c)
+  // the box: the configured rect on the screen, the whole screen for an empty rect
+  static rect_type box_rect(const drv& head, const config_type& c)
   {
-    const rect_type    b   = box_rect(head, c);
+    if (c.rect.empty()) {
+      return { 0, 0, static_cast<std::int16_t>(head.screen_width()), static_cast<std::int16_t>(head.screen_height()) };
+    }
+    return clip_rect(head, c.rect);
+  }
+
+
+  // the field: below the caption bar, one line of the font and the padding above and below it
+  static editfield::config_type field_config(const rect_type& b, const config_type& c)
+  {
     const std::int16_t bd  = border(c);
     const std::int16_t p   = c.padding;
     const std::int16_t lh  = !!c.font ? static_cast<std::int16_t>(c.font->info().ysize) : 0;
     const std::int16_t ch  = !!c.font ? static_cast<std::int16_t>(caption_font(c).info().ysize + p) : 0;
-    const std::int16_t top = static_cast<std::int16_t>(b.top + bd + ch + p);
-    const editfield::config_type f = {
-      { static_cast<std::int16_t>(b.left + bd + p), top, static_cast<std::int16_t>(b.right - bd - p), static_cast<std::int16_t>(top + lh + 2 * p) },
-      c.font, c.max_len, c.mask, c.color_text, c.color_field, c.color_cursor, c.color_border
-    };
+    rect_type r = { static_cast<std::int16_t>(b.left + bd + p), static_cast<std::int16_t>(b.top + bd + ch + p),
+                    static_cast<std::int16_t>(b.right - bd - p), static_cast<std::int16_t>(b.top + bd + ch + p + lh + 2 * p) };
+    // a box which is too small for the field: the field ends at the box, down to an empty field
+    r.bottom = (r.bottom > b.bottom - bd) ? static_cast<std::int16_t>(b.bottom - bd) : r.bottom;
+    r.top    = (r.top > r.bottom) ? r.bottom : r.top;
+    r.right  = (r.right < r.left) ? r.left : r.right;
+    const editfield::config_type f = { r, c.font, c.max_len, c.mask, c.color_text, c.color_field, c.color_cursor, c.color_border };
     return f;
   }
 
 
   // the keyboard: the rest of the box below the field
-  static keyboard::config_type keyboard_config(const drv& head, const config_type& c)
+  static keyboard::config_type keyboard_config(const rect_type& b, const config_type& c)
   {
     static const keyboard::layout_type* const _layouts[] = { &keyboard::layout_qwerty(), &keyboard::layout_symbols() };
-    const rect_type    b  = box_rect(head, c);
-    const rect_type    f  = field_config(head, c).rect;
+    const rect_type    f  = field_config(b, c).rect;
     const std::int16_t bd = border(c);
     const std::int16_t p  = c.padding;
     const bool         dl = !c.layouts || (c.layout_count == 0U);
@@ -431,7 +471,8 @@ private:
   void draw_frame()
   {
     const rect_type&   b  = box_;
-    const std::int16_t cb = static_cast<std::int16_t>(b.top + border(config_) + caption_font(config_).info().ysize + config_.padding);
+    std::int16_t cb = static_cast<std::int16_t>(b.top + border(config_) + caption_font(config_).info().ysize + config_.padding);
+    cb = (cb > b.bottom) ? b.bottom : cb;       // a box which is lower than the caption bar
     std::int16_t r = config_.radius;
     r = (r > cb - b.top) ? static_cast<std::int16_t>(cb - b.top) : r;
     r = (r > (b.bottom - cb) / 2) ? static_cast<std::int16_t>((b.bottom - cb) / 2) : r;
