@@ -30,7 +30,7 @@
 //   the top bar changes its color with set_color()
 // - image:    an XPM3 icon, a monochrome L1 pattern with a cycling color, a spinning coin
 //   out of a RGB565 sprite sheet rendered as raw pixel rows, an ARGB8888 alpha ramp and a JPEG photo,
-//   which is decoded by vicpic directly in 1/8 of its size
+//   which is decoded by vicpic directly in 1/8 of its size and averaged into its box
 // - label:    left / center / right alignment, border and background, a fixed point value
 //   readout without floating point and inline color escapes
 // - gauge:    a 270 degree gauge with bands, ticks, hub, background disc and anti aliasing
@@ -96,10 +96,11 @@
 
 #include <cstdint>
 
-// the JPEG decoder of the image widget: the decoders of the image files are switched off in vic_cfg.h by default,
-// a project switches them on there
+// the JPEG decoder of the image widget and the smooth scaling down: the decoders of the image files and the
+// averaging are switched off in vic_cfg.h by default, a project switches them on there
 #include "vic_cfg.h"
 #undef VICPIC_DISABLE_SUPPORT_JPEG
+#undef VICPIC_DISABLE_SUPPORT_SMOOTH
 
 #include "dc.h"
 #include "widget/progress.h"
@@ -351,7 +352,8 @@ void page1(std::uint32_t frames)
   label_type    p_txt(head(), label_cfg(36, 72, 64U, 12U, font_lcd, label_type::align_center, COL_NAME));
 
   // B I T M A P  -  XPM, L1, RGB565, ARGB8888 and a JPEG file
-  static std::uint8_t decoder_ram[vicpic::jpeg::RAM_SIZE];   // RAM of the decoder of the image files, an image buffer is not needed
+  // RAM of the decoder of the image files, an image buffer is not needed: the JPEG decoder and one row of the photo (40 pixel) to average it
+  static std::uint8_t decoder_ram[vicpic::jpeg::RAM_SIZE + 4U * 40U];
   vicpic::any         decoder(decoder_ram, sizeof(decoder_ram));
   vic::widget::image  img_xpm (head());
   vic::widget::image  img_l1  (head());
@@ -411,7 +413,7 @@ void page1(std::uint32_t frames)
   b_btt.init(); b_ttb.init(); b_ltr.init(); b_rtl.init(); b_val1.init(); b_val2.init(); b_txt.init();
 
   // static images: the XPM icon, the ARGB8888 ramp over a blue box (shows the alpha blending) and the JPEG photo:
-  // the file has 640 x 360 pixel, the decoder renders it directly in 1/8 size and the widget fits it into the box
+  // the file has 640 x 360 pixel, the decoder renders it directly in 1/8 size and averages that into the box
   img_xpm.render_xpm({ 118, 20 }, xpm_icon);
   _dc.set_color(vic::color::navy);
   _dc.box({ 118, 58, 158, 70 });

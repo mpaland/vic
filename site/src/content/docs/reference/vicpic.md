@@ -72,24 +72,34 @@ size, which is much faster than decoding and scaling it. All other scaling is ne
 ### Smooth scaling down
 
 An image which is scaled down a lot looks pixelated with the nearest neighbor, because most of its pixels are
-dropped: at 512 to 60 pixel one of 73 is drawn. With `VICPIC_SUPPORT_SMOOTH` a target pixel gets the average of all
-its source pixels, weighted by their alpha. Left the nearest neighbor, right the average of the same 512 x 512 image
-in 60 x 60 pixel (shown enlarged):
+dropped: at 512 to 60 pixel one of 73 is drawn. With `VICPIC_SUPPORT_SMOOTH` a target pixel gets the mean of the
+source area which it covers, weighted by alpha. Left the nearest neighbor, right the average of the same 512 x 512
+image in 60 x 60 pixel (shown enlarged):
 
 ![nearest neighbor and averaged](/vic/media/demo_vicpic_smooth.png)
 
+- A source pixel on the border of two target pixels is shared by them with its parts, and so is a source row. So
+  the result is even for any factor, also for a little one like 180 to 160 pixel.
 - The pixels of a row are summed up exactly. The rows are averaged in a buffer of one target row, which holds the
   average of the rows so far: **4 byte per pixel of the target width**, 240 byte for 60 pixel. The rounding of the
   running average is at most a few steps of 255.
+- Pixels and rows which an image leaves out, like a GIF frame with an offset or the gaps of a run length encoded
+  bitmap, are transparent parts of the area.
 - The buffer is taken from the end of the RAM buffer of the decoder, and only if the decoder keeps what it needs
   itself. Without it only the pixels of a row are averaged and the rows are taken by the nearest neighbor, the
   image is never refused. `ram_needed()` includes the buffer, so a RAM buffer of that size scales smoothly.
   `vicpic::raw` takes an optional RAM buffer for it: `vicpic::raw decoder(output, ram, ram_size);`
 - A target row is drawn when its last source row is decoded, every target pixel is drawn once.
-- Not averaged are images which are not scaled down in both directions, interlaced PNG and GIF files, icons and
-  JPEG files, which are reduced by their own decoding.
-- It is slower, because every source pixel is converted, takes about 1.2 KB of code and 72 byte in the object
-  of a decoder (64 bit).
+- A JPEG comes in blocks (MCUs) and is averaged by its decoder: what is left to scale after the decoding in 1/2, 1/4
+  or 1/8 gets the mean of the area which a target pixel covers of the decoded image, weighted in 1/64 pixel, so
+  it is even for any factor. A pixel which goes on in the next block is carried on, to the block row below in the
+  same buffer of one target row. Without that buffer a pixel takes only the rows of the block row which has its
+  center. `vicpic::jpeg::RAM_SIZE + 4 * width` scales any JPEG smoothly into a box of that width.
+- Not averaged are images which are not scaled down in both directions, interlaced PNG and GIF files and the
+  bitmaps of an icon.
+- It is slower, because every source pixel is converted, takes about 2 KB of code and 88 byte in the object
+  of a decoder (64 bit). The JPEG decoder takes about 1.7 KB and 136 byte more, a JPEG which is averaged takes
+  up to twice the time.
 
 Inside of vic it is switched off by default, see [image decoders](/vic/reference/config/#image-decoders).
 

@@ -62,6 +62,7 @@
 // RAW   nothing
 // An image which is scaled down smoothly takes 4 byte per pixel of the width of its target in addition, if the
 // RAM buffer has them left. If not, only the pixels of a row are averaged and the rows are taken by the nearest neighbor
+// (JPEG: the rows of a pixel are averaged as far as they are in one row of MCUs)
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -314,14 +315,17 @@ protected:
 // So every target pixel is drawn once, in any order of the source pixels, and pixels which are not drawn
 // are never converted.
 // An image which is scaled down can be averaged instead, if its decoder gives the rows in their order and the
-// pixels of a row from the left: the source pixel s belongs to the target pixel s * dst / src and a target pixel
-// gets the average of its source pixels, weighted by their alpha. The pixels of a row are summed up, the rows
-// are averaged in a buffer of one target row which has the average of the rows so far. It is taken from the end of
-// the RAM buffer. Without it the rows are taken by the nearest neighbor
+// pixels of a row from the left: a target pixel gets the mean of the source area which it covers, weighted by
+// alpha. The source pixel s covers s * dst / src to (s + 1) * dst / src of the target, so one on a border is
+// shared by two target pixels. The pixels of a row are summed up, the rows are averaged in a buffer of one
+// target row which has the average of the rows so far. It is taken from the end of the RAM buffer. Without it
+// the rows are taken by the nearest neighbor. Pixels and rows which the image leaves out are transparent.
+// A JPEG comes in blocks, it is averaged by its decoder which takes the same row
 
 class decoder
 {
   friend class ico;   // the icon decoder feeds a bitmap and a PNG decoder
+  friend class jpeg;  // the JPEG decoder averages its blocks itself
 
   output&               out_;         // output
   std::uint8_t*         ram_;         // RAM buffer, aligned to 4 byte
@@ -355,14 +359,16 @@ class decoder
   color_type*           avg_row_;     // target row with the average of the source rows so far, nullptr for none
   std::size_t           avg_top_;     // bytes which are taken from the end of the RAM buffer
   std::size_t           avg_want_;    // bytes which the target row needs
-  std::uint32_t         avg_x_;       // target column of the next source pixel
-  std::uint32_t         avg_rem_;     // remainder of the target column
-  std::uint32_t         avg_step_;    // step of the remainder
+  std::uint32_t         avg_x_;       // target column in which the next source pixel begins
+  std::uint32_t         avg_rem_;     // where it begins in that column, in 1 / sw_ of a column
+  std::uint32_t         avg_w_;       // part of the actual source pixel in its column, in 1 / sw_ of a column
+  color_type            avg_px_;      // color of the actual source pixel
   std::uint32_t         avg_col_;     // target column of the sums
-  std::uint32_t         avg_n_;       // source pixels in the sums
   std::uint32_t         avg_sum_[4];  // sums of alpha and of red, green and blue weighted by alpha
   std::uint32_t         avg_y_;       // target row of the buffer
-  std::uint32_t         avg_rows_;    // source rows in the buffer
+  std::uint32_t         avg_y2_;      // target row in which the actual source row ends
+  std::uint32_t         avg_rows_;    // source rows in the buffer, in 1 / sh_ of a row
+  std::uint32_t         avg_wy_[2];   // parts of the actual source row in avg_y_ and in avg_y2_, in 1 / sh_ of a row
   std::uint32_t         avg_src_;     // actual source row
 #endif
 
@@ -403,9 +409,6 @@ protected:
     info_.width = info_.height = 0U;
     info_.bpp   = 0U;
     info_.alpha = false;
-#ifdef VICPIC_SUPPORT_SMOOTH
-    avg_x_ = avg_rem_ = avg_step_ = avg_col_ = 0U;
-#endif
     setup(1U, 1U);
   }
 
@@ -443,7 +446,7 @@ protected:
 #ifdef VICPIC_SUPPORT_SMOOTH
       if (result_ != need_data) {
         // the last pixel and the last row of an averaged image
-        mix();
+        close();
         flush();
       }
 #endif
@@ -589,7 +592,9 @@ protected:
     avg_      = false;
     avg_row_  = nullptr;
     avg_top_  = avg_want_ = 0U;
-    avg_n_    = avg_rows_ = avg_y_ = 0U;
+    avg_rows_ = avg_y_ = avg_y2_ = avg_wy_[1] = 0U;
+    avg_x_    = avg_rem_ = avg_w_ = avg_px_ = avg_col_ = 0U;
+    avg_wy_[0] = 1U;
     avg_src_  = 0xFFFFFFFFU;
     avg_sum_[0] = avg_sum_[1] = avg_sum_[2] = avg_sum_[3] = 0U;
 #endif
@@ -602,8 +607,9 @@ protected:
    * pixels from the left. The buffer of the target row is taken from the end of the RAM buffer if the decoder
    * keeps what it needs, so call it behind the last alloc() and before rest()
    * \param reserve Bytes of the RAM buffer which the decoder still needs
+   * \param up True if the rows come from the bottom
    */
-  void average(std::size_t reserve = 0U)
+  void average(std::size_t reserve = 0U, bool up = false)
   {
 #ifdef VICPIC_SUPPORT_SMOOTH
     if ((dw_ > sw_) || (dh_ > sh_) || ((dw_ == sw_) && (dh_ == sh_))) {
@@ -615,8 +621,10 @@ protected:
       const std::size_t top = dw_ * sizeof(color_type) + (ram_size_ & 3U);
       avg_want_ = dw_ * sizeof(color_type);
       if (need_ + reserve + top <= ram_size_) {
-        avg_top_ = top;
-        avg_row_ = reinterpret_cast<color_type*>(static_cast<void*>(ram_ + ram_size_ - top));
+        avg_top_   = top;
+        avg_wy_[0] = 0U;
+        avg_src_   = up ? sh_ : avg_src_;
+        avg_row_   = reinterpret_cast<color_type*>(static_cast<void*>(ram_ + ram_size_ - top));
         for (std::uint32_t i = 0U; i < dw_; ++i) {
           avg_row_[i] = 0U;
         }
@@ -624,38 +632,97 @@ protected:
     }
 #else
     (void)reserve;
+    (void)up;
 #endif
   }
 
 #ifdef VICPIC_SUPPORT_SMOOTH
   /**
-   * Take the sums of the source pixels as their target pixel: it is drawn, or mixed into the target row
+   * Draw a pixel of an averaged image if it is inside of the box and not transparent
+   * \param column Column of the target
+   * \param y Row of the device
+   * \param color Color in ARGB format
    */
-  void mix()
+  void plot(std::uint32_t column, std::int32_t y, color_type color)
   {
-    if (!avg_n_) {
-      return;
+    const std::int32_t x = ox_ + static_cast<std::int32_t>(column);
+    if ((color >> 24U) && (x >= box_.left) && (x < box_.right) && (y >= box_.top) && (y < box_.bottom)) {
+      out_.pixel(static_cast<std::int16_t>(x), static_cast<std::int16_t>(y), color);
     }
-    const std::uint32_t a = (avg_sum_[0] + avg_n_ / 2U) / avg_n_;
-    // weights of the rows so far and of this row
-    const std::uint32_t old = avg_row_ ? avg_row_[avg_col_] : 0U;
-    const std::uint32_t w0  = avg_row_ ? (old >> 24U) * (avg_rows_ - 1U) : 0U;
-    const std::uint32_t w   = w0 + a;
-    const std::uint32_t n   = avg_row_ ? avg_rows_ : 1U;
-    color_type          c   = ((w + n / 2U) / n) << 24U;
-    for (std::uint32_t i = 1U; i < 4U; ++i) {
-      const std::uint32_t shift = 24U - 8U * i;
-      const std::uint32_t v     = avg_sum_[0] ? (avg_sum_[i] + avg_sum_[0] / 2U) / avg_sum_[0] : 0U;
-      c |= (w ? (((old >> shift) & 0xFFU) * w0 + v * a + w / 2U) / w : 0U) << shift;
-      avg_sum_[i] = 0U;
+  }
+
+
+  /**
+   * Take the sums of the source pixels as their target pixel: it is drawn, or mixed into the target row.
+   * All columns up to the one of the cursor are taken, the ones behind the first have no pixels: they are
+   * transparent. The sums go on with the part of the actual source pixel which is in the next column
+   * \param rest That part in 1 / sw_ of a column, 0 for none
+   */
+  void mix(std::uint32_t rest = 0U)
+  {
+    for (; avg_col_ < avg_x_; ++avg_col_) {
+      // nothing to do for a column which is transparent so far
+      if (avg_sum_[0] || (avg_row_ && avg_row_[avg_col_])) {
+        const std::uint32_t a   = (avg_sum_[0] + sw_ / 2U) / sw_;
+        // weights of the rows so far and of this row, a target row which is complete has sh_
+        const std::uint32_t old = avg_row_ ? avg_row_[avg_col_] : 0U;
+        const std::uint32_t w0  = (old >> 24U) * avg_rows_;
+        const std::uint32_t w   = w0 + a * avg_wy_[0];
+        const std::uint32_t n   = avg_wy_[1] ? sh_ : avg_rows_ + avg_wy_[0];
+        color_type          c   = ((w + n / 2U) / n) << 24U;
+        color_type          own = a << 24U;
+        for (std::uint32_t i = 1U; i < 4U; ++i) {
+          const std::uint32_t shift = 24U - 8U * i;
+          const std::uint32_t v     = avg_sum_[0] ? (avg_sum_[i] + avg_sum_[0] / 2U) / avg_sum_[0] : 0U;
+          own |= v << shift;
+          c   |= (w ? (((old >> shift) & 0xFFU) * w0 + v * (w - w0) + w / 2U) / w : 0U) << shift;
+        }
+        if (!avg_row_) {
+          plot(avg_col_, y0_, c);
+        }
+        else {
+          if (avg_wy_[1]) {
+            // the source row ends in the next target row: this one is complete, the buffer goes on with the row alone
+            plot(avg_col_, oy_ + static_cast<std::int32_t>(avg_y_), c);
+            c = own;
+          }
+          avg_row_[avg_col_] = c;
+        }
+      }
+      const std::uint32_t a = (avg_px_ >> 24U) * rest;
+      avg_sum_[0] = a;
+      avg_sum_[1] = ((avg_px_ >> 16U) & 0xFFU) * a;
+      avg_sum_[2] = ((avg_px_ >>  8U) & 0xFFU) * a;
+      avg_sum_[3] = (avg_px_ & 0xFFU) * a;
+      rest        = 0U;
     }
-    avg_sum_[0] = avg_n_ = 0U;
-    if (avg_row_) {
-      avg_row_[avg_col_] = c;
+    avg_col_ = avg_x_;
+  }
+
+
+  /**
+   * Take the last pixels of the actual row and the columns behind them
+   */
+  void close()
+  {
+    if (avg_wy_[0]) {
+      jump(sw_);
     }
-    else if (c >> 24U) {
-      out_.pixel(static_cast<std::int16_t>(ox_ + static_cast<std::int32_t>(avg_col_)), static_cast<std::int16_t>(y0_), c);
+    avg_x_ = avg_rem_ = avg_col_ = 0U;
+  }
+
+
+  /**
+   * The actual source row is done: the buffer has the target row in which it has ended
+   */
+  void settle()
+  {
+    if (avg_wy_[1]) {
+      avg_y_    = avg_y2_;
+      avg_rows_ = 0U;
     }
+    avg_rows_ += avg_wy_[avg_wy_[1] ? 1U : 0U];
+    avg_wy_[0] = avg_wy_[1] = 0U;
   }
 
 
@@ -664,16 +731,73 @@ protected:
    */
   void flush()
   {
-    if (avg_row_ && avg_rows_) {
-      const std::int32_t y = oy_ + static_cast<std::int32_t>(avg_y_);
+    settle();
+    if (avg_row_ && (avg_src_ != 0xFFFFFFFFU)) {
       for (std::uint32_t i = 0U; i < dw_; ++i) {
-        if (avg_row_[i] >> 24U) {
-          out_.pixel(static_cast<std::int16_t>(ox_ + static_cast<std::int32_t>(i)), static_cast<std::int16_t>(y), avg_row_[i]);
+        color_type c = avg_row_[i];
+        if (avg_rows_ < sh_) {
+          // source rows which are left out are transparent
+          c = (c & 0x00FFFFFFU) | ((((c >> 24U) * avg_rows_ + sh_ / 2U) / sh_) << 24U);
         }
+        plot(i, oy_ + static_cast<std::int32_t>(avg_y_), c);
         avg_row_[i] = 0U;
       }
     }
     avg_rows_ = 0U;
+  }
+
+
+  /**
+   * Set the actual row of an averaged image
+   * \param y Row of the source
+   * \return True if the rows are averaged in the target row: the rows y0_ to y1_ have a part of the row.
+   *         False if they are taken by the nearest neighbor
+   */
+  bool enter(std::uint32_t y)
+  {
+    if (y != avg_src_) {
+      close();
+      if (avg_row_) {
+        // the row is in the target rows t and t + 1, with w0 and w1 of sh_ parts of a row
+        std::uint32_t       t  = y * dh_ / sh_;
+        const std::uint32_t r  = (t + 1U) * sh_ - y * dh_;
+        std::uint32_t       w0 = r < dh_ ? r : dh_;
+        std::uint32_t       w1 = dh_ - w0;
+        std::uint32_t       t2 = t + 1U;
+        y0_ = oy_ + static_cast<std::int32_t>(t);
+        y1_ = y0_ + (w1 ? 2 : 1);
+        if (w1 && (y < avg_src_ + 1U)) {
+          // rows from the bottom: the lower target row is the one of the buffer
+          t2 = t++;
+          w0 = w1;
+          w1 = dh_ - w0;
+        }
+        settle();
+        if (t != avg_y_) {
+          flush();
+          avg_y_ = t;
+        }
+        avg_y2_    = t2;
+        avg_wy_[0] = w0;
+        avg_wy_[1] = w1;
+      }
+      avg_src_ = y;
+    }
+    return avg_row_ != nullptr;
+  }
+
+
+  /**
+   * Set the cursor of an averaged image to a pixel of the actual row
+   * \param x Column of the source
+   */
+  void jump(std::uint32_t x)
+  {
+    // the last pixel, it may have ended in the next column, and the columns which are left out
+    mix(avg_rem_);
+    avg_x_   = x < sw_ ? x * dw_ / sw_ : dw_;
+    avg_rem_ = x * dw_ - avg_x_ * sw_;
+    mix();
   }
 #endif
 
@@ -727,22 +851,8 @@ protected:
   inline bool row(std::uint32_t y)
   {
 #ifdef VICPIC_SUPPORT_SMOOTH
-    if (avg_) {
-      mix();
-      if (avg_row_) {
-        const std::uint32_t t = y * dh_ / sh_;
-        if (y != avg_src_) {
-          if (t != avg_y_) {
-            flush();
-            avg_y_ = t;
-          }
-          avg_src_ = y;
-          ++avg_rows_;
-        }
-        y0_ = oy_ + static_cast<std::int32_t>(t);
-        y1_ = y0_ + 1;
-        return (y0_ >= box_.top) && (y0_ < box_.bottom);
-      }
+    if (avg_ && enter(y)) {
+      return (y0_ < box_.bottom) && (y1_ > box_.top);
     }
 #endif
     y0_ = oy_ + static_cast<std::int32_t>(map(y, sh_, dh_));
@@ -760,6 +870,12 @@ protected:
    */
   inline void seek(std::uint32_t x, std::uint32_t step = 1U)
   {
+#ifdef VICPIC_SUPPORT_SMOOTH
+    if (avg_) {
+      jump(x);
+      return;
+    }
+#endif
     if (step != step_) {
       step_ = step;
       q_[1] = (2U * step * dw_) / den_;
@@ -775,11 +891,6 @@ protected:
       pos_ = ox_ + static_cast<std::int32_t>(q);
       rem_ = n - q * den_;
     }
-#ifdef VICPIC_SUPPORT_SMOOTH
-    avg_x_    = x * dw_ / sw_;
-    avg_rem_  = x * dw_ - avg_x_ * sw_;
-    avg_step_ = step * dw_;
-#endif
   }
 
 
@@ -791,20 +902,23 @@ protected:
   {
 #ifdef VICPIC_SUPPORT_SMOOTH
     if (avg_) {
-      const std::uint32_t t = avg_x_;
-      for (avg_rem_ += avg_step_; avg_rem_ >= sw_; avg_rem_ -= sw_) {
+      if (avg_x_ != avg_col_) {
+        // the last pixel has ended in this column
+        mix(avg_rem_);
+      }
+      x0_       = ox_ + static_cast<std::int32_t>(avg_x_);
+      avg_px_   = 0U;
+      avg_w_    = sw_ - avg_rem_;
+      avg_rem_ += dw_;
+      if (avg_rem_ >= sw_) {
+        avg_rem_ -= sw_;
         ++avg_x_;
       }
-      if (t != avg_col_) {
-        mix();
-        avg_col_ = t;
+      else {
+        avg_w_ = dw_;
       }
-      x0_ = ox_ + static_cast<std::int32_t>(t);
-      if ((x0_ < box_.left) || (x0_ >= box_.right)) {
-        return false;
-      }
-      ++avg_n_;
-      return true;
+      // a pixel in the column left of the box may end in the box
+      return (x0_ + 1 >= box_.left) && (x0_ < box_.right);
     }
 #endif
     x0_   = pos_;
@@ -829,11 +943,12 @@ protected:
   {
 #ifdef VICPIC_SUPPORT_SMOOTH
     if (avg_) {
-      const std::uint32_t a = color >> 24U;
+      const std::uint32_t a = (color >> 24U) * avg_w_;
       avg_sum_[0] += a;
       avg_sum_[1] += ((color >> 16U) & 0xFFU) * a;
       avg_sum_[2] += ((color >>  8U) & 0xFFU) * a;
       avg_sum_[3] += (color & 0xFFU) * a;
+      avg_px_      = color;
       return;
     }
 #endif
@@ -1086,10 +1201,12 @@ class bmp : public decoder
       // has the room, else the icon is drawn opaque
       store_ = static_cast<std::uint8_t*>(alloc(stride_ * h));
     }
+#ifdef VICPIC_SUPPORT_SMOOTH
     if (!icon_) {
       // an icon gives its rows twice, with the pixels and with the mask
-      average();
+      average(0U, flip_);
     }
+#endif
     return need_data;
   }
 
@@ -2748,6 +2865,11 @@ protected:
 // block). This has the quality of an averaged image and is several times faster than the full decoding,
 // the rest of the scaling takes the nearest neighbor. A subsampled component is reduced less, so it is not
 // scaled up again and keeps its details. An MCU which is not visible is not transformed at all.
+// With VICPIC_SUPPORT_SMOOTH the rest of scaling down is averaged: a target pixel gets the mean of the area
+// which it covers of the decoded image, weighted in 1/64 pixel. Its part in the actual MCU is summed up, a
+// pixel which goes on in the next MCU is carried as its mean so far: to the right in the decoder, to the MCU
+// row below in a row of the target (4 byte per pixel of its width) at the end of the RAM buffer. Without that
+// row a pixel takes only the rows of the MCU row which has its center.
 // The RAM buffer takes RAM_SIZE bytes for any image
 
 class jpeg : public decoder
@@ -2778,7 +2900,9 @@ private:
   };
 
   enum {
-    NO_SYMBOL = 0xFFFF    // no symbol waits for its extra bits
+    NO_SYMBOL = 0xFFFF,   // no symbol waits for its extra bits
+    AVG_BITS  = 6,        // averaging: fraction bits of a source position
+    AVG_ONE   = 1 << AVG_BITS
   };
 
   // component of the image
@@ -2891,6 +3015,9 @@ private:
   comp_type       comp_[3];     // components
   huff_type       huff_[4];     // Huffman tables: DC 0, DC 1, AC 0, AC 1
   reader_type     br_;          // bit reader
+#ifdef VICPIC_SUPPORT_SMOOTH
+  std::uint32_t   edge_[33];    // averaging: pixels of the target rows which go on in the next MCU
+#endif
 
 
   /**
@@ -3192,8 +3319,159 @@ private:
   inline bool shown() const
   {
     const std::uint32_t w = static_cast<std::uint32_t>(hmax_) * size_, h = static_cast<std::uint32_t>(vmax_) * size_;
-    return visible(mx_ * w, my_ * h, (mx_ + 1U) * w, (my_ + 1U) * h);
+    std::uint32_t       l = mx_ * w, t = my_ * h, ex = 0U, ey = 0U;
+#ifdef VICPIC_SUPPORT_SMOOTH
+    if (avg_) {
+      // a target pixel covers a part of the MCU if its center is at most half of its size beside the MCU
+      ex = sw_ / dw_;
+      ey = sh_ / dh_;
+    }
+#endif
+    return visible(l > ex ? l - ex : 0U, t > ey ? t - ey : 0U, l + w + ex, t + h + ey);
   }
+
+
+  /**
+   * Convert a pixel to RGB with factors of 16 bit
+   * \param l Luminance
+   * \param cb Blue difference, -128 to 127
+   * \param cr Red difference, -128 to 127
+   * \return Opaque color
+   */
+  static inline color_type rgb(std::int32_t l, std::int32_t cb, std::int32_t cr)
+  {
+    return 0xFF000000U | (static_cast<std::uint32_t>(clamp(l + ((91881 * cr + 32768) >> 16))) << 16U) |
+                         (static_cast<std::uint32_t>(clamp(l - ((22554 * cb + 46802 * cr + 32768) >> 16))) << 8U) |
+                          static_cast<std::uint32_t>(clamp(l + ((116130 * cb + 32768) >> 16)));
+  }
+
+#ifdef VICPIC_SUPPORT_SMOOTH
+  /**
+   * Get the target pixels of an axis which cover a part of the source: the pixel t covers the source
+   * from t * src / dst to (t + 1) * src / dst
+   * \param src Size of the source
+   * \param dst Size of the target, not bigger than the source
+   * \param lo Begin of the part in 1/64 source pixels
+   * \param hi End of the part, not more than 32 source pixels
+   * \param carry True for all pixels which cover the part, they may go on in the parts beside. False for the pixels
+   *              which have their center in the part, they are limited to it
+   * \param edge Edges of the pixels in 1/64 source pixels, one more than there are pixels
+   * \param n Number of the pixels, 0 to 33
+   * \return First pixel
+   */
+  static std::uint32_t cover(std::uint32_t src, std::uint32_t dst, std::uint32_t lo, std::uint32_t hi, bool carry,
+                             std::uint32_t* edge, std::uint32_t& n)
+  {
+    // the edge of t is t * q + t * r / dst, so nothing is bigger than 32 bit. It goes on by q and the remainder
+    const std::uint32_t q = (src << AVG_BITS) / dst, r = (src << AVG_BITS) - q * dst;
+    std::uint32_t       t = ((lo >> AVG_BITS) * dst) / src, first = t;
+    std::uint32_t       a = t * q + (t * r) / dst, rem = (t * r) % dst;
+    for (n = 0U; (t < dst) && (a < hi); ++t) {
+      rem += r;
+      const std::uint32_t b = a + q + (rem >= dst ? 1U : 0U), center = (a + b) / 2U;
+      rem -= rem >= dst ? dst : 0U;
+      if (carry ? (b > lo) : ((center >= lo) && (center < hi))) {
+        if (!n) {
+          first   = t;
+          edge[0] = (carry || (a > lo)) ? a : lo;
+        }
+        edge[++n] = (carry || (b < hi)) ? b : hi;
+      }
+      a = b;
+    }
+    return first;
+  }
+
+
+  /**
+   * Mix two means of a pixel
+   * \param a First mean: the three components with 10 bit each
+   * \param wa Weight of the first mean
+   * \param b Second mean
+   * \param wb Weight of the second mean, the sum of the weights is at most 64 * 65535 + 1
+   * \return Mean of both
+   */
+  static inline std::uint32_t blend(std::uint32_t a, std::uint32_t wa, std::uint32_t b, std::uint32_t wb)
+  {
+    const std::uint32_t w = wa + wb;
+    std::uint32_t       v = 0U;
+    for (std::uint32_t s = 0U; s < 30U; s += 10U) {
+      v |= ((((a >> s) & 0x3FFU) * wa + ((b >> s) & 0x3FFU) * wb + w / 2U) / w) << s;
+    }
+    return v;
+  }
+
+
+  /**
+   * Draw the actual MCU of an image which is averaged: a target pixel gets the mean of the area which it covers.
+   * The part of the area in this MCU is summed up, the parts in the MCUs before are mixed in out of the carries
+   */
+  void smooth()
+  {
+    const std::uint32_t w    = static_cast<std::uint32_t>(hmax_) * size_, h = static_cast<std::uint32_t>(vmax_) * size_;
+    const std::uint32_t left = mx_ * w, top = my_ * h;
+    const std::uint32_t l    = left << AVG_BITS, r = (left + w < rw_ ? left + w : rw_) << AVG_BITS;
+    const std::uint32_t t    = top  << AVG_BITS, b = (top  + h < rh_ ? top  + h : rh_) << AVG_BITS;
+    std::uint32_t       xe[34], ye[34], nx, ny;
+    const std::uint32_t tx   = cover(sw_, dw_, l, r, true, xe, nx);
+    const std::uint32_t ty   = cover(sh_, dh_, t, b, avg_row_ != nullptr, ye, ny);
+    for (std::uint32_t j = 0U; j < ny; ++j) {
+      const std::int32_t  y  = oy_ + static_cast<std::int32_t>(ty + j);
+      const std::uint32_t ya = ye[j] > t ? ye[j] : t, yb = ye[j + 1U] < b ? ye[j + 1U] : b;
+      if ((y < box_.top) || (y >= box_.bottom)) {
+        continue;
+      }
+      for (std::uint32_t i = 0U; i < nx; ++i) {
+        const std::int32_t  x  = ox_ + static_cast<std::int32_t>(tx + i);
+        const std::uint32_t xa = xe[i] > l ? xe[i] : l, xb = xe[i + 1U] < r ? xe[i + 1U] : r;
+        if ((x < box_.left) || (x >= box_.right)) {
+          continue;
+        }
+        // sums of the components, every source pixel is weighted by the part of it which the target pixel covers
+        std::uint32_t sum[3] = { 0U, 0U, 0U };
+        for (std::uint32_t sy = ya >> AVG_BITS; (sy << AVG_BITS) < yb; ++sy) {
+          const std::uint32_t y0 = sy << AVG_BITS, y1 = y0 + AVG_ONE;
+          const std::uint32_t wy = (y1 < yb ? y1 : yb) - (y0 > ya ? y0 : ya);
+          const std::uint8_t* p[3];
+          for (std::uint32_t c = 0U; c < ncomp_; ++c) {
+            p[c] = mcu_ + comp_[c].offset + ((sy - top) >> comp_[c].sy) * comp_[c].h * comp_[c].size;
+          }
+          for (std::uint32_t sx = xa >> AVG_BITS; (sx << AVG_BITS) < xb; ++sx) {
+            const std::uint32_t x0 = sx << AVG_BITS, x1 = x0 + AVG_ONE;
+            const std::uint32_t ws = wy * ((x1 < xb ? x1 : xb) - (x0 > xa ? x0 : xa));
+            for (std::uint32_t c = 0U; c < ncomp_; ++c) {
+              sum[c] += ws * p[c][(sx - left) >> comp_[c].sx];
+            }
+          }
+        }
+        // mean of the part with 2 bits more, the three components in one value
+        const std::uint32_t wx = xb - xa, wy = yb - ya, area = wx * wy;
+        std::uint32_t       v  = 0U;
+        for (std::uint32_t c = 0U; c < 3U; ++c) {
+          v = (v << 10U) | ((4U * sum[c] + area / 2U) / area);
+        }
+        // the MCUs to the left, then the MCU rows above: the weights are the parts which they have of the pixel
+        if (xe[i] < l) {
+          v = blend(edge_[j], l - xe[i], v, wx);
+        }
+        if (xe[i + 1U] > r) {
+          edge_[j] = v;
+          continue;
+        }
+        if (ye[j] < t) {
+          v = blend(avg_row_[tx + i], t - ye[j], v, wy);
+        }
+        if (ye[j + 1U] > b) {
+          avg_row_[tx + i] = v;
+          continue;
+        }
+        const std::int32_t lum = static_cast<std::int32_t>(((v >> 20U) + 2U) >> 2U);
+        out_.pixel(static_cast<std::int16_t>(x), static_cast<std::int16_t>(y), ncomp_ == 1U ? 0xFF000000U | (static_cast<std::uint32_t>(lum) * 0x010101U) :
+                   rgb(lum, static_cast<std::int32_t>((((v >> 10U) & 0x3FFU) + 2U) >> 2U) - 128, static_cast<std::int32_t>(((v & 0x3FFU) + 2U) >> 2U) - 128));
+      }
+    }
+  }
+#endif
 
 
   /**
@@ -3223,10 +3501,7 @@ private:
         }
         else {
           // YCbCr to RGB with factors of 16 bit
-          const std::int32_t cb = p[1][x >> comp_[1].sx] - 128, cr = p[2][x >> comp_[2].sx] - 128;
-          put(0xFF000000U | (static_cast<std::uint32_t>(clamp(l + ((91881 * cr + 32768) >> 16))) << 16U) |
-                            (static_cast<std::uint32_t>(clamp(l - ((22554 * cb + 46802 * cr + 32768) >> 16))) << 8U) |
-                             static_cast<std::uint32_t>(clamp(l + ((116130 * cb + 32768) >> 16))));
+          put(rgb(l, p[1][x >> comp_[1].sx] - 128, p[2][x >> comp_[2].sx] - 128));
         }
       }
     }
@@ -3260,6 +3535,7 @@ private:
     // the image is decoded in a reduced size if it is drawn that small
     setup(info_.width, info_.height);
     const std::uint32_t n = reduce(3U);
+    average();
     size_ = static_cast<std::uint8_t>(8U >> n);
     rw_   = (info_.width  + (1U << n) - 1U) >> n;
     rh_   = (info_.height + (1U << n) - 1U) >> n;
@@ -3328,7 +3604,15 @@ private:
       }
       ci_ = 0U;
       if (show_) {
-        draw();
+#ifdef VICPIC_SUPPORT_SMOOTH
+        if (avg_) {
+          smooth();
+        }
+        else
+#endif
+        {
+          draw();
+        }
       }
       if (++mx_ == mcux_) {
         mx_ = 0U;
