@@ -21,6 +21,7 @@ add_executable(vic_tests
   test_sprite.cpp
   test_multihead.cpp
   test_heads_compile.cpp
+  test_epd_1in69e.cpp
   test_avl_array.cpp
   test_vicpic.cpp
   test_vicpic_smooth.cpp
@@ -67,7 +68,7 @@ else()
 endif()
 
 # one ctest entry per module
-foreach(mod util color drv gpr dc shader txr tc sprite multihead heads avl vicpic perf widget framebuffer rgb565 fonts)
+foreach(mod util color drv gpr dc shader txr tc sprite multihead heads epd avl vicpic perf widget framebuffer rgb565 fonts)
   add_test(NAME vic.${mod} COMMAND vic_tests --filter ${mod}_)
 endforeach()
 

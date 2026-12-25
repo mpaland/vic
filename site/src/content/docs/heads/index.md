@@ -16,6 +16,7 @@ hardware only through the I/O functions declared in `src/io.h`, which your platf
 |---|---|---|---|
 | [`BA6x`](/vic/heads/ba6x/) | Wincor Nixdorf BA60 (1 x 16), BA63 (2 x 20), BA66 (4 x 20) customer displays | alpha numeric | USB, RS232 |
 | [`digole`](/vic/heads/digole/) | Digole serial graphic modules, up to 256 x 256 | RGB888 (`ESC` color command) | UART, SPI, I²C |
+| [`EPD_1IN69E`](/vic/heads/epd-1in69e/) | 1.69" 400 x 400 black / white / yellow / red / blue / green e-paper | 4 bit (6 colors) | SPI (one data line) + BUSY |
 | [`HD44780`](/vic/heads/hd44780/) | HD44780, ST7066, KS0066U, SED1278, SPLC780 character LCDs | alpha numeric | 4 or 8 bit parallel, I²C expander |
 | [`ILI9325`](/vic/heads/ili9325/) | ILI9325 240 x 320 TFT | RGB565 / RGB666 | SPI, 8 / 9 / 16 / 18 bit memory mapped |
 | [`IT8951`](/vic/heads/it8951/) | IT8951 e-paper timing controller, up to 2047 x 2047 (6" 800 x 600 .. 10.3" 1872 x 1404) | 4 bit (16 gray levels, 4096 colors on color filter panels) | SPI + HRDY |
@@ -137,7 +138,7 @@ How a head rotates depends on the controller:
 
 - TFT and RGB OLED controllers (MIPI DCS, ILI9325, SSD1331, SSD1351) use their address mode / remap registers, all
   eight orientations at full speed.
-- Heads with a RAM framebuffer (JD79667, PCD8544, SSD1322, SSD1680, ST7565, ST7920), the IT8951 and the RGB565 head map the pixels in software, all eight
+- Heads with a RAM framebuffer (EPD_1IN69E, JD79667, PCD8544, SSD1322, SSD1680, ST7565, ST7920), the IT8951 and the RGB565 head map the pixels in software, all eight
   orientations.
 - The SSD1306 head supports `orientation_0`, `0m`, `180` and `180m` with the controller mirror bits.
 - Alpha numeric heads and the virtual heads have no orientation.
@@ -188,6 +189,7 @@ the level of the D/C (A0, RS) line. A few heads add more values:
 | `SSD1680` | 0 command, 1 data | 2 BUSY pin in bit 0 |
 | `IT8951` | 0 command packet, 1 data packet (the head sends the preamble word) | 1 data words (the io layer sends the read preamble and drops the dummy word), 2 busy flag in bit 0 (inverted HRDY pin) |
 | `JD79667` | 0 command, 1 data | 2 busy flag in bit 0 (inverted BUSY_N pin) |
+| `EPD_1IN69E` | bits 1:0: 0 command, 1 data; bit 4 / 5: chip select of the primary / secondary controller; 2 levels of RST_N (bit 0) and MS (bit 1) | 11h one data byte of the primary controller, 2 busy flag in bit 0 (inverted BUSY_N pin) |
 | `HD44780` | low byte: 0 instruction, 1 data, 2 init nibble; bits 8..23: execution time in µs | 0 busy flag and address counter |
 | `MAX7219`, `STPxxP05`, `seven_segment`, `digole` | 0 | not used |
 | `BA6x` | 0 framed command | 0 status answer |

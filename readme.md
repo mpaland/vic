@@ -266,6 +266,7 @@ Available heads are:
 | `HD44780` | HD44780 / ST7066 / KS0066 Alphanumeric character LCDs, 4 or 8 bit bus |
 | `MAX7219` | MAX7219 / MAX7221 8 x 8 LED matrices |
 | `Digole` | Digole serial graphic modules |
+| `EPD_1IN69E` | 1.69" 400 x 400 six color e-paper (black / white / yellow / red / blue / green) |
 | `ILI9325` | ILI9325 TFT controller |
 | `IT8951` | IT8951 16 gray level e-paper controller (6" .. 13.3" panels, color filter panels with 4096 colors), no framebuffer |
 | `JD79667` | JD79667 black / white / yellow / red e-paper |
