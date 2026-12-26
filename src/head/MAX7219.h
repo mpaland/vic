@@ -280,7 +280,7 @@ protected:
       // out of bounds
       return color::none;
     }
-    return color::L1_to_color(static_cast<std::uint8_t>((digit_[vertex.y] >> (static_cast<unsigned>(vertex.x) & 0x07U)) & 0x01U));
+    return color::L1_to_color(static_cast<std::uint8_t>((static_cast<unsigned>(digit_[vertex.y]) >> (static_cast<unsigned>(vertex.x) & 0x07U)) & 0x01U));
   }
 
 

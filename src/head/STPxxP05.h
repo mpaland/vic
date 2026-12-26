@@ -208,7 +208,7 @@ protected:
     if (led >= Byte_Count * 8U) {
       return color::none;
     }
-    return color::L1_to_color(static_cast<std::uint8_t>((buffer_[led >> 3U] >> (led & 0x07U)) & 0x01U));
+    return color::L1_to_color(static_cast<std::uint8_t>((static_cast<unsigned>(buffer_[led >> 3U]) >> (led & 0x07U)) & 0x01U));
   }
 };
 

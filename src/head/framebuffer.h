@@ -465,7 +465,7 @@ private:
     const std::uint8_t* const b = buffer_[plane];
     switch (Format) {
       case color::format_L1 :
-        return color::L1_to_color(static_cast<std::uint8_t>((b[idx >> 3U] >> (idx & 7U)) & 1U));
+        return color::L1_to_color(static_cast<std::uint8_t>((static_cast<unsigned>(b[idx >> 3U]) >> (idx & 7U)) & 1U));
       case color::format_RGB332 :
         return color::RGB332_to_color(b[idx]);
       case color::format_RGB565 :

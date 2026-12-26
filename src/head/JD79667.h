@@ -312,7 +312,7 @@ protected:
     const vertex_type p = to_phys(vertex);
     const std::size_t idx   = static_cast<std::size_t>(p.y) * BYTES_X + static_cast<std::size_t>(p.x >> 2U);
     const unsigned    shift = 6U - ((static_cast<unsigned>(p.x) & 0x03U) << 1U);
-    switch (swap(static_cast<std::uint8_t>((fb_[idx] >> shift) & 0x03U))) {
+    switch (swap(static_cast<std::uint8_t>((static_cast<unsigned>(fb_[idx]) >> shift) & 0x03U))) {
       case PIXEL_BLACK  : return color::black;
       case PIXEL_YELLOW : return color::yellow;
       case PIXEL_RED    : return color::red;

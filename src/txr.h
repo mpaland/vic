@@ -399,7 +399,7 @@ private:
     std::uint16_t d = 0U;
     for (std::uint_fast8_t y = 0U; y < ysize; ++y, d = static_cast<std::uint16_t>(d + bpr)) {
       for (std::uint_fast8_t x = 0U; x < xsize; ++x) {
-        std::uint16_t intensity = (data[d + ((x * color_depth) >> 3U)] >> ((8U - (x + 1U) * color_depth) % 8U)) & color_mask;
+        std::uint16_t intensity = static_cast<std::uint16_t>((data[d + ((x * color_depth) >> 3U)] >> ((8U - (x + 1U) * color_depth) % 8U)) & color_mask);
         if (intensity) {
           intensity = static_cast<std::uint16_t>(((intensity + 1U) << color_shift) - 1U);
           pixel_set({ static_cast<std::int16_t>(x_act_ + xpos + (std::int16_t)x), static_cast<std::int16_t>(y_act_ + ypos + (std::int16_t)y) },

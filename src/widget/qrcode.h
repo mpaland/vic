@@ -402,7 +402,7 @@ private:
         for (std::int16_t j = 0; j < 2; ++j) {
           const std::uint8_t x = static_cast<std::uint8_t>(right - j);
           if (!is_function(l, x, y) && (bit < raw * 8U)) {
-            if ((codewords_[bit >> 3U] >> (7U - (bit & 7U))) & 1U) {
+            if ((static_cast<unsigned>(codewords_[bit >> 3U]) >> (7U - (bit & 7U))) & 1U) {
               put(m, l.size, x, y, true);
             }
             ++bit;
@@ -772,7 +772,7 @@ private:
     std::uint32_t z = 0U;
     for (std::uint8_t i = 8U; i > 0U; --i) {
       z = (z << 1U) ^ ((z >> 7U) * 0x11DU);
-      if ((y >> (i - 1U)) & 1U) {
+      if ((static_cast<unsigned>(y) >> (i - 1U)) & 1U) {
         z ^= x;
       }
     }

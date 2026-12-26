@@ -427,7 +427,7 @@ protected:
       set_address(static_cast<std::uint8_t>(vertex.x), static_cast<std::uint8_t>(vertex.x), page, page);
       read_data(data);
     }
-    return color::L1_to_color(static_cast<std::uint8_t>((data >> (static_cast<unsigned>(vertex.y) & 0x07U)) & 0x01U));
+    return color::L1_to_color(static_cast<std::uint8_t>((static_cast<unsigned>(data) >> (static_cast<unsigned>(vertex.y) & 0x07U)) & 0x01U));
   }
 
 

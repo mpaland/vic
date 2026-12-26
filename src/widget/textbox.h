@@ -193,7 +193,7 @@ public:
       return 0U;
     }
     const std::int16_t h = static_cast<std::int16_t>(config_.font->info().ysize + config_.line_spacing);
-    return h > 0 ? static_cast<std::uint16_t>((inner_rect().height() + config_.line_spacing) / h) : 0U;
+    return h > 0 ? static_cast<std::uint16_t>((inner_rect().height() + config_.line_spacing) / h) : static_cast<std::uint16_t>(0U);
   }
 
 
