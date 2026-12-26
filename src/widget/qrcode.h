@@ -41,7 +41,7 @@
 //   ecc_quartile 25 %, ecc_high 30 %
 // - quiet_zone is the light margin around the code in modules, 4 by the standard, most scanners read 2
 // - color_fg is the color of the dark modules, color_bg the color of the light modules, the quiet zone and the rest
-//   of the rect, scanners need a dark code on a light background
+//   of the rect, scanners need a dark code on a light background. An e-paper head does not swap them (picture mode)
 //
 // Behavior:
 // - set_text() encodes the text in the smallest mode which holds all its chars: numeric (digits only), alphanumeric
@@ -157,7 +157,9 @@ public:
       for (std::uint16_t i = 0U; i < bytes; ++i) {
         if (matrix_[front_][i] != matrix_[!front_][i]) {
           dc_.present_lock();
+          dc_.picture_mode();
           render(matrix_[!front_]);
+          dc_.picture_mode(false);
           dc_.present_lock(false);
           break;
         }
@@ -205,11 +207,13 @@ public:
   void redraw()
   {
     dc_.present_lock();
+    dc_.picture_mode();
     if (config_.color_bg != color::none) {
       dc_.set_color(config_.color_bg);
       dc_.box(config_.rect);
     }
     render(nullptr);
+    dc_.picture_mode(false);
     dc_.present_lock(false);
   }
 

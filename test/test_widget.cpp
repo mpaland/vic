@@ -66,7 +66,7 @@ widget::progress::config_type make_config(widget::progress::orientation_type o, 
 }
 
 // counts the pixels which are drawn as a picture and those which are not
-class picture_spy : public head::memory<24, 10>
+class picture_spy : public head::memory<32, 32>
 {
 public:
   bool     mode;
@@ -91,7 +91,7 @@ protected:
   virtual void pixel_set(vertex_type vertex, color::value_type color)
   {
     ++(mode ? picture : normal);
-    head::memory<24, 10>::pixel_set(vertex, color);
+    head::memory<32, 32>::pixel_set(vertex, color);
   }
 };
 
@@ -3224,6 +3224,20 @@ TEST_CASE(widget_qrcode_delta)
   CHECK_EQ(qr.get_version(), 3U);
   CHECK_EQ(h.pixel_set_count(), 64U * 64U + qr_dark_modules(qr));
   CHECK_EQ(h.present_count(), 1U);
+}
+
+
+// an e-paper head must not swap the dark and the light modules, neither in a whole code nor in the changed modules
+TEST_CASE(widget_qrcode_picture_mode)
+{
+  picture_spy h;
+  qr_type qr(h, qr_config({ 0, 0, 32, 32 }, qr_type::ecc_medium, 4U));
+  qr.init();                                                // the background
+  CHECK(h.only(true));
+  CHECK(qr.set_text("HELLO WORLD"));
+  CHECK(h.only(true));
+  CHECK(qr.set_text("HELLO VIC"));
+  CHECK(h.only(true));
 }
 
 

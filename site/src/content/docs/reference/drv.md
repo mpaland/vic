@@ -349,7 +349,8 @@ virtual void picture_mode(bool enable = true);
 Marks the following output as a picture whose colors are meant as they are, like a photo; `false` is the default. An
 e-paper head swaps black and white of all other output, so a screen which is made for a dark display is black on white
 paper. All other heads ignore it. The [`image`](/vic/reference/widgets/image/) widget calls it for image files and raw pixels with colors; its
-L1 and XPM3 arrays are icons and are drawn like text. A program which draws a picture by itself calls `picture_mode()` of
+L1 and XPM3 arrays are icons and are drawn like text. The [`qrcode`](/vic/reference/widgets/qrcode/) widget calls it too,
+as scanners need a dark code on a light background. A program which draws a picture by itself calls `picture_mode()` of
 its [`dc`](/vic/reference/dc/) before and `picture_mode(false)` behind it.
 
 ### Text hooks
