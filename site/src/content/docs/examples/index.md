@@ -92,6 +92,7 @@ The Windows `main.cpp` contains a multihead variant too, see [Multiple heads](/v
 | `demo_aa.cpp` | The same scene without and with anti aliasing side by side, with a magnifier |
 | `demo_clock.cpp` | An analog clock with gradient face and sprite hands drawn with a brush |
 | `demo_slideshow.cpp` | An image slide show: JPEG and PNG files decoded out of a byte stream in every scale mode, an interlaced PNG with alpha channel, thumbnails |
+| `demo_layout.cpp` | The [layout engine](/vic/reference/layout/): a weather page and a player page, on the screens of nine boards from 240 x 240 to 800 x 480 pixels |
 | `demo_widget.cpp` | Every widget with its features on twelve alternating pages, with SVG icons, a weather station, QR codes, the on-screen keyboard, a menu, a list, a date / time picker out of rollers, charts and message boxes |
 
 `demo/heads/` holds one small portable program per head (`vic_head_<name>`) which draws a test scene and dumps the

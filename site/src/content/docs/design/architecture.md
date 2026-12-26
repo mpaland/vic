@@ -95,7 +95,7 @@ on purpose, a controller's own algorithm would make the result head dependent.
 
 On top of the drawing context sit the [sprite engine](/vic/reference/sprite/), moving objects that restore their
 background, with z-order, rotation and pixel exact collision detection, and the [widgets](/vic/reference/widgets/):
-gauges, labels, progress bars, bitmaps and input widgets, each redrawn only where it changes.
+gauges, labels, progress bars, images and input widgets, each redrawn only where it changes.
 
 ## Further reading
 

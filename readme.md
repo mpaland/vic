@@ -33,7 +33,7 @@
 - Platform independent low level driver design with I/O abstraction, **the very same low level display driver runs everywhere**
 - Streaming image decoders for JPEG, PNG, BMP, GIF, ICO and XPM files (`lib/vicpic.h`): the file comes in byte packets and is drawn scaled into a box
   while it is decoded, without heap and without an image buffer, a JPEG of any size takes 3.8 KB RAM
-- Simple widgets like bitmaps (raw and XPM), SVG icons, QR codes, charts, gauges, checkboxes, progress bars, etc.
+- Simple widgets like images (files, raw and XPM), SVG icons, QR codes, charts, gauges, checkboxes, progress bars, etc.
 - Layout engine: one screen design for every display, sizes in physical units, worked out by the compiler (`layout.h`)
 - Text entry, menus and message boxes: edit field, on-screen keyboard, a modal text input, list, roller, a `static const` menu tree and a modal message box, by touch or with NEXT / ENTER
 - Support of scaling vector fonts
@@ -89,7 +89,7 @@ How VIC compares to other popular embedded display libraries:
 | SVG rendering | ✅ (SVG Tiny subset, no heap, no float) | optional (ThorVG) | optional (ThorVG, NanoVG, OpenVG, VGLite or NemaVG) | ❌ | ❌ | ❌ | ❌ |
 | Image files | ✅ JPEG, PNG, BMP, GIF, ICO and XPM out of a byte stream, scaled into a box, no heap, no image buffer (JPEG in 3.8 KB RAM) | optional: BMP, JPEG (TJpgDec, libjpeg-turbo), PNG (LodePNG, libpng), GIF, WebP | BMP, JPEG, GIF, PNG (with a PNG library), out of the memory or by a read callback | BMP, JPEG, PNG, QOI | ❌ (separate libraries like TJpg_Decoder and PNGdec) | ❌ (BMP with the Adafruit ImageReader library) | ❌ (XBM arrays) |
 | UTF-8 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (custom fonts) | ✅ |
-| Widgets | 30 (charts, gauges, sliders, buttons, keyboard, menu, message box ...) | 30+ with layouts, styles, themes | 31 with dialogs and skinning | one button | one button | one button | menus and dialogs |
+| Widgets | 31 (charts, gauges, sliders, buttons, keyboard, menu, message box ...) | 30+ with layouts, styles, themes | 31 with dialogs and skinning | one button | one button | one button | menus and dialogs |
 | Input | touch event routing, focus with NEXT / ENTER or a rotary knob | touch, keypad, encoder | touch, multi-touch, mouse, joystick, keyboard focus | touch drivers | touch driver (XPT2046) | ❌ | buttons, encoder |
 | PC simulator | Windows, X11, SDL | SDL, X11, Wayland, Windows | Windows, web browser (emWin4Web) | SDL, OpenCV, Linux framebuffer | ❌ | ❌ | SDL |
 | Unit tests on every commit | ✅ | ✅ | not public | build checks | ❌ | one host test | build tests |

@@ -29,8 +29,10 @@ uses no heap, no STL and no floating point.
   everywhere.
 - Streaming [image decoders](/vic/reference/vicpic/) for JPEG, PNG, BMP, GIF, ICO and XPM files: drawn scaled into a box while the
   byte packets come in, without heap and without an image buffer.
-- [Widgets](/vic/reference/widgets/) like bitmaps (raw and XPM), QR codes, gauges, labels, checkboxes, progress bars, sliders,
+- [Widgets](/vic/reference/widgets/) like images (files, raw and XPM), QR codes, gauges, labels, checkboxes, progress bars, sliders,
   an on-screen keyboard with edit field, a list and a `static const` menu tree, by touch or with NEXT / ENTER.
+- [Layout engine](/vic/reference/layout/): one screen design for every display, sizes in physical units, worked out by
+  the compiler.
 - Bitmap and scaling [vector fonts](/vic/reference/fonts/), proportional and monospaced, ASCII / UTF-8.
 - Framebuffer, viewport and blitter support.
 - Clean C++, lint and `/W4` warning free, unit tested with MSVC, GCC, Clang and sanitizers on every commit.
