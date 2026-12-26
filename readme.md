@@ -735,7 +735,7 @@ Every widget takes the head and a `config_type` struct, `init()` draws it.
 | Widget | Main functions |
 |---|---|
 | `progress` | `set_pos()`, `set_range()`, `set_step()`, `step_it()`, `set_color()` |
-| `image` | `image(head, decoder)`, `render_raw(origin, w, h, format, data)`, `render_xpm(origin, xpm)`, `render_image(box, data, len, scale)`, `render_stream(box, scale)`, `write(data, len)`, with a place: `set_image()`, `set_xpm()`, `set_raw()` |
+| `image` | `image(head, decoder)`, `render_raw(origin, w, h, format, data)`, `render_xpm(origin, xpm)`, `render_image(box, data, len, scale)`, `render_stream(box, scale)`, `write(data, len)` |
 | `label` | `set_text()`, `set_value(value, decimals, suffix)`, `set_color()` |
 | `textbox` | `set_text()`, `scroll()`, `set_first_line()`, `get_line_count()` |
 | `groupbox` | `set_title()` |

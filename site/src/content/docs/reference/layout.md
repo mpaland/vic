@@ -240,7 +240,8 @@ seek.init();
   the smaller side.
 - `label`, `button`, `checkbox`, `groupbox` and `textbox` cut a text which is wider than their box and end it with
   three dots.
-- An `image` with a place keeps its picture (`set_image()`, `set_xpm()`, `set_raw()`) and fits it into its box.
+- An `image` keeps no picture: the application draws it with `render_image(page.rect(id), ...)`, which fits it into
+  the box.
 - A hidden widget draws nothing, gets no event and no focus. Its values can still be set.
 - Other pixel values of a configuration come from `page.px(units)`: a font height, a corner radius, the row height
   of a list.

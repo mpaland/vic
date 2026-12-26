@@ -34,7 +34,7 @@ static const char* xpm_arrow[] = {
 static const std::uint8_t l1_pattern[] = { 0x55U, 0xAAU };
 
 vic::widget::image img(_head);
-img.init();                                                       // nothing to draw, the widget keeps no picture
+img.init();                                                       // unused, does nothing
 img.render_xpm({ 10, 10 }, xpm_arrow);
 img.set_color(vic::color::yellow);                                // foreground color of L1 images
 img.render_raw({ 30, 10 }, 8U, 2U, vic::color::format_L1, l1_pattern);
@@ -42,8 +42,7 @@ img.render_raw({ 30, 10 }, 8U, 2U, vic::color::format_L1, l1_pattern);
 
 ## Configuration
 
-`image` has no `config_type`, the position and the data are given with every render call. A widget which gets its
-box from a layout keeps its picture instead, see [image in a place](#image-in-a-place).
+`image` has no `config_type`, the position and the data are given with every render call.
 
 The arrays are decoded by two decoders (`vicpic::raw` and `vicpic::xpm`) which exist once for all image widgets of a
 program, a widget itself has none. Both are switched on in `vic_cfg.h` by default, see
@@ -73,8 +72,7 @@ image(drv& head, vicpic::any& decoder);
 virtual void init() final;
 ```
 
-Draw the picture of `set_image()`, `set_xpm()` or `set_raw()` in the place of the widget, see
-[image in a place](#image-in-a-place). It does nothing for the render functions, which draw once and keep nothing.
+Unused, does nothing. The image is drawn by the render functions.
 
 ### set_color
 
@@ -251,24 +249,19 @@ vicpic::any* decoder();
 Get the decoder of the image files with `result()`, `info()` (width, height, bit depth and alpha), `format()` and
 `ram_needed()` of its image, `nullptr` if the widget has none.
 
-## Image in a place
+## Image in a layout
 
-The render functions draw once at the position they get, the widget keeps nothing of the image. A widget which has a
-place keeps its picture instead: `place()` gives it the box, `set_image()`, `set_xpm()` or `set_raw()` the picture.
-The picture is fitted into the box by its scale mode, centered and clipped, like an image file in the box of
-`render_image()`. The data is not copied, it must stay valid. `init()` draws the picture again, for example after the
-widget got a new place or was shown again.
+The render functions draw once at the position they get, the widget keeps nothing of the image. So in a
+[layout](/vic/reference/layout/#widgets) the box of the part is the box of `render_image()` or `render_stream()`:
+the image is fitted into it by its scale mode, centered and clipped. `vic::layout::place()` hides the widget if the
+part is not shown, a hidden widget draws nothing.
 
 ```cpp
-vic::widget::image logo(_head);
-logo.place({ 10, 10, 74, 42 });           // or vic::layout::place(page, LOGO, logo)
-logo.set_xpm(xpm_arrow);                  // as big as the box takes it, the aspect ratio is kept
-
-logo.place({ 100, 10, 132, 26 });         // a new place: nothing is drawn
-logo.init();                              // the picture is drawn there
+vic::layout::place(page, COVER, photo);                       // hidden, if the part is not shown
+photo.render_image(page.rect(COVER), file, sizeof(file));     // fitted into the box of the part
 ```
 
-A render function with a position gives the widget this position as its place.
+`render_xpm()` and `render_raw()` draw an array in its pixel size at `{ page.rect(ID).left, page.rect(ID).top }`.
 
 ### place
 
@@ -276,60 +269,12 @@ A render function with a position gives the widget this position as its place.
 void place(const rect_type& rect);
 ```
 
-Give the widget its place, e.g. the box of a [layout](/vic/reference/layout/#widgets) part. The picture of the widget
-is fitted into it by its scale mode. An image file of `render_stream()` which is not complete is ended: its rest is
-not drawn. Nothing is drawn, `init()` draws the picture there.
+Give the widget its place, e.g. the box of a layout part. Nothing is drawn, the render functions draw. An image file
+of `render_stream()` which is not complete is ended: its rest is not drawn.
 
 | Parameter | Description |
 |---|---|
-| `rect` | The new place of the widget, right and bottom are outside. Nothing is drawn outside of it |
-
-### set_image
-
-```cpp
-vicpic::result_type set_image(const std::uint8_t* data, std::size_t len, vicpic::scale_type scale = vicpic::fit);
-```
-
-Set an image file of any format as picture of the widget and draw it in its place. The widget needs a decoder, see
-[image files](#image-files). Returns the result of the drawing as described at `render_image()`.
-
-| Parameter | Description |
-|---|---|
-| `data` | Image file which is complete in the memory. It is not copied, it must stay valid |
-| `len` | Length of the image file in bytes |
-| `scale` | Scale mode, see `render_image()` |
-
-### set_xpm
-
-```cpp
-void set_xpm(const char* xpm3_image[], vicpic::scale_type scale = vicpic::fit);
-```
-
-Set an image in the XPM3 format as picture of the widget and draw it in its place. The function does not exist if
-`VICPIC_DISABLE_SUPPORT_XPM` is defined.
-
-| Parameter | Description |
-|---|---|
-| `xpm3_image` | Image as array of strings, see `render_xpm()`. It is not copied, it must stay valid |
-| `scale` | Scale mode, see `render_image()`. `vicpic::original` draws the image in its size in the center of the place |
-
-### set_raw
-
-```cpp
-void set_raw(std::uint16_t width, std::uint16_t height, color::format_type format, const std::uint8_t* data,
-             vicpic::scale_type scale = vicpic::fit);
-```
-
-Set an array of raw pixels as picture of the widget and draw it in its place. The function does not exist if
-`VICPIC_DISABLE_SUPPORT_RAW` is defined.
-
-| Parameter | Description |
-|---|---|
-| `width` | Width of the image |
-| `height` | Height of the image |
-| `format` | Pixel format, see `render_raw()` |
-| `data` | Pixels in the given format. They are not copied, they must stay valid |
-| `scale` | Scale mode, see `render_image()`. `vicpic::original` draws the image in its size in the center of the place |
+| `rect` | The new place of the widget, right and bottom are outside |
 
 ## Events
 

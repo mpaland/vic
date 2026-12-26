@@ -192,21 +192,6 @@ const char* IMAGE_XPM[] = { "4 2 2 1", "a c #FF0000", "b c #00FF00", "aabb", "bb
 // raw pixels, 2 x 1 pixel, RGB565: red and green
 const std::uint8_t IMAGE_RAW[] = { 0x00U, 0xF8U, 0xE0U, 0x07U };
 
-// every picture and every scale mode, the last picture stays
-struct image_exercise {
-  void operator()(widget::image& i) const
-  {
-    i.set_xpm(IMAGE_XPM);
-    i.set_xpm(IMAGE_XPM, vicpic::original);
-    i.set_raw(2U, 1U, color::format_RGB565, IMAGE_RAW);
-    i.set_raw(2U, 1U, color::format_RGB565, IMAGE_RAW, vicpic::fit_width);
-    (void)i.set_image(IMAGE_BMP, sizeof(IMAGE_BMP), vicpic::original);
-    (void)i.set_image(IMAGE_BMP, sizeof(IMAGE_BMP), vicpic::fit_height);
-    (void)i.set_image(IMAGE_BMP, sizeof(IMAGE_BMP), vicpic::stretch);
-    (void)i.set_image(IMAGE_BMP, sizeof(IMAGE_BMP));
-  }
-};
-
 } // namespace
 
 
@@ -601,58 +586,45 @@ TEST_CASE(widget_place_image)
   vicpic::any     decoder(ram, sizeof(ram));
   {
     widget::image img(h, decoder);
-    // a widget without a picture draws nothing
+    // the widget keeps no picture: place() and init() draw nothing
     vic_test::place_ground(h);
     img.place({ 10, 10, 34, 20 });
     img.init();
     CHECK_EQ(vic_test::count_pixels_not(h, vic_test::PLACE_GROUND), 0U);
+    // it is found in its place
+    CHECK(vic_test::place_find(img, { 22, 15 }) == &img);
+    CHECK(vic_test::place_find(img, {  9, 15 }) != &img);
+    CHECK(vic_test::place_find(img, { 22, 20 }) != &img);
 
-    CHECK_PLACE(h, img, (rect_type{ 7, 5, 13, 9 }), PLACE_LARGE, image_exercise());
-    CHECK_PLACE_TINY(h, img, true, image_exercise());
-
-    // 24 x 10, the file stretched: every pixel takes 6 x 5 pixel
-    vic_test::place_ground(h);
-    img.place({ 10, 10, 34, 20 });
-    CHECK(img.set_image(IMAGE_BMP, sizeof(IMAGE_BMP), vicpic::stretch) == vicpic::complete);
+    // the place is the box of render_image(): 24 x 10, the file stretched: every pixel takes 6 x 5 pixel
+    CHECK(img.render_image({ 10, 10, 34, 20 }, IMAGE_BMP, sizeof(IMAGE_BMP), vicpic::stretch) == vicpic::complete);
     CHECK_EQ(vic_test::count_pixels_not(h, vic_test::PLACE_GROUND), 240U);
     CHECK_EQ(h.pixel({ 10, 10 }), color::red);
     CHECK_EQ(h.pixel({ 33, 10 }), color::white);
     CHECK_EQ(h.pixel({ 10, 19 }), color::white);
     CHECK_EQ(h.pixel({ 33, 19 }), color::red);
-    // fitted: 20 x 10 pixel in the center of the place
+    // fitted: 20 x 10 pixel in the center of the box
     vic_test::place_ground(h);
-    CHECK(img.set_image(IMAGE_BMP, sizeof(IMAGE_BMP)) == vicpic::complete);
+    CHECK(img.render_image({ 10, 10, 34, 20 }, IMAGE_BMP, sizeof(IMAGE_BMP)) == vicpic::complete);
     CHECK_EQ(vic_test::count_pixels_not(h, vic_test::PLACE_GROUND), 200U);
     CHECK_EQ(h.pixel({ 11, 10 }), vic_test::PLACE_GROUND);
     CHECK_EQ(h.pixel({ 12, 10 }), color::red);
     CHECK_EQ(h.pixel({ 31, 19 }), color::red);
-    // init() draws the picture again, at a new place: 8 x 4 pixel
-    vic_test::place_ground(h);
-    img.place({ 50, 40, 58, 50 });
-    img.init();
-    CHECK_EQ(vic_test::count_pixels_not(h, vic_test::PLACE_GROUND), 32U);
-    CHECK_EQ(h.pixel({ 50, 43 }), color::red);
-    CHECK_EQ(h.pixel({ 57, 46 }), color::red);
 
-    // the arrays: 4 x 2 and 2 x 1 pixel fitted into 24 x 10 pixel, and in their size in its center
-    vic_test::place_ground(h);
-    img.place({ 10, 10, 34, 20 });
-    img.set_xpm(IMAGE_XPM);
-    CHECK_EQ(vic_test::count_pixels(h, color::red),   100U);
-    CHECK_EQ(vic_test::count_pixels(h, color::green), 100U);
-    CHECK_EQ(h.pixel({ 12, 10 }), color::red);
-    vic_test::place_ground(h);
-    img.set_raw(2U, 1U, color::format_RGB565, IMAGE_RAW);
-    CHECK_EQ(vic_test::count_pixels_not(h, vic_test::PLACE_GROUND), 200U);
-    CHECK_EQ(h.pixel({ 12, 10 }), 0xFFF80000UL);
-    CHECK_EQ(h.pixel({ 31, 19 }), 0xFF00FC00UL);
-    vic_test::place_ground(h);
-    img.set_raw(2U, 1U, color::format_RGB565, IMAGE_RAW, vicpic::original);
-    CHECK_EQ(vic_test::count_pixels_not(h, vic_test::PLACE_GROUND), 2U);
-    CHECK_EQ(h.pixel({ 21, 14 }), 0xFFF80000UL);
-    vic_test::place_ground(h);
-    img.init();
-    CHECK_EQ(vic_test::count_pixels_not(h, vic_test::PLACE_GROUND), 2U);
+    // every scale mode stays inside a small, a large and a tiny box, down to an empty one
+    const rect_type           boxes[]  = { { 7, 5, 13, 9 }, PLACE_LARGE, { 21, 17, 29, 23 }, { 21, 17, 24, 19 }, { 21, 17, 22, 18 }, { 21, 17, 21, 17 } };
+    const vicpic::scale_type  scales[] = { vicpic::original, vicpic::fit, vicpic::fit_width, vicpic::fit_height, vicpic::stretch };
+    for (std::size_t b = 0U; b < sizeof(boxes) / sizeof(boxes[0]); ++b) {
+      for (std::size_t m = 0U; m < sizeof(scales) / sizeof(scales[0]); ++m) {
+        vic_test::place_ground(h);
+        img.place(boxes[b]);
+        (void)img.render_image(boxes[b], IMAGE_BMP, sizeof(IMAGE_BMP), scales[m]);
+        CHECK_EQ(vic_test::place_drawn(h, boxes[b], false), 0U);
+        if (b < 5U) {
+          CHECK(vic_test::place_drawn(h, boxes[b], true) > 0U);
+        }
+      }
+    }
 
     // a file which comes in packets and is not complete when the widget gets its place: its rest is not drawn
     vic_test::place_ground(h);
@@ -670,6 +642,7 @@ TEST_CASE(widget_place_image)
 
     // hidden: the render functions draw nothing, a file is decoded and has its result
     img.show(false);
+    CHECK(!img.visible());
     vic_test::place_ground(h);
     const std::size_t presented = h.present_count();
     img.render_raw({ 2, 2 }, 2U, 1U, color::format_RGB565, IMAGE_RAW);
@@ -678,15 +651,22 @@ TEST_CASE(widget_place_image)
     CHECK(img.render_image({ 10, 10, 34, 20 }, IMAGE_BMP, sizeof(IMAGE_BMP) - 12U) == vicpic::need_data);
     img.render_stream({ 10, 10, 34, 20 });
     CHECK(img.write(IMAGE_BMP, sizeof(IMAGE_BMP)) == vicpic::complete);
-    CHECK(img.set_image(IMAGE_BMP, sizeof(IMAGE_BMP)) == vicpic::complete);
     CHECK_EQ(vic_test::count_pixels_not(h, vic_test::PLACE_GROUND), 0U);
     CHECK_EQ(h.present_count(), presented);
-    // shown: the picture which was set while the widget was hidden, at the place of the last render function
+    // no pixel, no event
+    CHECK(vic_test::place_find(img, { 22, 15 }) != &img);
+    CHECK(widget::base::event({ 22, 15 }, widget::event_tap) != &img);
+
+    // shown again: the widget keeps no picture, init() draws nothing
     img.show(true);
+    CHECK(img.visible());
     img.init();
+    CHECK_EQ(vic_test::count_pixels_not(h, vic_test::PLACE_GROUND), 0U);
+    CHECK_EQ(h.present_count(), presented);
+    // the render functions draw at their positions
+    CHECK(img.render_image({ 10, 10, 34, 20 }, IMAGE_BMP, sizeof(IMAGE_BMP)) == vicpic::complete);
     CHECK_EQ(vic_test::count_pixels_not(h, vic_test::PLACE_GROUND), 200U);
     CHECK_EQ(h.present_count(), presented + 1U);
-    // and the render functions draw at their positions
     vic_test::place_ground(h);
     img.render_xpm({ 2, 4 }, IMAGE_XPM);
     img.render_raw({ 2, 2 }, 2U, 1U, color::format_RGB565, IMAGE_RAW);
@@ -699,10 +679,9 @@ TEST_CASE(widget_place_image)
     widget::image img(h);
     vic_test::place_ground(h);
     img.place({ 10, 10, 34, 20 });
-    CHECK(img.set_image(IMAGE_BMP, sizeof(IMAGE_BMP)) == vicpic::limit_ram);
-    img.init();
+    CHECK(img.render_image({ 10, 10, 34, 20 }, IMAGE_BMP, sizeof(IMAGE_BMP)) == vicpic::limit_ram);
     CHECK_EQ(vic_test::count_pixels_not(h, vic_test::PLACE_GROUND), 0U);
-    img.set_xpm(IMAGE_XPM, vicpic::stretch);
-    CHECK_EQ(vic_test::count_pixels_not(h, vic_test::PLACE_GROUND), 240U);
+    img.render_xpm({ 10, 10 }, IMAGE_XPM);
+    CHECK_EQ(vic_test::count_pixels_not(h, vic_test::PLACE_GROUND), 8U);
   }
 }

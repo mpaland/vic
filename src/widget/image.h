@@ -45,13 +45,11 @@
 // photo.write(packet, len);                                                // it is presented when it is done
 //
 // The render functions draw once at the position they get, the widget keeps nothing of the image.
-// A widget with a place keeps its picture instead: place() gives the widget its box, set_image(), set_xpm() and
-// set_raw() give it the picture, which is fitted into the box by its scale mode, centered and clipped. The data
-// is not copied. init() draws the picture again, e.g. at a new place. show(false) hides the widget:
+// In a layout (layout.h) the box of the part is the box of render_image() or render_stream(). place() gives the
+// widget its place without drawing, show(false) hides it: a hidden widget draws nothing:
 //
-// vic::widget::image logo(_head);
-// logo.place({ 10, 10, 74, 42 });
-// logo.set_xpm(xpm_logo);                                                  // drawn as big as the box takes it
+// vic::layout::place(page, COVER, photo);                                  // hidden, if the part is not shown
+// photo.render_image(page.rect(COVER), file, sizeof(file));                // fitted into the box of the part
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -145,33 +143,12 @@ class image : public base
     { }
   } array_decoder_type;
 
-  // kind of the picture which the widget keeps
-  typedef enum tag_kind_type {
-    kind_none = 0,    // no picture
-    kind_file,        // image file
-    kind_xpm,         // XPM3 array
-    kind_raw          // raw pixels
-  } kind_type;
-
-  // picture which the widget keeps: set by set_image(), set_xpm() and set_raw(), drawn by init()
-  typedef struct tag_picture_type {
-    kind_type             kind;     // kind of the picture
-    ::vicpic::scale_type  scale;    // scale mode
-    const std::uint8_t*   data;     // image file or raw pixels, not copied
-    std::size_t           len;      // length of the image file in bytes
-    const char**          xpm;      // strings of the XPM3 array, not copied
-    std::uint16_t         width;    // width of the raw pixels
-    std::uint16_t         height;   // height of the raw pixels
-    color::format_type    format;   // format of the raw pixels
-  } picture_type;
-
   dc              dc_;            // drawing context
   std::uint16_t   width_;         // width of the image, of the box of an image file, of the place
   std::uint16_t   height_;        // height of the image, of the box of an image file, of the place
   vertex_type     origin_;        // top-left corner
   output_type     file_output_;   // output of the decoder of the image files
   ::vicpic::any*  file_decoder_;  // decoder of the image files, nullptr for none
-  picture_type    picture_;       // picture which the widget keeps
 
 
   /**
@@ -218,91 +195,7 @@ class image : public base
     }
     return v;
   }
-
-
-  /**
-   * Draw an image in the XPM3 format
-   * \param box Box into which the image is drawn
-   * \param xpm3_image Image as array of strings
-   * \param scale Scale mode
-   */
-  void draw_xpm(const ::vicpic::rect_type& box, const char* xpm3_image[], ::vicpic::scale_type scale)
-  {
-    // the values are width, height, colors and chars per pixel, then every color and every row has a string
-    const char*         header  = xpm3_image[0];
-    (void)xpm_number(header);
-    const std::uint16_t height  = xpm_number(header);
-    const std::uint32_t strings = 1U + xpm_number(header) + height;
-    array_decoder_type& dec     = array_decoder(false);
-    dec.xpm.begin(box, scale);
-    // the decoder takes the text of an XPM file: the strings in quotes
-    for (std::uint32_t i = 0U; (i < strings) && (dec.xpm.result() == ::vicpic::need_data); ++i) {
-      static const std::uint8_t QUOTE = '"';
-      (void)dec.xpm.write(&QUOTE, 1U);
-      (void)dec.xpm.write(reinterpret_cast<const std::uint8_t*>(xpm3_image[i]), strlen(xpm3_image[i]));
-      (void)dec.xpm.write(&QUOTE, 1U);
-    }
-  }
 #endif
-
-#ifdef VICPIC_SUPPORT_RAW
-  /**
-   * Draw an array of raw pixels
-   * \param box Box into which the image is drawn
-   * \param width Width of the image
-   * \param height Height of the image
-   * \param format Pixel format
-   * \param data Pixels in the given format
-   * \param scale Scale mode
-   */
-  void draw_raw(const ::vicpic::rect_type& box, std::uint16_t width, std::uint16_t height, color::format_type format,
-                const std::uint8_t* data, ::vicpic::scale_type scale)
-  {
-    std::size_t               size = static_cast<std::size_t>(width) * height;
-    ::vicpic::raw::pixel_type type;
-    switch (format) {
-      case color::format_L1       : type = ::vicpic::raw::L1;        size = static_cast<std::size_t>((width + 7U) / 8U) * height;  break;
-      case color::format_RGB332   : type = ::vicpic::raw::RGB332;    break;
-      case color::format_RGB555   : type = ::vicpic::raw::RGB555;    size *= 2U;  break;
-      case color::format_RGB565   : type = ::vicpic::raw::RGB565;    size *= 2U;  break;
-      case color::format_RGB888   : type = ::vicpic::raw::RGB888;    size *= 3U;  break;
-      case color::format_ARGB8888 : type = ::vicpic::raw::ARGB8888;  size *= 4U;  break;
-      default :
-        // unsupported format
-        return;
-    }
-    array_decoder_type& dec = array_decoder(format != color::format_L1);
-    dec.raw.set(width, height, type, dc_.get_color());
-    dec.raw.begin(box, scale);
-    (void)dec.raw.write(data, size);
-  }
-#endif
-
-  /**
-   * Draw the picture which the widget keeps into its place
-   * \return Result of an image file, see render_image()
-   */
-  ::vicpic::result_type draw()
-  {
-    switch (picture_.kind) {
-      case kind_file :
-        return render_image({ origin_.x, origin_.y, static_cast<std::int16_t>(origin_.x + width_), static_cast<std::int16_t>(origin_.y + height_) },
-                            picture_.data, picture_.len, picture_.scale);
-#ifdef VICPIC_SUPPORT_XPM
-      case kind_xpm :
-        draw_xpm(set_rect(origin_, width_, height_), picture_.xpm, picture_.scale);
-        break;
-#endif
-#ifdef VICPIC_SUPPORT_RAW
-      case kind_raw :
-        draw_raw(set_rect(origin_, width_, height_), picture_.width, picture_.height, picture_.format, picture_.data, picture_.scale);
-        break;
-#endif
-      default :
-        break;
-    }
-    return ::vicpic::complete;
-  }
 
 public:
   /**
@@ -317,7 +210,6 @@ public:
     , origin_({ 0, 0 })
     , file_output_()
     , file_decoder_(nullptr)
-    , picture_()
   {
     file_output_.set_target(dc_, *this, true);
   }
@@ -336,25 +228,21 @@ public:
     , origin_({ 0, 0 })
     , file_output_()
     , file_decoder_(&decoder)
-    , picture_()
   {
     file_output_.set_target(dc_, *this, true);
   }
 
 
   /**
-   * Init: draw the picture of set_image(), set_xpm() or set_raw() in the place of the widget.
-   * It does nothing for the render functions, which draw once and keep nothing
+   * Init - unused
    */
   virtual void init() final
-  {
-    (void)draw();
-  }
+  { }
 
 
   /**
-   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn, init() draws the picture
-   * of set_image(), set_xpm() or set_raw() there: fitted into the place by its scale mode, centered and clipped.
+   * Give the widget its place, e.g. the box of a layout part (layout.h). Nothing is drawn: the render functions draw,
+   * render_image() and render_stream() take the same box.
    * An image file which is not complete (render_stream()) is ended: its rest is not drawn
    * \param rect The new place of the widget
    */
@@ -364,60 +252,6 @@ public:
                                            static_cast<std::uint16_t>(rect.bottom > rect.top  ? rect.bottom - rect.top  : 0));
     file_output_.enable(false);
   }
-
-
-  /**
-   * Set an image file of any format as picture of the widget and draw it in its place, see place()
-   * \param data Image file which is complete in the memory. It is not copied, it must stay valid
-   * \param len Length of the image file in bytes
-   * \param scale Scale mode: vicpic::original, fit, fit_width, fit_height or stretch. The image is centered in the place
-   * \return Result of the drawing, see render_image()
-   */
-  ::vicpic::result_type set_image(const std::uint8_t* data, std::size_t len, ::vicpic::scale_type scale = ::vicpic::fit)
-  {
-    picture_.kind  = kind_file;
-    picture_.scale = scale;
-    picture_.data  = data;
-    picture_.len   = len;
-    return draw();
-  }
-
-#ifdef VICPIC_SUPPORT_XPM
-  /**
-   * Set an image in the XPM3 format as picture of the widget and draw it in its place, see place()
-   * \param xpm3_image Image as array of strings, see render_xpm(). It is not copied, it must stay valid
-   * \param scale Scale mode: vicpic::original, fit, fit_width, fit_height or stretch. The image is centered in the place
-   */
-  void set_xpm(const char* xpm3_image[], ::vicpic::scale_type scale = ::vicpic::fit)
-  {
-    picture_.kind  = kind_xpm;
-    picture_.scale = scale;
-    picture_.xpm   = xpm3_image;
-    (void)draw();
-  }
-#endif
-
-#ifdef VICPIC_SUPPORT_RAW
-  /**
-   * Set an array of raw pixels as picture of the widget and draw it in its place, see place()
-   * \param width Width of the image
-   * \param height Height of the image
-   * \param format Pixel format, see render_raw()
-   * \param data Pixels in the given format. They are not copied, they must stay valid
-   * \param scale Scale mode: vicpic::original, fit, fit_width, fit_height or stretch. The image is centered in the place
-   */
-  void set_raw(std::uint16_t width, std::uint16_t height, color::format_type format, const std::uint8_t* data,
-               ::vicpic::scale_type scale = ::vicpic::fit)
-  {
-    picture_.kind   = kind_raw;
-    picture_.scale  = scale;
-    picture_.data   = data;
-    picture_.width  = width;
-    picture_.height = height;
-    picture_.format = format;
-    (void)draw();
-  }
-#endif
 
 
   /**
@@ -440,7 +274,24 @@ public:
    */
   void render_raw(vertex_type origin, std::uint16_t width, std::uint16_t height, color::format_type format, const std::uint8_t* data)
   {
-    draw_raw(set_rect(origin, width, height), width, height, format, data, ::vicpic::original);
+    const ::vicpic::rect_type box  = set_rect(origin, width, height);
+    std::size_t               size = static_cast<std::size_t>(width) * height;
+    ::vicpic::raw::pixel_type type;
+    switch (format) {
+      case color::format_L1       : type = ::vicpic::raw::L1;        size = static_cast<std::size_t>((width + 7U) / 8U) * height;  break;
+      case color::format_RGB332   : type = ::vicpic::raw::RGB332;    break;
+      case color::format_RGB555   : type = ::vicpic::raw::RGB555;    size *= 2U;  break;
+      case color::format_RGB565   : type = ::vicpic::raw::RGB565;    size *= 2U;  break;
+      case color::format_RGB888   : type = ::vicpic::raw::RGB888;    size *= 3U;  break;
+      case color::format_ARGB8888 : type = ::vicpic::raw::ARGB8888;  size *= 4U;  break;
+      default :
+        // unsupported format
+        return;
+    }
+    array_decoder_type& dec = array_decoder(format != color::format_L1);
+    dec.raw.set(width, height, type, dc_.get_color());
+    dec.raw.begin(box, ::vicpic::original);
+    (void)dec.raw.write(data, size);
   }
 #endif
 
@@ -452,11 +303,21 @@ public:
    */
   void render_xpm(vertex_type origin, const char* xpm3_image[])
   {
-    // the first values are the width and the height
-    const char*         header = xpm3_image[0];
-    const std::uint16_t width  = xpm_number(header);
-    const std::uint16_t height = xpm_number(header);
-    draw_xpm(set_rect(origin, width, height), xpm3_image, ::vicpic::original);
+    // the values are width, height, colors and chars per pixel, then every color and every row has a string
+    const char*               header  = xpm3_image[0];
+    const std::uint16_t       width   = xpm_number(header);
+    const std::uint16_t       height  = xpm_number(header);
+    const std::uint32_t       strings = 1U + xpm_number(header) + height;
+    const ::vicpic::rect_type box     = set_rect(origin, width, height);
+    array_decoder_type&       dec     = array_decoder(false);
+    dec.xpm.begin(box, ::vicpic::original);
+    // the decoder takes the text of an XPM file: the strings in quotes
+    for (std::uint32_t i = 0U; (i < strings) && (dec.xpm.result() == ::vicpic::need_data); ++i) {
+      static const std::uint8_t QUOTE = '"';
+      (void)dec.xpm.write(&QUOTE, 1U);
+      (void)dec.xpm.write(reinterpret_cast<const std::uint8_t*>(xpm3_image[i]), strlen(xpm3_image[i]));
+      (void)dec.xpm.write(&QUOTE, 1U);
+    }
   }
 #endif
 
