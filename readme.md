@@ -89,7 +89,7 @@ How VIC compares to other popular embedded display libraries:
 | SVG rendering | ✅ (SVG Tiny subset, no heap, no float) | optional (ThorVG) | optional (ThorVG, NanoVG, OpenVG, VGLite or NemaVG) | ❌ | ❌ | ❌ | ❌ |
 | Image files | ✅ JPEG, PNG, BMP, GIF, ICO and XPM out of a byte stream, scaled into a box, no heap, no image buffer (JPEG in 3.8 KB RAM) | optional: BMP, JPEG (TJpgDec, libjpeg-turbo), PNG (LodePNG, libpng), GIF, WebP | BMP, JPEG, GIF, PNG (with a PNG library), out of the memory or by a read callback | BMP, JPEG, PNG, QOI | ❌ (separate libraries like TJpg_Decoder and PNGdec) | ❌ (BMP with the Adafruit ImageReader library) | ❌ (XBM arrays) |
 | UTF-8 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (custom fonts) | ✅ |
-| Widgets | 31 (charts, gauges, sliders, buttons, keyboard, menu, message box ...) | 30+ with layouts, styles, themes | 31 with dialogs and skinning | one button | one button | one button | menus and dialogs |
+| Widgets | 32 (charts, gauges, sliders, buttons, keyboard, menu, message box ...) | 30+ with layouts, styles, themes | 31 with dialogs and skinning | one button | one button | one button | menus and dialogs |
 | Input | touch event routing, focus with NEXT / ENTER or a rotary knob | touch, keypad, encoder | touch, multi-touch, mouse, joystick, keyboard focus | touch drivers | touch driver (XPT2046) | ❌ | buttons, encoder |
 | PC simulator | Windows, X11, SDL | SDL, X11, Wayland, Windows | Windows, web browser (emWin4Web) | SDL, OpenCV, Linux framebuffer | ❌ | ❌ | SDL |
 | Unit tests on every commit | ✅ | ✅ | not public | build checks | ❌ | one host test | build tests |
@@ -322,6 +322,7 @@ Simple widgets which are useful in nearly every embedded project:
 For instrument style displays there are `widget::gauge` (round arc gauge with colored bands, ticks and a needle).  
 `widget::bargauge` (linear band strip with up to two triangle markers and an optional fill bar).  
 `widget::label` (text or fixed point numeric readout in a cell, redrawn only when the text changes).  
+`widget::marquee` (a line of text which runs through a cell, e.g. on a LED matrix, once or in a loop, every step draws only the changed pixels).  
 `widget::textbox` (multi line text with word wrap and line scrolling), `widget::groupbox` (titled frame).  
 `widget::led` (round or square indicator), `widget::arc` (ring progress, continuous or segmented, delta drawn) and `widget::spinner`
 (rotating ring segment as busy indicator). The needle and the markers are canvas sprites, so a value change
@@ -737,6 +738,7 @@ Every widget takes the head and a `config_type` struct, `init()` draws it.
 | `progress` | `set_pos()`, `set_range()`, `set_step()`, `step_it()`, `set_color()` |
 | `image` | `image(head, decoder)`, `render_raw(origin, w, h, format, data)`, `render_xpm(origin, xpm)`, `render_image(box, data, len, scale)`, `render_stream(box, scale)`, `write(data, len)` |
 | `label` | `set_text()`, `set_value(value, decimals, suffix)`, `set_color()` |
+| `marquee` | `step()`, `set_text()`, `start()`, `set_step()`, `set_loop()`, `set_pos()`, `set_color()` |
 | `textbox` | `set_text()`, `scroll()`, `set_first_line()`, `get_line_count()` |
 | `groupbox` | `set_title()` |
 | `led` | `set_state()`, `toggle()`, `set_color()` |

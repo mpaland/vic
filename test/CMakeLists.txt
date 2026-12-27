@@ -33,6 +33,7 @@ add_executable(vic_tests
   test_widget_place_c.cpp
   test_widget_place_d.cpp
   test_widget_canvas.cpp
+  test_widget_marquee.cpp
   test_layout.cpp
   test_framebuffer.cpp
   test_rgb565.cpp

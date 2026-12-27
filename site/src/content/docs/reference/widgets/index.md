@@ -40,7 +40,7 @@ prog.set_pos(50);                         // delta draw: only the changed part o
 - Setters draw as little as possible: `progress`, `arc`, `spinner`, `vumeter`, `battery`, `signal`, the fill of `bargauge`,
   the typing and the cursor of `editfield` and a new text of the same version in `qrcode` are delta drawn, `keyboard` draws only the pressed key or the keys changed by shift,
   `list` and `menu` draw only the changed rows, `roller` only the slots whose text changed, `chart` only the
-  columns of the changed points or the changed part of a bar, `msgbox` only the pressed or selected buttons,
+  columns of the changed points or the changed part of a bar, `marquee` only the pixels which change by a step, `msgbox` only the pressed or selected buttons,
   `label`, `checkbox`, `led`, `toggle`, `slider`, `spinbox`, `compass` and `svg` redraw only on a changed value.
 - Colors with `color::none` (for example `color_bg` or `color_border`) mean "don't draw this part", the background
   below is left untouched.
@@ -261,6 +261,7 @@ on release `event_up` and `event_tap`, or `event_long_tap` after a long press.
 | [`label`](/vic/reference/widgets/label/) | `widget/label.h` | Text or numeric readout in a fixed cell |
 | [`led`](/vic/reference/widgets/led/) | `widget/led.h` | Round or square indicator |
 | [`list`](/vic/reference/widgets/list/) | `widget/list.h` | Scrollable list of rows with a selection, marks, values and a scrollbar |
+| [`marquee`](/vic/reference/widgets/marquee/) | `widget/marquee.h` | Line of text which runs through a fixed cell, e.g. on a LED matrix |
 | [`menu`](/vic/reference/widgets/menu/) | `widget/menu.h` | Menu tree in flash with submenus, check / radio / value items and OK / Cancel pages |
 | [`msgbox`](/vic/reference/widgets/msgbox/) | `widget/msgbox.h` | Modal message box: a caption, an icon, a text and up to four buttons |
 | [`progress`](/vic/reference/widgets/progress/) | `widget/progress.h` | Progress bar in four orientations |

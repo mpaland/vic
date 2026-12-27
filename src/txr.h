@@ -353,6 +353,46 @@ public:
   }
 
 
+protected:
+
+  // x position of the cursor
+  inline std::int16_t cursor_x() const
+  {
+    return x_act_;
+  }
+
+
+  /**
+   * Move the cursor over a char without rendering it, for renderers which draw only a part of a text
+   * \param ch Character in 16 bit ASCII/UNICODE format
+   * \param x_max The char is skipped only if the cursor is not beyond this position afterwards
+   * \return True if the char is skipped, false if the cursor was not moved
+   */
+  bool skip(std::uint16_t ch, std::int32_t x_max)
+  {
+    if (is_vector()) {
+      const font::vector_charinfo_type* g = vector_glyph(ch);
+      if (!g) {
+        return true;
+      }
+      if (x_act_ + (x_sub_ + vec_div(g->xdist * vector_scale(), 1024)) / 64 > x_max) {
+        return false;
+      }
+      vector_advance(*g);
+      return true;
+    }
+    std::uint8_t string[4];
+    string[util::utf8_encode(ch, string)] = 0U;
+    rect_type ext;
+    (void)get_extend(ext, string);
+    if (x_act_ + ext.width() > x_max) {
+      return false;
+    }
+    x_act_ = static_cast<std::int16_t>(x_act_ + ext.width());
+    return true;
+  }
+
+
 ///////////////////////////////////////////////////////////////////////////////
 
 private:
