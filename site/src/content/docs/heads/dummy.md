@@ -8,7 +8,8 @@ sidebar:
 The `dummy` head is a non existent display replacement. All drawing, text and present functions are the no-op
 fallbacks of `drv`, so every call compiles and runs and nothing is output. `pixel_get()` returns `color::none`. Use it
 as placeholder while the hardware is not there yet, or to measure the rendering time without any I/O. If you need a
-head that stores the pixels, use the [`memory`](/vic/heads/memory/) head.
+head that stores the pixels, use the [`memory`](/vic/heads/memory/) head. It is also a base class for small heads of
+your own, see the [LED matrix example](/vic/heads/skeleton/#example-a-led-matrix-on-the-screen).
 
 ```cpp
 #include "head/dummy.h"

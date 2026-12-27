@@ -6,7 +6,8 @@ sidebar:
 ---
 
 `src/head/skeleton.h` is the template for a new head. Copy it, rename the class and implement the functions your
-display supports. This page walks through it and describes the platform I/O layer every head talks to.
+display supports. This page walks through it, shows a
+[small complete head](#example-a-led-matrix-on-the-screen) and describes the platform I/O layer every head talks to.
 
 ## 1. Derive from drv
 
@@ -197,6 +198,105 @@ setup time.
 - Link your head with `demo/heads/io_trace.cpp` and look at the command and data stream it sends, like the head
   demos in `demo/heads/` do. Compare it with the datasheet init sequence before you connect a display.
 - Put a [`framebuffer`](/vic/heads/framebuffer/) in front to check `blit()`.
+
+## Example: a LED matrix on the screen
+
+A head doesn't need hardware behind it. This one is a matrix of 72 x 8 LEDs which draws every pixel as a small box on
+another head, e.g. to develop for a LED matrix on the PC. The drawing context, the text and the widgets use it like
+any other display:
+
+![A text on the LED matrix head](/vic/heads/led_matrix.png)
+
+```cpp
+#include "dc.h"
+#include "head/dummy.h"
+
+class led_matrix : public vic::head::dummy<72U, 8U>
+{
+  static const std::int16_t PITCH = 4;    // distance of the LEDs in pixels of the screen
+  static const std::int16_t LED   = 3;    // size of a LED
+
+  vic::dc           dc_;                  // draws on the screen
+  vic::vertex_type  origin_;              // left/top of the matrix on the screen
+
+  vic::vertex_type led_pos(vic::vertex_type v) const
+  {
+    return { static_cast<std::int16_t>(origin_.x + v.x * PITCH), static_cast<std::int16_t>(origin_.y + v.y * PITCH) };
+  }
+
+public:
+  led_matrix(vic::drv& screen, vic::vertex_type origin)
+    : dc_(screen)
+    , origin_(origin)
+  {
+    dc_.present_lock();                   // the LEDs are shown together by present()
+  }
+
+protected:
+  virtual void pixel_set(vic::vertex_type v, vic::color::value_type color)
+  {
+    if (!screen_is_inside(v)) {
+      return;                             // out of bounds
+    }
+    const vic::vertex_type p = led_pos(v);
+    dc_.set_color(color);
+    dc_.box({ p.x, p.y, static_cast<std::int16_t>(p.x + LED), static_cast<std::int16_t>(p.y + LED) });
+  }
+
+  virtual vic::color::value_type pixel_get(vic::vertex_type v)
+  {
+    return screen_is_inside(v) ? dc_.pixel_get(led_pos(v)) : static_cast<vic::color::value_type>(vic::color::none);
+  }
+
+  virtual void cls(vic::color::value_type bg_color)
+  {
+    // opaque: cls() without a color passes color::none, which is black then
+    box({ 0, 0, static_cast<std::int16_t>(width), static_cast<std::int16_t>(height) }, vic::color::set_alpha(bg_color, 255U));
+  }
+
+  virtual void present()
+  {
+    dc_.present_lock(false);              // presents the screen
+    dc_.present_lock();
+  }
+};
+```
+
+- It derives from [`dummy`](/vic/heads/dummy/), which has the four mandatory functions and passes the size to `drv`.
+- `pixel_set()` is the only function it can't do without: `line_horz()`, `box()`, `blit()` and all others end there.
+- `cls()` has no fallback in `drv`, so it is filled here with the `box()` of the head.
+- `pixel_get()` returns the color of the LED on the screen. Sprites and `fill()` need it, anti aliased pixels blend
+  against the background color of the drawing context without it.
+- There is no buffer, the pixels are only on the screen.
+
+The matrix is used like every head. The color of the LEDs which are off is just the background color:
+
+```cpp
+#include "widget/marquee.h"
+#include "font/LCD_6x8.h"
+
+static vic::font::LCD_6x8 font;
+
+const vic::color::value_type led_off = vic::color::argb(0x30U, 0x10U, 0x10U);
+
+led_matrix matrix(_head, { 16, 16 });     // _head is the head of the screen
+vic::dc dc(matrix);
+dc.cls(led_off);
+
+vic::widget::marquee::config_type cfg = { { 0, 0 }, 72U, 8U, &font, 1, true, 0U, vic::color::red, led_off };
+vic::widget::marquee text(matrix, cfg);
+text.init();
+text.set_text("NEXT STOP: \aFFC020CENTRAL STATION");
+
+for (;;) {
+  text.step();
+  vic::io::delay(40U);
+}
+```
+
+The [marquee](/vic/reference/widgets/marquee/) page of `demo/demo_widget.cpp` runs on such a head. For the real display
+only the head is exchanged, e.g. by nine [MAX7219](/vic/heads/max7219/) modules of 8 x 8 LEDs which a
+[multihead](/vic/heads/multihead/) combines to one screen. They have a single color, so `led_off` is black there.
 
 ## Platform I/O
 
