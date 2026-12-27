@@ -89,6 +89,11 @@
 // - msgbox:   info, warning, question and error boxes with one to three buttons, the touch cursor taps a
 //             button, the box closes and its close callback redraws the panel and shows the result
 // - modal:    a box without buttons takes the tap beside it, the page closes it with close()
+// The thirteenth page shows the marquee:
+// - matrix:   a text runs over a LED matrix of 72 x 8 LEDs, which is a head of its own
+// - loop:     the next copy of the text follows with a gap
+// - once:     one pass, step() tells when the text has left and the next message is set
+// - others:   to the right, the speed with set_step(), a title which goes back and forth with set_pos()
 //
 // Link this file together with windows/main.cpp (see demo/CMakeLists.txt)
 //
@@ -106,6 +111,7 @@
 #include "widget/progress.h"
 #include "widget/image.h"
 #include "widget/label.h"
+#include "widget/marquee.h"
 #include "widget/groupbox.h"
 #include "widget/gauge.h"
 #include "widget/bargauge.h"
@@ -132,8 +138,10 @@
 #include "widget/chart.h"
 #include "widget/msgbox.h"
 #include "sprite.h"
+#include "head/dummy.h"
 
 // fonts
+#include "font/LCD_6x8.h"
 #include "font/LCD_6x10.h"
 #include "font/Montserrat_12_aa2.h"
 #include "font/Montserrat_16_aa4.h"
@@ -177,6 +185,7 @@ const vic::color::value_type COL_ORANGE = vic::color::argb(0xFFU, 0x90U, 0x20U);
 const vic::color::value_type COL_BLUE   = vic::color::argb(0x40U, 0x80U, 0xFFU);
 
 // fonts
+vic::font::LCD_6x8           font_6x8;    // 1 bpp, for the LED matrix
 vic::font::LCD_6x10          font_lcd;    // 1 bpp, crisp captions
 vic::font::Montserrat_16_aa4 font_16;     // 4 bpp readouts
 
@@ -2061,6 +2070,124 @@ void page12(std::uint32_t frames)
 }
 
 
+namespace {
+
+// a LED matrix out of nine 8 x 8 modules as head of its own, every pixel is a LED of 3 x 3 pixels on the screen
+class led_matrix : public vic::head::dummy<72U, 8U>
+{
+  vic::dc&          dc_;
+  vic::vertex_type  origin_;
+
+  virtual void pixel_set(vic::vertex_type v, vic::color::value_type color)
+  {
+    const std::int16_t x = static_cast<std::int16_t>(origin_.x + v.x * 4);
+    const std::int16_t y = static_cast<std::int16_t>(origin_.y + v.y * 4);
+    dc_.set_color(color);
+    dc_.box({ x, y, static_cast<std::int16_t>(x + 3), static_cast<std::int16_t>(y + 3) });
+  }
+
+public:
+  led_matrix(vic::dc& _dc, vic::vertex_type origin)
+    : dc_(_dc)
+    , origin_(origin)
+  { }
+};
+
+typedef vic::widget::marquee marquee_type;
+
+} // namespace
+
+
+/**
+ * Page 13: marquees
+ * \param frames Frames to show the page
+ */
+void page13(std::uint32_t frames)
+{
+  // G R O U P   B O X E S
+  group_type grp_matrix(head(), group_cfg(  2,   8, 318,  64, "marquee on a LED matrix"));
+  group_type grp_loop  (head(), group_cfg(  2,  72, 318, 108, "loop with a gap"));
+  group_type grp_once  (head(), group_cfg(  2, 116, 158, 158, "once"));
+  group_type grp_right (head(), group_cfg(162, 116, 318, 158, "to the right"));
+  group_type grp_speed (head(), group_cfg(  2, 166, 158, 196, "speed"));
+  group_type grp_pos   (head(), group_cfg(162, 166, 318, 196, "back and forth"));
+
+  // M A R Q U E E  -  the matrix, its LEDs which are off are the background color
+  vic::dc _dc(head());
+  led_matrix matrix(_dc, { 16, 23 });
+  const marquee_type::config_type mq_matrix_cfg = { { 0, 0 }, 72U, 8U, &font_6x8, 1, true, 0U, COL_RED, vic::color::argb(0x30U, 0x10U, 0x10U) };
+  marquee_type mq_matrix(matrix, mq_matrix_cfg);
+  // the next copy follows after 40 pixels
+  const marquee_type::config_type mq_loop_cfg = { { 10, 81 }, 300U, 20U, &font_16, 1, true, 40U, COL_TEXT, vic::color::darkblue };
+  marquee_type mq_loop(head(), mq_loop_cfg);
+  // one pass, then the next message
+  const marquee_type::config_type mq_once_cfg = { { 10, 124 }, 140U, 16U, &font_16, 2, false, 0U, COL_YELLOW, COL_BG };
+  marquee_type mq_once(head(), mq_once_cfg);
+  label_type once_txt(head(), label_cfg(8, 143, 144U, 12U, font_lcd, label_type::align_center, COL_NAME));
+  const marquee_type::config_type mq_right_cfg = { { 170, 124 }, 140U, 16U, &font_16, -1, true, 0U, COL_GREEN, COL_BG };
+  marquee_type mq_right(head(), mq_right_cfg);
+  label_type right_txt(head(), label_cfg(168, 143, 144U, 12U, font_lcd, label_type::align_center, COL_NAME));
+  // the speed changes with set_step()
+  const marquee_type::config_type mq_speed_cfg = { { 10, 176 }, 98U, 14U, &font_lcd, 1, true, 12U, COL_CYAN, COL_BG };
+  marquee_type mq_speed(head(), mq_speed_cfg);
+  label_type speed_txt(head(), label_cfg(112, 177, 42U, 12U, font_lcd, label_type::align_right, COL_NAME));
+  // moved by the application with set_pos()
+  const marquee_type::config_type mq_pos_cfg = { { 170, 176 }, 140U, 14U, &font_lcd, 0, false, 0U, COL_ORANGE, COL_BG };
+  marquee_type mq_pos(head(), mq_pos_cfg);
+
+  // I N I T
+  grp_matrix.init(); grp_loop.init(); grp_once.init(); grp_right.init(); grp_speed.init(); grp_pos.init();
+  mq_matrix.init(); mq_loop.init(); mq_once.init(); mq_right.init(); mq_speed.init(); mq_pos.init();
+  once_txt.init(); right_txt.init(); speed_txt.init();
+
+  static const char* const messages[] = { "Door open", "Welcome!", "Mind the gap" };
+  std::size_t message = 0U;
+  mq_matrix.set_text("NEXT STOP: \aFFC020CENTRAL STATION");
+  mq_loop.set_text("Line 4 is \aFFFF00delayed\aFFFFFF by 5 min");
+  mq_loop.set_pos(0);
+  mq_once.set_text(messages[0]);
+  once_txt.set_text("message 1");
+  mq_right.set_text("Backwards");
+  right_txt.set_text("step = -1");
+  mq_speed.set_text("set_step() sets the speed");
+  mq_speed.set_pos(0);
+  mq_pos.set_text("A title which is too long for its cell");
+  mq_pos.set_pos(0);
+
+  // A N I M A T I O N
+  const std::int32_t range = mq_pos.get_width() - 140;    // way of the title which goes back and forth
+  for (std::uint32_t t = 0U; t < frames; ++t) {
+    _dc.present_lock();
+    mq_matrix.step();
+    _dc.present_lock(false);
+    mq_loop.step();
+    if (mq_once.step()) {
+      // the text has left: the next message
+      message = (message + 1U) % 3U;
+      mq_once.set_text(messages[message]);
+      once_txt.set_text(message == 0U ? "message 1" : (message == 1U ? "message 2" : "message 3"));
+    }
+    mq_right.step();
+
+    // 1, 2, 3 pixels per step, then a pause
+    if ((t % 60U) == 0U) {
+      const std::int16_t step = static_cast<std::int16_t>((t / 60U + 1U) % 4U);
+      mq_speed.set_step(step);
+      speed_txt.set_value(step, 0U, " px");
+    }
+    mq_speed.step();
+
+    // a rest of 20 frames, then one pixel per frame to the end of the title, the same way back
+    const std::int32_t way   = 20 + range;
+    const std::int32_t phase = static_cast<std::int32_t>(t) % (2 * way);
+    const std::int32_t p     = phase < way ? phase - 20 : range - (phase - way - 20);
+    mq_pos.set_pos(static_cast<std::int16_t>(p < 0 ? 0 : (p > range ? range : p)));
+
+    vic::io::delay(FRAME_MS);
+  }
+}
+
+
 void demo()
 {
   head().init();
@@ -2092,5 +2219,7 @@ void demo()
     page11(250U);
     _dc.cls(COL_BG);
     page12(250U);
+    _dc.cls(COL_BG);
+    page13(250U);
   }
 }

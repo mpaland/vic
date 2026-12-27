@@ -8,6 +8,8 @@ sidebar:
 `marquee` is a line of text which runs through a fixed cell: a message on a LED matrix, a news ticker or a title which
 is too long for its place. Every `step()` moves it by a number of pixels and draws only the pixels which change.
 
+![marquee widget: a text on a LED matrix, a ticker with a gap, single messages and a title which goes back and forth](/vic/media/demo_widget_page13.png)
+
 ## Header
 
 ```cpp
