@@ -1,5 +1,50 @@
 # Changelog
 
+## [3.0.0](https://github.com/mpaland/vic/compare/v2.7.0...v3.0.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* **widget:** Merged the image button into the button, the icon and the active look are optional
+* **widget:** Replaced the bitmap widget by the image widget with a shared decoder
+
+### Features
+
+* **cfg:** Added the optional vic_config.h with the settings of the application ([e7abcd6](https://github.com/mpaland/vic/commit/e7abcd6472f2a44cde9fa2f3cbb397b59205d5f3))
+* **demo:** Added the marquee page to the widget demo and re-recorded the video ([e521954](https://github.com/mpaland/vic/commit/e521954c690a7ef42351a7e71babe13018e63738))
+* **head:** Added the EPD_1IN69E head, 1.69" 400 x 400 six color e-paper ([e3d8187](https://github.com/mpaland/vic/commit/e3d8187e5f13b62e199532fd9275ecbb4f804bfb))
+* **head:** The e-paper heads swap black and white, picture_mode() keeps the colors of a picture ([6583f5b](https://github.com/mpaland/vic/commit/6583f5ba7fe10c9874a499a20363dbc368ee7f1f))
+* **layout:** Added the layout engine layout.h, place() and show() of the widgets, the canvas widget and the layout demo ([b3123ee](https://github.com/mpaland/vic/commit/b3123ee875160b45359573e47ee8008c9b9d9045))
+* **lib:** Added the GIF decoder to vicpic, switched off by default ([2ee107c](https://github.com/mpaland/vic/commit/2ee107cf170952c63ddf1d66eb09c5c507c42e51))
+* **lib:** Added the raw decoder, the any decoder and the smooth scaling down to vicpic ([228a6dd](https://github.com/mpaland/vic/commit/228a6dda7857774480719c39568d0eb164bbfa57))
+* **lib:** Smooth scaling down of vicpic averages JPEG files and takes the exact area of a target pixel ([7f40be5](https://github.com/mpaland/vic/commit/7f40be5a247650dfd6bd08017728fc110a2a4d49))
+* **widget:** Added the marquee widget, a text which runs through a cell, with test and docs ([a9c3cdb](https://github.com/mpaland/vic/commit/a9c3cdbe3b954f780f00ffb736e6dedc5ecd9dfd))
+* **widget:** Added the signal strength widget ([e2e97a2](https://github.com/mpaland/vic/commit/e2e97a27b298c97c09c2772713dd22e4a62c7465))
+* **widget:** Merged the image button into the button, the icon and the active look are optional ([b0da25b](https://github.com/mpaland/vic/commit/b0da25bc54083efa1c8df7e2f304fd00c482318c))
+* **widget:** Replaced the bitmap widget by the image widget with a shared decoder ([ebd158c](https://github.com/mpaland/vic/commit/ebd158c910f92648c2d48d9cbb4316b17df7a61d))
+* **widget:** The QR code widget draws in the picture mode, dark on light on an e-paper too ([8166162](https://github.com/mpaland/vic/commit/8166162a89408b12198405d44cc9de19582732f6))
+
+
+### Bug Fixes
+
+* **head:** Explicit casts for the conversion warnings of g++ with the sanitizers ([ffec941](https://github.com/mpaland/vic/commit/ffec9414b86d66aff1000fd828857341c07a5eed))
+
+
+### Performance
+
+* **head:** Faster solid fills of the heads, blit checks only the visible pixels for opacity ([303f5cf](https://github.com/mpaland/vic/commit/303f5cfa2e88698a160d057c0cf812208fb53fcb))
+
+
+### Refactoring
+
+* **widget:** Removed set_image(), set_xpm() and set_raw() of the image widget ([31d74fd](https://github.com/mpaland/vic/commit/31d74fdf29742e3358ecdb8e08fce5f59a46663a))
+
+
+### Documentation
+
+* **site:** Added a LED matrix on the screen as example of a custom head ([6f53597](https://github.com/mpaland/vic/commit/6f5359725c0b59d9157f653dcd9ca016a8364a30))
+* **site:** Widget count, layout engine and image widget in the overview pages and the readme ([2428544](https://github.com/mpaland/vic/commit/242854448bc4efa5b68cb0f812440cd023c80245))
+
 ## [2.7.0](https://github.com/mpaland/vic/compare/v2.6.0...v2.7.0) (2026-12-20)
 
 
