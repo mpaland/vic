@@ -21,6 +21,7 @@ add_executable(vic_tests
   test_sprite.cpp
   test_multihead.cpp
   test_heads_compile.cpp
+  test_heads_frame.cpp
   test_epd_1in69e.cpp
   test_avl_array.cpp
   test_vicpic.cpp

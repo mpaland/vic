@@ -25,12 +25,12 @@
 //
 // \brief Generic MIPI DCS head for the SPI / parallel TFT controllers which share
 // the MIPI Display Command Set: ILI9341, ILI9342C / E, ILI9488, ST7735, ST7789, ST7796,
-// GC9A01 and JD9853. The controllers differ only in their vendor init sequence, the panel
+// GC9A01, JD9853 and NV3007. The controllers differ only in their vendor init sequence, the panel
 // size, the GRAM offset of the panel and the pixel format on SPI (the ILI9488
 // takes 18 bit pixels only). The head writes directly into the GRAM through the
 // column / row address window (2Ah / 2Bh / 2Ch) with native auto increment, the
 // orientation is done with the MADCTL register (36h).
-// The init tables follow the reference drivers (TFT_eSPI, Adafruit, M5GFX), see
+// The init tables follow the reference drivers (TFT_eSPI, Adafruit, M5GFX, Arduino_GFX), see
 // doc/MIPI_DCS.md.
 //
 // io layer convention: io::write() option 0 = command, 1 = data (the D/C line),
@@ -47,7 +47,7 @@
 
 
 // defines the head name and version
-#define VIC_HEAD_MIPI_DCS_VERSION   "MIPI DCS head 1.02"
+#define VIC_HEAD_MIPI_DCS_VERSION   "MIPI DCS head 1.03"
 
 namespace vic {
 namespace head {
@@ -63,7 +63,9 @@ typedef enum tag_MIPI_DCS_controller_type {
   MIPI_DCS_GC9A01,      // 240 x 240 round
   MIPI_DCS_JD9853,      // 240 x 320 (172 x 320 with offset), init from the OTP
   MIPI_DCS_ILI9342C,    // 320 x 240 (landscape GRAM: orientation_0 is 320 wide)
-  MIPI_DCS_ILI9342E     // 320 x 240, the successor of the ILI9342C with another vendor command set
+  MIPI_DCS_ILI9342E,    // 320 x 240, the successor of the ILI9342C with another vendor command set
+  MIPI_DCS_NV3007,      // 168 x 428, 2.79" 142 x 428 panel (with offset)
+  MIPI_DCS_NV3007_165   // 168 x 428, 1.65" / 1.68" 142 x 428 panel (with offset)
 } MIPI_DCS_controller_type;
 
 
@@ -246,6 +248,81 @@ namespace MIPI_DCS_init {
     0x29, 0x80, 20                                  // display on
   };
 
+  // the vendor registers of the NV3007 are open between FFh A5h and FFh 00h, the gate timing and the gamma belong to
+  // the glass: this is the table of the 2.79" 142 x 428 panel (values of Arduino_GFX). There is no software reset
+  static const std::uint8_t NV3007[] = {
+    0xFF, 1, 0xA5,                                  // vendor registers on
+    0x9A, 1, 0x08,  0x9B, 1, 0x08,  0x9C, 1, 0xB0,  0x9D, 1, 0x16,  0x9E, 1, 0xC4,                // pump control: DDVDH / DDVDL / VGH / VGL level and clock
+    0x8F, 2, 0x55, 0x04,
+    0x84, 1, 0x90,  0x83, 1, 0x7B,  0x85, 1, 0x33,  // gamma supply GVDD / GVCL / GVSP
+    0x60, 1, 0x00,  0x70, 1, 0x00,  0x61, 1, 0x02,  0x71, 1, 0x02,  0x62, 1, 0x04,                // gamma, 6xh positive, 7xh negative
+    0x72, 1, 0x04,  0x6C, 1, 0x29,  0x7C, 1, 0x29,  0x6D, 1, 0x31,  0x7D, 1, 0x31,
+    0x6E, 1, 0x0F,  0x7E, 1, 0x0F,  0x66, 1, 0x21,  0x76, 1, 0x21,  0x68, 1, 0x3A,
+    0x78, 1, 0x3A,  0x63, 1, 0x07,  0x73, 1, 0x07,  0x64, 1, 0x05,  0x74, 1, 0x05,
+    0x65, 1, 0x02,  0x75, 1, 0x02,  0x67, 1, 0x23,  0x77, 1, 0x23,  0x69, 1, 0x08,
+    0x79, 1, 0x08,  0x6A, 1, 0x13,  0x7A, 1, 0x13,  0x6B, 1, 0x13,  0x7B, 1, 0x13,
+    0x6F, 1, 0x00,  0x7F, 1, 0x00,
+    0x50, 1, 0x00,  0x52, 1, 0xD6,                  // not in the datasheet
+    0x53, 1, 0x08,  0x54, 1, 0x08,  0x55, 1, 0x1E,  0x56, 1, 0x1C,                                // vertical / horizontal porches
+    0xA0, 3, 0x2B, 0x24, 0x00,                      // gate driver (GOA) control
+    0xA1, 1, 0x87,  0xA2, 1, 0x86,  0xA5, 1, 0x00,  0xA6, 1, 0x00,  0xA7, 1, 0x00,                // gate start pulse VST
+    0xA8, 1, 0x36,  0xA9, 1, 0x7E,  0xAA, 1, 0x7E,
+    0xB9, 1, 0x85,  0xBA, 1, 0x84,  0xBB, 1, 0x83,  0xBC, 1, 0x82,  0xBD, 1, 0x81,                // gate clocks CLK1..8
+    0xBE, 1, 0x80,  0xBF, 1, 0x01,  0xC0, 1, 0x02,  0xC1, 1, 0x00,  0xC2, 1, 0x00,
+    0xC3, 1, 0x00,  0xC4, 1, 0x33,  0xC5, 1, 0x7E,  0xC6, 1, 0x7E,  0xC8, 2, 0x33, 0x33,
+    0xC9, 1, 0x68,  0xCA, 1, 0x69,  0xCB, 1, 0x6A,  0xCC, 1, 0x6B,  0xCD, 2, 0x33, 0x33,
+    0xCE, 1, 0x6C,  0xCF, 1, 0x6D,  0xD0, 1, 0x6E,  0xD1, 1, 0x6F,
+    0xAB, 2, 0x03, 0x67,  0xAC, 2, 0x03, 0x6B,  0xAD, 2, 0x03, 0x68,  0xAE, 2, 0x03, 0x6C,        // gate frame end pulse VEND
+    0xB3, 1, 0x00,  0xB4, 1, 0x00,  0xB5, 1, 0x00,  0xB6, 1, 0x32,  0xB7, 1, 0x7E,
+    0xB8, 1, 0x7E,
+    0xE0, 1, 0x00,  0xE1, 2, 0x03, 0x0F,  0xE2, 1, 0x04,  0xE3, 1, 0x01,  0xE4, 1, 0x0E,          // source driver
+    0xE5, 1, 0x01,  0xE6, 1, 0x19,  0xE7, 1, 0x10,  0xE8, 1, 0x10,  0xEA, 1, 0x12,
+    0xEB, 1, 0xD0,  0xEC, 1, 0x04,  0xED, 1, 0x07,  0xEE, 1, 0x07,  0xEF, 1, 0x09,
+    0xF0, 1, 0xD0,  0xF1, 1, 0x0E,
+    0xF9, 1, 0x17,                                  // state machine
+    0xF2, 4, 0x2C, 0x1B, 0x0B, 0x20,  0xE9, 1, 0x29,                                              // source driver
+    0x35, 1, 0x00,  0x44, 2, 0x00, 0x10,  0x46, 1, 0x10,                                          // tearing effect line on, scan line 16
+    0xFF, 1, 0x00,                                  // vendor registers off
+    0x11, 0x80, 120,                                // sleep out
+    0x29, 0x80, 20                                  // display on
+  };
+
+  // the 1.65" / 1.68" 142 x 428 panel
+  static const std::uint8_t NV3007_165[] = {
+    0xFF, 1, 0xA5,                                  // vendor registers on
+    0x9A, 1, 0x08,  0x9B, 1, 0x08,  0x9C, 1, 0xB0,  0x9D, 1, 0x17,  0x9E, 1, 0xC2,                // pump control: DDVDH / DDVDL / VGH / VGL level and clock
+    0x8F, 2, 0x22, 0x04,
+    0x84, 1, 0x90,  0x83, 1, 0x7B,  0x85, 1, 0x4F,  // gamma supply GVDD / GVCL / GVSP
+    0x6E, 1, 0x0F,  0x7E, 1, 0x0F,  0x60, 1, 0x00,  0x70, 1, 0x00,  0x6D, 1, 0x39,                // gamma, 6xh positive, 7xh negative
+    0x7D, 1, 0x31,  0x61, 1, 0x0A,  0x71, 1, 0x0A,  0x6C, 1, 0x35,  0x7C, 1, 0x29,
+    0x62, 1, 0x0F,  0x72, 1, 0x0F,  0x68, 1, 0x4F,  0x78, 1, 0x45,  0x66, 1, 0x33,
+    0x76, 1, 0x33,  0x6B, 1, 0x14,  0x7B, 1, 0x14,  0x63, 1, 0x09,  0x73, 1, 0x09,
+    0x6A, 1, 0x13,  0x7A, 1, 0x16,  0x64, 1, 0x08,  0x74, 1, 0x08,  0x69, 1, 0x07,
+    0x79, 1, 0x0D,  0x65, 1, 0x05,  0x75, 1, 0x05,  0x67, 1, 0x33,  0x77, 1, 0x33,
+    0x6F, 1, 0x00,  0x7F, 1, 0x00,
+    0x50, 1, 0x00,  0x52, 1, 0xD6,                  // not in the datasheet
+    0x53, 1, 0x04,  0x54, 1, 0x04,  0x55, 1, 0x1B,  0x56, 1, 0x1B,                                // vertical / horizontal porches
+    0xA0, 3, 0x2A, 0x24, 0x00,                      // gate driver (GOA) control
+    0xA1, 1, 0x84,  0xA2, 1, 0x85,  0xA8, 1, 0x34,  0xA9, 1, 0x80,  0xAA, 1, 0x73,                // gate start pulse VST
+    0xAB, 2, 0x03, 0x61,  0xAC, 2, 0x03, 0x65,  0xAD, 2, 0x03, 0x60,  0xAE, 2, 0x03, 0x64,        // gate frame end pulse VEND
+    0xB9, 1, 0x82,  0xBA, 1, 0x83,  0xBB, 1, 0x80,  0xBC, 1, 0x81,  0xBD, 1, 0x02,                // gate clocks CLK1..8
+    0xBE, 1, 0x01,  0xBF, 1, 0x04,  0xC0, 1, 0x03,  0xC4, 1, 0x33,  0xC5, 1, 0x80,
+    0xC6, 1, 0x73,  0xC7, 1, 0x00,  0xC8, 2, 0x33, 0x33,  0xC9, 1, 0x5B,  0xCA, 1, 0x5A,
+    0xCB, 1, 0x5D,  0xCC, 1, 0x5C,  0xCD, 2, 0x33, 0x33,  0xCE, 1, 0x5F,  0xCF, 1, 0x5E,
+    0xD0, 1, 0x61,  0xD1, 1, 0x60,
+    0xB0, 4, 0x3A, 0x3A, 0x00, 0x00,  0xB6, 1, 0x32,  0xB7, 1, 0x80,  0xB8, 1, 0x73,              // gate frame end pulse VEND
+    0xE0, 1, 0x00,  0xE1, 2, 0x03, 0x0F,  0xE2, 1, 0x04,  0xE3, 1, 0x01,  0xE4, 1, 0x0E,          // source driver
+    0xE5, 1, 0x01,  0xE6, 1, 0x19,  0xE7, 1, 0x10,  0xE8, 1, 0x10,  0xE9, 1, 0x21,
+    0xEA, 1, 0x12,  0xEB, 1, 0xD0,  0xEC, 1, 0x04,  0xED, 1, 0x07,  0xEE, 1, 0x07,
+    0xEF, 1, 0x09,  0xF0, 1, 0xD0,  0xF1, 1, 0x0E,
+    0xF9, 1, 0x56,                                  // state machine
+    0xF2, 4, 0x26, 0x1B, 0x0B, 0x20,                // source driver
+    0x35, 1, 0x00,  0x44, 2, 0x00, 0x10,  0x46, 1, 0x10,                                          // tearing effect line on, scan line 16
+    0xFF, 1, 0x00,                                  // vendor registers off
+    0x11, 0x80, 120,                                // sleep out
+    0x29, 0x80, 20                                  // display on
+  };
+
 } // namespace MIPI_DCS_init
 
 
@@ -259,21 +336,24 @@ namespace MIPI_DCS_init {
  * \param Screen_Size_X Logical screen width in pixel
  * \param Screen_Size_Y Logical screen height in pixel
  * \param Orientation Hardware orientation of the display
- * \param RGB_to_BGR MADCTL BGR bit, most modules need it with RGB565 data (default: all but ST7789)
+ * \param RGB_to_BGR MADCTL BGR bit, most modules need it with RGB565 data (default: all but ST7789 and NV3007)
  * \param Invert Display inversion (21h), the ST7789, GC9A01 and ILI9342 (IPS) modules need it
  * \param Color_18bit 18 bit pixels (3 bytes, 3Ah = 66h) instead of RGB565 (3Ah = 55h), mandatory for the ILI9488 on SPI
  * \param Offset_X Column offset of the panel in the GRAM, in the orientation the window commands see (after MADCTL),
  *                 e.g. ST7789 240 x 240: 0 / 0 for orientation_0 and orientation_90, 0 / 80 for orientation_0m and
  *                 orientation_180, 80 / 0 for orientation_270 and orientation_90m (MV puts the row offset into X);
  *                 ST7735 128 x 160 "green tab": 2 / 1, 128 x 128: 2 / 3 (TFT_eSPI colstart / rowstart, swapped for MV);
- *                 JD9853 1.47" 172 x 320: 34 / 0 (the panel is centred on the 240 GRAM columns)
+ *                 JD9853 1.47" 172 x 320: 34 / 0 (the panel is centred on the 240 GRAM columns);
+ *                 NV3007 142 x 428: 12 / 0 for orientation_0 / 0m, 14 / 0 for orientation_180 / 180m,
+ *                 0 / 14 for orientation_90 / 90m, 0 / 12 for orientation_270 / 270m
  * \param Offset_Y Row offset of the panel in the GRAM
  * \param Density Pixels per inch of the display, see drv::screen_density(). 127 is one pixel per 0.2 mm
  */
 template<MIPI_DCS_controller_type Controller,
          std::uint16_t Screen_Size_X, std::uint16_t Screen_Size_Y,                 // X, Y size, must match the orientation
          drv::orientation_type Orientation = drv::orientation_0,                   // hardware orientation of the display
-         bool RGB_to_BGR  = (Controller != MIPI_DCS_ST7789),                       // MADCTL BGR bit
+         bool RGB_to_BGR  = (Controller != MIPI_DCS_ST7789) &&
+                            (Controller != MIPI_DCS_NV3007) && (Controller != MIPI_DCS_NV3007_165),       // MADCTL BGR bit
          bool Invert      = (Controller == MIPI_DCS_ST7789) || (Controller == MIPI_DCS_GC9A01) ||
                             (Controller == MIPI_DCS_ILI9342C) || (Controller == MIPI_DCS_ILI9342E),   // display inversion on
          bool Color_18bit = (Controller == MIPI_DCS_ILI9488),                      // 18 bit pixels
@@ -328,8 +408,16 @@ class MIPI_DCS final : public drv
 
   // the ST7735 / ST7789 read the GRAM in the 18 bit pixel format only, an RGB565 head switches 3Ah for the read
   static const bool READ_COLMOD_18BIT = !Color_18bit && ((Controller == MIPI_DCS_ST7735) || (Controller == MIPI_DCS_ST7789));
-  // the ST7735 and JD9853 have no brightness commands (51h / 53h)
-  static const bool HAS_BRIGHTNESS = (Controller != MIPI_DCS_ST7735) && (Controller != MIPI_DCS_JD9853);
+  static const bool IS_NV3007 = (Controller == MIPI_DCS_NV3007) || (Controller == MIPI_DCS_NV3007_165);
+
+  // the NV3007 spoils pixels if a command comes before the address window is filled: every window has the size of its data
+  static const bool EXACT_WINDOW = IS_NV3007;
+
+  // pixel format (3Ah), the NV3007 defines the lower three bits only
+  static const std::uint8_t COLMOD = (Color_18bit ? 0x66U : 0x55U) & (IS_NV3007 ? 0x07U : 0xFFU);
+
+  // the ST7735, JD9853 and NV3007 have no brightness commands (51h / 53h), 53h is a timing register of the NV3007
+  static const bool HAS_BRIGHTNESS = (Controller != MIPI_DCS_ST7735) && (Controller != MIPI_DCS_JD9853) && !IS_NV3007;
 
   // vars
   const io::handle_type device_handle_;
@@ -400,7 +488,7 @@ public:
     // orientation, color order and pixel format
     const std::uint8_t madctl = MADCTL;
     write_cmd(CMD_MADCTL, &madctl, 1U);
-    const std::uint8_t colmod = Color_18bit ? 0x66U : 0x55U;
+    const std::uint8_t colmod = COLMOD;
     write_cmd(CMD_COLMOD, &colmod, 1U);
     write_cmd(Invert ? CMD_INVON : CMD_INVOFF, nullptr, 0U);
     pos_ = { -1, -1 };
@@ -464,10 +552,7 @@ protected:
       return;
     }
 
-    // set the address pointer if the controller is not already there
-    if (pos_ != vertex) {
-      set_window(vertex.x, static_cast<std::int16_t>(Screen_Size_X - 1U), vertex.y, static_cast<std::int16_t>(Screen_Size_Y - 1U));
-    }
+    set_run(vertex, vertex.x);
     stream_begin();
     stream_pixel(color);
     stream_end();
@@ -477,8 +562,8 @@ protected:
 
   virtual color::value_type pixel_get(vertex_type vertex)
   {
-    // check limits
-    if (!screen_is_inside(vertex)) {
+    // check limits, the NV3007 returns only 0
+    if (IS_NV3007 || !screen_is_inside(vertex)) {
       return color::none;
     }
 
@@ -528,9 +613,7 @@ protected:
       v1.x = static_cast<std::int16_t>(Screen_Size_X - 1U);
     }
 
-    if ((pos_ != v0) || (win_.x1 < v1.x)) {
-      set_window(v0.x, static_cast<std::int16_t>(Screen_Size_X - 1U), v0.y, static_cast<std::int16_t>(Screen_Size_Y - 1U));
-    }
+    set_run(v0, v1.x);
     stream_begin();
     for (std::int_fast16_t x = v0.x; x <= v1.x; ++x) {
       stream_pixel(color);
@@ -557,7 +640,7 @@ protected:
       v1.y = static_cast<std::int16_t>(Screen_Size_Y - 1U);
     }
 
-    set_window(v0.x, v0.x, v0.y, static_cast<std::int16_t>(Screen_Size_Y - 1U));
+    set_window(v0.x, v0.x, v0.y, EXACT_WINDOW ? v1.y : static_cast<std::int16_t>(Screen_Size_Y - 1U));
     stream_begin();
     for (std::int_fast16_t y = v0.y; y <= v1.y; ++y) {
       stream_pixel(color);
@@ -663,7 +746,7 @@ public:
 
   /**
    * Set the display brightness (51h / 53h), only effective on modules with the backlight connected to the controller,
-   * the ST7735 and JD9853 have no brightness commands. The level is lost in sleep in (shutdown()).
+   * the ST7735, JD9853 and NV3007 have no brightness commands. The level is lost in sleep in (shutdown()).
    * \param level 0: dark; 255: maximum
    */
   virtual void display_brightness(std::uint8_t level)
@@ -703,6 +786,8 @@ private:
       case MIPI_DCS_JD9853  : length = sizeof(MIPI_DCS_init::JD9853);  return MIPI_DCS_init::JD9853;
       case MIPI_DCS_ILI9342C : length = sizeof(MIPI_DCS_init::ILI9342C); return MIPI_DCS_init::ILI9342C;
       case MIPI_DCS_ILI9342E : length = sizeof(MIPI_DCS_init::ILI9342E); return MIPI_DCS_init::ILI9342E;
+      case MIPI_DCS_NV3007   : length = sizeof(MIPI_DCS_init::NV3007);   return MIPI_DCS_init::NV3007;
+      case MIPI_DCS_NV3007_165 : length = sizeof(MIPI_DCS_init::NV3007_165); return MIPI_DCS_init::NV3007_165;
       case MIPI_DCS_GC9A01  :
       default               : length = sizeof(MIPI_DCS_init::GC9A01);  return MIPI_DCS_init::GC9A01;
     }
@@ -739,6 +824,23 @@ private:
     write_cmd(CMD_RAMWR, nullptr, 0U);
     win_ = { x0, x1, y0, y1 };
     pos_ = { x0, y0 };
+  }
+
+
+  /**
+   * Set the address pointer for a run of pixels along x
+   * The window is open to the end of the screen, so a run which starts where the last one ended needs no new window
+   * \param v First pixel of the run
+   * \param x1 Last column of the run
+   */
+  inline void set_run(vertex_type v, std::int16_t x1)
+  {
+    if (EXACT_WINDOW) {
+      set_window(v.x, x1, v.y, v.y);
+    }
+    else if ((pos_ != v) || (win_.x1 < x1)) {
+      set_window(v.x, static_cast<std::int16_t>(Screen_Size_X - 1U), v.y, static_cast<std::int16_t>(Screen_Size_Y - 1U));
+    }
   }
 
 

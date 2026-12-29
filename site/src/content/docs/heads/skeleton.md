@@ -340,7 +340,7 @@ void init(handle_type device_handle);
 | `device_handle` | logical device handle of the display |
 
 Called by `init()` of the head before the first command. Configure the bus and the control pins (D/C, CS, BUSY) and
-pulse the reset line of the display: several heads rely on it (ILI9341, GC9A01, ST7565R / ST7567, SSD1680, JD79667, IT8951). When
+pulse the reset line of the display: several heads rely on it (ILI9341, GC9A01, NV3007, ST7565R / ST7567, SSD1680, JD79667, IT8951). When
 several heads share one bus, it is called once per head.
 
 ### io::write

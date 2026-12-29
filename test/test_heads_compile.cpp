@@ -898,6 +898,17 @@ TEST_CASE(heads_MIPI_DCS_solid_stream)
 }
 
 
+// checksum of an init table as it was sent
+static std::uint32_t checksum(const std::uint8_t* data, std::size_t length)
+{
+  std::uint32_t sum = 0U;
+  for (std::size_t i = 0U; i < length; ++i) {
+    sum = sum * 31U + data[i];
+  }
+  return sum;
+}
+
+
 TEST_CASE(heads_MIPI_DCS)
 {
   io_stub::clear();
@@ -1027,6 +1038,53 @@ TEST_CASE(heads_MIPI_DCS)
   REQUIRE(io_stub::written_size() == 13U);
   CHECK_EQ(w[0], 0x2AU); CHECK_EQ(w[1], 0x00U); CHECK_EQ(w[2], 0x25U); CHECK_EQ(w[3], 0x00U); CHECK_EQ(w[4], 0xCDU);
   CHECK_EQ(w[5], 0x2BU); CHECK_EQ(w[6], 0x00U); CHECK_EQ(w[7], 0x04U); CHECK_EQ(w[8], 0x01U); CHECK_EQ(w[9], 0x3FU);
+
+  // NV3007 2.79" 142 x 428 panel: the vendor registers are opened and closed, sleep out, display on, RGB order, 3Ah
+  // without the upper bits, no inversion, no software reset (its delay would add up), the panel starts at GRAM column 12
+  head::MIPI_DCS<head::MIPI_DCS_NV3007, 142, 428, drv::orientation_0, false, false, false, 12U, 0U> bar(nullptr);
+  io_stub::clear();
+  bar.init();
+  w = io_stub::written();
+  static const std::uint8_t nv_open[3] = { 0xFFU, 0xA5U, 0x9AU };
+  static const std::uint8_t nv_tail[20] = { 0xFFU, 0x00U, 0x11U, 0x29U, 0x36U, 0x00U, 0x3AU, 0x05U, 0x20U,
+                                            0x2AU, 0x00U, 0x0CU, 0x00U, 0x99U, 0x2BU, 0x00U, 0x00U, 0x01U, 0xABU, 0x2CU };
+  static const std::uint8_t nv_vgh[4] = { 0x9DU, 0x16U, 0x9EU, 0xC4U };
+  CHECK_EQ(find_bytes(w, 500U, nv_open, 3U), 0L);
+  CHECK(find_bytes(w, 500U, nv_vgh, 4U) >= 0L);
+  // the vendor registers, checksum calculated from the values of the reference driver (Arduino_GFX)
+  CHECK_EQ(find_bytes(w, 500U, nv_tail, 20U), 242L);
+  CHECK_EQ(checksum(w, 244U), 0x367C8EA2U);
+  CHECK_EQ(io_stub::delay_total(), 140U);
+  // no brightness commands, 53h is a timing register
+  io_stub::clear();
+  bar.display_brightness(128U);
+  CHECK_EQ(io_stub::written_size(), 0U);
+  // the 1.65" panel in landscape: MX mirrors the GRAM columns, so 14 of the 168 columns are left in front of the panel
+  head::MIPI_DCS<head::MIPI_DCS_NV3007_165, 428, 142, drv::orientation_90, false, false, false, 0U, 14U> bar_90(nullptr);
+  io_stub::clear();
+  bar_90.init();
+  w = io_stub::written();
+  static const std::uint8_t nv_vgh_165[4] = { 0x9DU, 0x17U, 0x9EU, 0xC2U };
+  static const std::uint8_t nv_tail_90[20] = { 0xFFU, 0x00U, 0x11U, 0x29U, 0x36U, 0x60U, 0x3AU, 0x05U, 0x20U,
+                                               0x2AU, 0x00U, 0x00U, 0x01U, 0xABU, 0x2BU, 0x00U, 0x0EU, 0x00U, 0x9BU, 0x2CU };
+  CHECK_EQ(find_bytes(w, 500U, nv_open, 3U), 0L);
+  CHECK(find_bytes(w, 500U, nv_vgh_165, 4U) >= 0L);
+  CHECK_EQ(find_bytes(w, 500U, nv_tail_90, 20U), 231L);
+  CHECK_EQ(checksum(w, 233U), 0x6CFFF3A7U);
+  // the defaults of both panels (RGB order, no inversion) and 18 bit pixels
+  head::MIPI_DCS<head::MIPI_DCS_NV3007, 168, 428> full(nullptr);
+  io_stub::clear();
+  full.init();
+  CHECK(find_bytes(io_stub::written(), 500U, &nv_tail[2], 7U) >= 0L);
+  head::MIPI_DCS<head::MIPI_DCS_NV3007_165, 168, 428> full_165(nullptr);
+  io_stub::clear();
+  full_165.init();
+  CHECK(find_bytes(io_stub::written(), 500U, &nv_tail[2], 7U) >= 0L);
+  head::MIPI_DCS<head::MIPI_DCS_NV3007_165, 142, 428, drv::orientation_0, false, false, true, 12U, 0U> bar_18(nullptr);
+  io_stub::clear();
+  bar_18.init();
+  static const std::uint8_t colmod_nv_18[5] = { 0x36U, 0x00U, 0x3AU, 0x06U, 0x20U };
+  CHECK(find_bytes(io_stub::written(), 500U, colmod_nv_18, 5U) >= 0L);
 }
 
 
