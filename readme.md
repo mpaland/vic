@@ -205,14 +205,14 @@ height in pixel. Stems, bars and dot rows are hinted to whole pixels, so they st
 dots keep a 1 pixel gap to the letter and to each other:
 - `Montserrat_vec` (27 KB), `Michroma_vec` (32 KB): proportional, ASCII + Latin-1 (OFL)
 - `Orbitron_vec` (23 KB): proportional, geometric, ASCII and most of Latin-1 (OFL)
-- `Doto_vec` (26 KB, the dots are stored as moves of one dot): dot matrix with round dots, the look of an LED display, ASCII + Latin-1
+- `Doto_vec` (30 KB, the dots are stored as moves of one dot): dot matrix with round dots, the look of an LED display, ASCII + Latin-1
   (OFL). The dot grid is exactly regular at line heights of multiples of 39 px (39 px: 3 px dots every 4 px)
 - `DSEG7_vec` (11 KB), `DSEG14_vec` (21 KB): 7 and 14 segment LCD look (DSEG Classic, OFL), the digits fill the line height
 
 They are generated with `tools/vecfontgen.py` from TrueType fonts with quadratic outlines, `--axes` selects the
 instance of a variable font (`Doto_vec`: `--axes ROND=100,wght=700`).
 `#define VIC_FONT_VECTOR_ASCII_ONLY 1` in the [`vic_config.h`](#settings-of-the-application) of your application keeps the ASCII chars only, that is less than half of the
-data: `Montserrat_vec` 11 KB, `Michroma_vec` 13 KB, `Orbitron_vec` 12 KB, `Doto_vec` 13 KB.
+data: `Montserrat_vec` 11 KB, `Michroma_vec` 13 KB, `Orbitron_vec` 12 KB, `Doto_vec` 15 KB.
 
 The `demo/demo_vecfont.cpp` shows `Montserrat_vec`, `Michroma_vec` and `Orbitron_vec` from 9 to 44 px,
 `DSEG7_vec` and `DSEG14_vec` as a stopwatch and a ticker over their unlit segments and zooms a word from 8 to 85 px,
@@ -232,8 +232,8 @@ solid pixel column instead of two gray ones (`--darken`, automatic by default). 
 faint thin strokes get the full intensity, the gray pixels beside straight stems are rounded to whole pixels and the
 umlauts get solid dots with a gap to the letter (`--no-sharpen`).
 `tools/gen_fonts.cmd` regenerates all fonts above. Rule of thumb for the flash size: about
-`glyphs * (height * width * bpp / 8 + 8)` byte, e.g. 190 glyphs of a 12 px 2 bit font take about 5 KB, a 24 px
-4 bit font about 30 KB. Restrict the ranges (`--ranges 30-39` for digits) if a display only shows numbers.
+`glyphs * (height * width * bpp / 8 + 8)` byte with the size of the drawn part of the glyphs, e.g. 190 glyphs of a 12 px 2 bit
+font take about 5 KB, a 24 px 4 bit font about 16 KB. Restrict the ranges (`--ranges 30-39` for digits) if a display only shows numbers.
 
 ### dc
 To draw anything on the screen, at least one Drawing Context is necessary.
@@ -853,15 +853,15 @@ util::isqrt(value);  util::distance_squared(v0, v1);  util::abs(value);  util::m
 
 ## Building and testing
 VIC itself is header only and needs no build. The repository contains a CMake project which builds the unit tests
-(`test/`) and, on Windows, Linux (X11) and with SDL3 on any platform, the demos (`demo/`): a clock, a sprite demo
+(`test/`) and, on Windows, Linux (X11) and with SDL3 on any platform, the demos (`demo/`): a clock (`demo_clock.cpp`), a sprite demo
 (`demo_sprite.cpp` with sprite sheets, rotation and anti aliasing), the anti aliasing comparison (`demo_aa.cpp`), a font demo (`demo_font.cpp`, cycles
-through all fonts with a pangram, digits and Latin-1 samples), the widget demo (`demo_widget.cpp`, every widget
+through all fonts with a pangram, digits and Latin-1 samples), the vector font demo (`demo_vecfont.cpp`, all sizes and a zooming word), the widget demo (`demo_widget.cpp`, every widget
 with its features), the gauge demo (`demo_gauges.cpp`, an aircraft engine page), the input demo
 (`demo_input.cpp`, a settings page operated by a simulated touch), the keyboard demo (`demo_keyboard.cpp`, text
 entry with the on-screen keyboards), the focus demo (`demo_focus.cpp`, a menu on a 128 x 64 monochrome display
 operated by a rotary knob), the fill demo (`demo_fill.cpp`, the flood fill
-in slow motion on a RGB565 framebuffer), the slide show demo (`demo_slideshow.cpp`, JPEG and PNG files decoded out of a byte stream)
-and the burn-in protection demo (`demo_burnin.cpp`, a thermostat on an OLED with the `burnin_guard` head).
+in slow motion on a RGB565 framebuffer), the slide show demo (`demo_slideshow.cpp`, JPEG and PNG files decoded out of a byte stream),
+the layout demo (`demo_layout.cpp`, one screen design on nine boards) and the burn-in protection demo (`demo_burnin.cpp`, a thermostat on an OLED with the `burnin_guard` head).
 
 `demo/heads/` holds one small portable program per head (`vic_head_<name>`): it instantiates the head for a common
 module with the orientation the module needs, draws a test scene and runs with the tracing io layer

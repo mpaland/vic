@@ -282,7 +282,7 @@ python tools/vecfontgen.py src/font/ttf/Doto-Variable.ttf --axes ROND=100,wght=7
 
 ## Flash size
 
-Rule of thumb for a bitmap font: about `glyphs * (height * width * bpp / 8 + 8)` byte. 190 glyphs of a 12 pixel
-2 bit font take about 5 KB, a 24 pixel 4 bit font about 30 KB. Restrict the ranges (`--ranges 30-39` for the
-digits) if a display only shows numbers. A vector font takes 26 to 32 KB for ASCII + Latin-1 and 11 to 14 KB for
-ASCII only, for all sizes together, about as much as one 24 pixel 4 bit bitmap font.
+Rule of thumb for a bitmap font: about `glyphs * (height * width * bpp / 8 + 8)` byte with the size of the drawn part of the glyphs. 190 glyphs of a 12 pixel
+2 bit font take about 5 KB, a 24 pixel 4 bit font about 16 KB. Restrict the ranges (`--ranges 30-39` for the
+digits) if a display only shows numbers. A vector font takes 23 to 32 KB for ASCII + Latin-1 and 11 to 15 KB for
+ASCII only, for all sizes together, about as much as two 24 pixel 4 bit bitmap fonts.
