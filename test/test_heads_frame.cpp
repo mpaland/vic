@@ -10,6 +10,7 @@
 
 #include "dc.h"
 #include "head/memory.h"
+#include "head/AMOLED.h"
 #include "head/MIPI_DCS.h"
 #include "head/SSD1306.h"
 #include "head/SSD1327.h"
@@ -376,6 +377,72 @@ void frame_uc8151()
 
 
 ///////////////////////////////////////////////////////////////////////////////
+// AMOLED: QSPI packets, the windows have to be even
+
+std::uint16_t g_oled[64][64];
+std::size_t   g_oled_packets;
+bool          g_oled_start;
+
+void hook_amoled(io::handle_type, std::uint32_t option, const std::uint8_t* data, std::size_t length)
+{
+  REQUIRE(length >= 4U);
+  CHECK_EQ(data[1], 0x00U); CHECK_EQ(data[3], 0x00U);
+  if (option == 0U) {
+    CHECK_EQ(data[0], 0x02U);
+    if ((data[2] == 0x2AU) || (data[2] == 0x2BU)) {
+      REQUIRE(length == 8U);
+      const std::size_t a = static_cast<std::size_t>((data[4] << 8U) | data[5]), b = static_cast<std::size_t>((data[6] << 8U) | data[7]);
+      CHECK_EQ(a % 2U, 0U); CHECK_EQ((b - a + 1U) % 2U, 0U); CHECK(b >= a);
+      const std::size_t i = (data[2] == 0x2AU) ? 0U : 2U;
+      g_win[i] = a; g_win[i + 1U] = b;
+      g_oled_start = true;
+    }
+    return;
+  }
+  CHECK_EQ(option, 1U);
+  CHECK_EQ(data[0], 0x32U);
+  CHECK_EQ(data[2], g_oled_start ? 0x2CU : 0x3CU);     // memory write, then memory write continue
+  if (g_oled_start) { g_x = g_win[0]; g_y = g_win[2]; }
+  g_oled_start = false;
+  ++g_oled_packets;
+  for (std::size_t i = 4U; i < length; i += 2U) {
+    REQUIRE((g_x < 64U) && (g_y < 64U));
+    g_oled[g_y][g_x] = static_cast<std::uint16_t>((data[i] << 8U) | data[i + 1U]);
+    if (++g_x > g_win[1]) {
+      g_x = g_win[0];
+      g_y = (g_y >= g_win[3]) ? g_win[2] : g_y + 1U;
+    }
+  }
+}
+
+template<std::uint16_t PX, std::uint16_t PY, drv::orientation_type O>
+void frame_amoled()
+{
+  static std::uint16_t buffer[static_cast<std::size_t>(PX) * PY];
+  static head::AMOLED<head::AMOLED_CO5300, rotated(O) ? PY : PX, rotated(O) ? PX : PY, O, 6U, 2U> oled(nullptr, buffer);
+  io_stub::clear();
+  std::memset(g_oled, 0xA5, sizeof(g_oled));
+  g_oled_packets = 0U;
+  io_stub::set_write_hook(hook_amoled);
+  oled.init();
+  CHECK_EQ(g_oled_packets, (static_cast<std::size_t>(PX) * PY + 255U) / 256U);
+  static const color::value_type colors[4] = { color::white, color::red, color::blue, color::argb(0x10U, 0x80U, 0x30U) };
+  const std::size_t errors = differences<PX, PY, O>(oled, colors, 4U,
+    [](color::value_type c) { return static_cast<std::uint32_t>(color::color_to_RGB565(c)); },
+    [](std::size_t x, std::size_t y) { return static_cast<std::uint32_t>(g_oled[y + 2U][x + 6U]); }, true);
+  CHECK_EQ(errors, 0U);
+  // a single pixel is an even window: two lines
+  dc d(oled);
+  const std::size_t calls = io_stub::write_calls();
+  d.plot({ 5, 7 }, color::green);
+  CHECK_EQ(io_stub::write_calls() - calls, 3U);
+  CHECK_EQ((g_win[3] - g_win[2] + 1U), 2U);
+  const panel_pos p = on_panel(O, PX, PY, 5U, 7U);
+  CHECK_EQ(g_oled[p.y + 2U][p.x + 6U], color::color_to_RGB565(color::green));
+  io_stub::clear();
+}
+
+///////////////////////////////////////////////////////////////////////////////
 // NV3007: a GRAM of 168 x 428, the panel starts at column 12. The real controller spoils pixels if a command comes before
 // the address window is filled, the model counts these windows
 
@@ -536,6 +603,12 @@ TEST_CASE(heads_frame_UC8151)
   frame_uc8151<400, 300, head::UC8151_UC8176, true, drv::orientation_90>();
   frame_uc8151<800, 480, head::UC8151_UC8179, false, drv::orientation_180>();
   frame_uc8151<240, 416, head::UC8151_UC8253, false, drv::orientation_270>();
+}
+
+
+TEST_CASE(heads_frame_AMOLED)
+{
+  ALL_ORIENTATIONS(frame_amoled<36, 50);
 }
 
 

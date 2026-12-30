@@ -14,6 +14,7 @@ hardware only through the I/O functions declared in `src/io.h`, which your platf
 
 | Head | Displays / controllers | Color format | Interface |
 |---|---|---|---|
+| [`AMOLED`](/vic/heads/amoled/) | CO5300, SH8601, RM67162, RM690B0 AMOLEDs, up to 480 x 600 | RGB565 | QSPI |
 | [`BA6x`](/vic/heads/ba6x/) | Wincor Nixdorf BA60 (1 x 16), BA63 (2 x 20), BA66 (4 x 20) customer displays | alpha numeric | USB, RS232 |
 | [`digole`](/vic/heads/digole/) | Digole serial graphic modules, up to 256 x 256 | RGB888 (`ESC` color command) | UART, SPI, I²C |
 | [`EPD_1IN69E`](/vic/heads/epd-1in69e/) | 1.69" 400 x 400 black / white / yellow / red / blue / green e-paper | 4 bit (6 colors) | SPI (one data line) + BUSY |
@@ -140,8 +141,8 @@ How a head rotates depends on the controller:
 
 - TFT and RGB OLED controllers (MIPI DCS, ILI9325, SSD1331, SSD1351) use their address mode / remap registers, all
   eight orientations at full speed.
-- Heads with a RAM framebuffer (EPD_1IN69E, JD79667, PCD8544, SSD1322, SSD1327, SSD1680, ST7565, ST7920, UC8151), the IT8951 and the RGB565 head map the pixels in software, all eight
-  orientations.
+- Heads with a RAM framebuffer (EPD_1IN69E, JD79667, PCD8544, SSD1322, SSD1327, SSD1680, ST7565, ST7920, UC8151), the IT8951, the RGB565 and
+  the AMOLED head map the pixels in software, all eight orientations.
 - The SSD1306 head does `orientation_0`, `0m`, `180` and `180m` with the controller mirror bits, the others (and all of the
   SH1107) in software.
 - Alpha numeric heads and the virtual heads have no orientation.
@@ -189,6 +190,7 @@ the level of the D/C (A0, RS) line. A few heads add more values:
 | `ILI9325` (SPI mode) | 0 index register, 1 data | 1 GRAM pixel |
 | `SSD1306` | 0 command, 1 data (I²C: the control byte is the first byte of the block) | 1 one GDDRAM byte |
 | `SSD1327` | 0 commands and parameters, 1 data (I²C: the control byte is the first byte of the block) | not used |
+| `AMOLED` | 0 command packet on one line, 1 pixel packet: four bytes on one line, the rest on four lines | not used |
 | `SSD1322`, `PCD8544`, `ST7565`, `ST7920` | 0 command / instruction, 1 data | not used |
 | `SSD1680` | 0 command, 1 data | 2 BUSY pin in bit 0 |
 | `IT8951` | 0 command packet, 1 data packet (the head sends the preamble word) | 1 data words (the io layer sends the read preamble and drops the dummy word), 2 busy flag in bit 0 (inverted HRDY pin) |

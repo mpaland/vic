@@ -263,6 +263,7 @@ The specific display driver. A display together with its controller is reference
 Available heads are:  
 | Head | Display |
 |---|---|
+| `AMOLED` | QSPI AMOLED controllers CO5300, SH8601, RM67162 and RM690B0, RGB565 framebuffer of the application (PSRAM) |
 | `BA6x` | Wincor Nixdorf BA60 / BA63 / BA66 customer displays |
 | `HD44780` | HD44780 / ST7066 / KS0066 Alphanumeric character LCDs, 4 or 8 bit bus |
 | `MAX7219` | MAX7219 / MAX7221 8 x 8 LED matrices |

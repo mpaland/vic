@@ -340,7 +340,7 @@ void init(handle_type device_handle);
 | `device_handle` | logical device handle of the display |
 
 Called by `init()` of the head before the first command. Configure the bus and the control pins (D/C, CS, BUSY) and
-pulse the reset line of the display: several heads rely on it (ILI9341, GC9A01, GC9107, NV3007, SSD1327, ST7565R / ST7567,
+pulse the reset line of the display: several heads rely on it (ILI9341, GC9A01, GC9107, NV3007, AMOLED, SSD1327, ST7565R / ST7567,
 SSD1680, JD79667, UC8151, IT8951). When
 several heads share one bus, it is called once per head.
 
@@ -372,6 +372,7 @@ message. The option values of the heads:
 |---|---|
 | `MIPI_DCS`, `SSD1322`, `SSD1331`, `SSD1351`, `SSD1680`, `JD79667`, `UC8151`, `PCD8544`, `ST7565` | 0 = command (D/C low), 1 = parameters / data (D/C high) |
 | `SSD1306`, `SSD1327` | 0 = command (SSD1327: with the parameters), 1 = data; on I²C the control byte (00h / 40h) is already the first byte, on 3-wire SPI build the 9 bit frames from the option |
+| `AMOLED` | one QSPI packet per call: 0 = all bytes on one line, 1 = the first four bytes on one line, the rest on four lines |
 | `ILI9325` (SPI mode) | 0 = index register, 1 = data; the I/O layer builds the SPI start byte |
 | `ST7920` | 0 = instruction (RS = 0), 1 = data (RS = 1); serial: sync byte F8h / FAh and nibble split by the I/O layer, 72 µs pacing |
 | `HD44780` | low byte: 0 = instruction, 1 = data, 2 = single high nibble of the 4 bit init; bits 8..23: execution time in µs to wait after the byte (`HD44780_WAIT_IO`); one byte per call |

@@ -204,6 +204,7 @@ TEST_CASE(heads_dummy)
 #include "head/SSD1351.h"
 #include "head/SSD1327.h"
 #include "head/UC8151.h"
+#include "head/AMOLED.h"
 
 
 // find a byte sequence in the recorded io stream, returns the index or -1
@@ -2181,6 +2182,83 @@ TEST_CASE(heads_SSD1327)
 }
 
 
+TEST_CASE(heads_AMOLED)
+{
+  // CO5300 1.75" 466 x 466 round: command packets 02h 00h cmd 00h, sleep out first, RGB565, the RAM is cleared before the
+  // display is switched on
+  static std::uint16_t buffer[466U * 466U];
+  static head::AMOLED<head::AMOLED_CO5300, 466, 466, drv::orientation_0, 6U, 0U> oled(nullptr, buffer);
+  io_stub::clear();
+  oled.init();
+  static const std::uint8_t init[] = { 0x02U, 0x00U, 0x11U, 0x00U,  0x02U, 0x00U, 0xFEU, 0x00U, 0x00U,  0x02U, 0x00U, 0xC4U, 0x00U, 0x80U,
+                                       0x02U, 0x00U, 0x53U, 0x00U, 0x20U,  0x02U, 0x00U, 0x35U, 0x00U, 0x00U,  0x02U, 0x00U, 0x63U, 0x00U, 0xFFU,  0x02U, 0x00U, 0x58U, 0x00U, 0x00U,
+                                       0x02U, 0x00U, 0x36U, 0x00U, 0x00U,  0x02U, 0x00U, 0x3AU, 0x00U, 0x55U,
+                                       0x02U, 0x00U, 0x2AU, 0x00U, 0x00U, 0x06U, 0x01U, 0xD7U,  0x02U, 0x00U, 0x2BU, 0x00U, 0x00U, 0x00U, 0x01U, 0xD1U,
+                                       0x32U, 0x00U, 0x2CU, 0x00U };
+  const std::uint8_t* w = io_stub::written();
+  CHECK_EQ(find_bytes(w, sizeof(init), init, sizeof(init)), 0L);
+  CHECK_EQ(w[60U + 516U], 0x32U); CHECK_EQ(w[60U + 516U + 2U], 0x3CU);
+  CHECK_EQ(io_stub::delay_total(), 120U);
+  CHECK_EQ(io_stub::write_calls(), 11U + 849U + 2U);
+  // one changed line: two lines are sent, the pixel has the high byte first
+  dc d(oled);
+  io_stub::clear();
+  d.plot({ 0, 7 }, color::red);
+  w = io_stub::written();
+  REQUIRE(io_stub::written_size() == 8U + 8U + 4U * 4U + 2U * 466U * 2U);
+  CHECK_EQ(w[13], 0x06U); CHECK_EQ(w[15], 0x07U);
+  CHECK_EQ(w[16U + 4U + 512U], 0x32U);
+  CHECK_EQ(w[16U + 4U + 512U + 4U + (466U - 256U) * 2U], 0xF8U);
+  CHECK_EQ(d.pixel_get({ 0, 7 }), color::RGB565_to_color(0xF800U));
+  // nothing changed: nothing is sent
+  io_stub::clear();
+  d.present_lock();
+  d.present_lock(false);
+  CHECK_EQ(io_stub::written_size(), 0U);
+  oled.display_brightness(0x40U);
+  oled.display_enable(false);
+  static const std::uint8_t control[] = { 0x02U, 0x00U, 0x51U, 0x00U, 0x40U, 0x02U, 0x00U, 0x28U, 0x00U };
+  REQUIRE(io_stub::written_size() == sizeof(control));
+  CHECK_EQ(find_bytes(io_stub::written(), sizeof(control), control, sizeof(control)), 0L);
+  // without a buffer nothing is drawn, the controller is set up all the same
+  static head::AMOLED<head::AMOLED_SH8601, 368, 448> no_buffer(nullptr);
+  io_stub::clear();
+  no_buffer.init();
+  dc dn(no_buffer);
+  dn.plot({ 1, 1 }, color::red);
+  CHECK_EQ(dn.pixel_get({ 1, 1 }), color::none);
+  CHECK_EQ(io_stub::write_calls(), 5U + 2U + 2U);
+  static const std::uint8_t sh_init[] = { 0x02U, 0x00U, 0x11U, 0x00U,  0x02U, 0x00U, 0x13U, 0x00U,  0x02U, 0x00U, 0x35U, 0x00U, 0x00U,
+                                          0x02U, 0x00U, 0x53U, 0x00U, 0x20U,  0x02U, 0x00U, 0x58U, 0x00U, 0x00U };
+  CHECK_EQ(find_bytes(io_stub::written(), io_stub::written_size(), sh_init, sizeof(sh_init)), 0L);
+  // the buffer is taken away after the drawing: nothing is sent
+  d.present_lock();
+  d.plot({ 1, 1 }, color::red);
+  oled.set_buffer(nullptr);
+  io_stub::clear();
+  d.present_lock(false);
+  CHECK_EQ(io_stub::write_calls(), 0U);
+  // the other init tables: memory writes of the SPI enabled (C4h 80h), page 0 at the end
+  static const std::uint8_t wram[10] = { 0x02U, 0x00U, 0xFEU, 0x00U, 0x00U, 0x02U, 0x00U, 0xC4U, 0x00U, 0x80U };
+  static head::AMOLED<head::AMOLED_RM67162, 536, 240, drv::orientation_90> rm(nullptr);
+  io_stub::clear();
+  rm.init();
+  CHECK(find_bytes(io_stub::written(), 90U, wram, 10U) >= 0L);
+  // the panel supplies on the vendor pages (values of LilyGO)
+  static const std::uint8_t rm_supply[] = { 0x02U, 0x00U, 0xFEU, 0x00U, 0x05U,  0x02U, 0x00U, 0x05U, 0x00U, 0x05U,
+                                            0x02U, 0x00U, 0xFEU, 0x00U, 0x01U,  0x02U, 0x00U, 0x73U, 0x00U, 0x25U };
+  CHECK_EQ(find_bytes(io_stub::written(), 90U, rm_supply, sizeof(rm_supply)), 9L);
+  static head::AMOLED<head::AMOLED_RM690B0, 450, 600, drv::orientation_0, 16U> rm6(nullptr);
+  io_stub::clear();
+  rm6.init();
+  static const std::uint8_t page20[] = { 0x02U, 0x00U, 0xFEU, 0x00U, 0x20U,  0x02U, 0x00U, 0x26U, 0x00U, 0x0AU,  0x02U, 0x00U, 0x24U, 0x00U, 0x80U,
+                                         0x02U, 0x00U, 0x5AU, 0x00U, 0x51U,  0x02U, 0x00U, 0x5BU, 0x00U, 0x2EU,  0x02U, 0x00U, 0xFEU, 0x00U, 0x00U,
+                                         0x02U, 0x00U, 0xC2U, 0x00U, 0x00U };
+  CHECK_EQ(find_bytes(io_stub::written(), 90U, page20, sizeof(page20)), 0L);
+  CHECK_EQ(io_stub::delay_total(), 130U);
+}
+
+
 TEST_CASE(heads_SSD1351)
 {
   io_stub::clear();
@@ -2285,6 +2363,9 @@ TEST_CASE(heads_density)
   { head::SSD1327<> h(nullptr);                                                        check_facts(h, 128U, 128U, 127U); }
   { head::SSD1327<128, 128, drv::orientation_0, head::SSD1327_I2C, 0U, 0U, 0x7FU, 121U> h(nullptr);
                                                                                        check_facts(h, 128U, 128U, 121U); }
+  { head::AMOLED<head::AMOLED_RM67162, 240, 536> h(nullptr);                           check_facts(h, 240U, 536U, 127U); }
+  { head::AMOLED<head::AMOLED_RM67162, 240, 536, drv::orientation_0, 0U, 0U, 307U> h(nullptr);
+                                                                                       check_facts(h, 240U, 536U, 307U); }
   { head::JD79667<> h(nullptr);                                                        check_facts(h, 200U, 384U, 127U); }
   { head::JD79667<200, 384, drv::orientation_0, 25000U, 200U> h(nullptr);              check_facts(h, 200U, 384U, 200U); }
   { head::IT8951<32, 16> h(nullptr);                                                   check_facts(h, 32U, 16U, 127U); }
