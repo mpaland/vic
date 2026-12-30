@@ -414,6 +414,25 @@ public:
 
 
   /**
+   * Set the screen offset (display start line), along the 128 rows of the panel
+   * \param position Memory position shown at the left / top edge, only y is possible, only x in the 90 / 270 orientations
+   * \return False for the other direction and for panels with less than 128 rows: the controller wraps around at the end of its RAM
+   */
+  virtual bool set_offset(vertex_type position)
+  {
+    const bool mirror_y = (Orientation == orientation_0m)  || (Orientation == orientation_180) ||     // see to_phys()
+                          (Orientation == orientation_270) || (Orientation == orientation_90m);
+    std::uint16_t line = 0U;
+    if ((PHYS_Y != 128U) || !offset_line(position, ROTATED, mirror_y, line)) {
+      return false;
+    }
+    const std::uint8_t cmds[] = { CMD_START_LINE, static_cast<std::uint8_t>(line) };
+    write_cmds(cmds, sizeof(cmds));
+    return true;
+  }
+
+
+  /**
    * Set the contrast current
    * \param level 0: minimum; 255: maximum
    */

@@ -99,6 +99,7 @@ public:
     , window_(0)
     , image_(nullptr)
     , wm_delete_(0)
+    , offset_({ 0, 0 })
   {
     // create the (zoomed) frame buffer
     frame_buffer_ = new std::uint32_t[stride_ * Screen_Size_Y * zoom_y];
@@ -204,6 +205,17 @@ public:
   }
 
 
+  /**
+   * Set the screen offset, any position is possible. It is visible with the next present()
+   * \param position Memory position shown at the left / top edge of the screen
+   */
+  virtual bool set_offset(vertex_type position)
+  {
+    offset_ = offset_modulo(position);
+    return true;
+  }
+
+
   ///////////////////////////////////////////////////////////////////////////////
   // C O M M O N  F U N C T I O N S
   //
@@ -242,11 +254,18 @@ protected:
       }
     }
 
-    // copy the viewport to the window
+    // copy the viewport to the window: one part, up to four with a screen offset
     const vertex_type vp = viewport_get();
-    ::XPutImage(display_, window_, DefaultGC(display_, DefaultScreen(display_)), image_,
-                vp.x * zoom_x_, vp.y * zoom_y_, 0, 0,
-                static_cast<unsigned int>(viewport_width() * zoom_x_), static_cast<unsigned int>(viewport_height() * zoom_y_));
+    const rect_type view = { vp.x, vp.y, static_cast<std::int16_t>(vp.x + viewport_width()), static_cast<std::int16_t>(vp.y + viewport_height()) };
+    rect_type   src;
+    vertex_type dst;
+    for (std::uint_fast8_t part = 0U; part < 4U; ++part) {
+      if (offset_part(part, offset_, view, src, dst)) {
+        ::XPutImage(display_, window_, DefaultGC(display_, DefaultScreen(display_)), image_,
+                    src.left * zoom_x_, src.top * zoom_y_, dst.x * zoom_x_, dst.y * zoom_y_,
+                    static_cast<unsigned int>(src.width() * zoom_x_), static_cast<unsigned int>(src.height() * zoom_y_));
+      }
+    }
     ::XFlush(display_);
   }
 
@@ -308,6 +327,7 @@ private:
   Window              window_;          // output window
   XImage*             image_;           // image of the frame buffer
   Atom                wm_delete_;       // WM_DELETE_WINDOW protocol atom
+  vertex_type         offset_;          // screen offset
 };
 
 } // namespace head

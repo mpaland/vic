@@ -65,6 +65,8 @@ Other formats are rejected with a `static_assert`. `plane_size()` returns the by
   `cls()` and nothing has to be transferred.
 - `init()`, `shutdown()`, `is_graphic()` and the display controls (`display_enable()`, `display_brightness()`,
   `display_contrast()`) are forwarded to the bound head. `init()` of the framebuffer initializes the display.
+- `set_offset()` is always possible: the bound head does it if it can, then only changed pixels are transferred. Else the
+  framebuffer sends the whole plane shifted with the next `present()`.
 
 Since `present()` is called after every primitive, collect a frame with `dc.present_lock()` to get one transfer of
 the combined dirty rect.

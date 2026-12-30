@@ -135,6 +135,8 @@ class ILI9325 final : public drv
   // orientation: the GRAM is always 240 x 320 (columns x lines), the screen size is the logical size
   static const bool ROTATED = (Orientation == orientation_90)  || (Orientation == orientation_270) ||
                               (Orientation == orientation_90m) || (Orientation == orientation_270m);
+  static const bool MIRROR_Y = (Orientation == orientation_0m)  || (Orientation == orientation_180) ||       // see to_gram()
+                               (Orientation == orientation_270) || (Orientation == orientation_90m);
   static const std::uint16_t GRAM_SIZE_X = ROTATED ? Screen_Size_Y : Screen_Size_X;   // GRAM columns, 240
   static const std::uint16_t GRAM_SIZE_Y = ROTATED ? Screen_Size_X : Screen_Size_Y;   // GRAM lines, 320
 
@@ -538,6 +540,23 @@ public:
   virtual void display_enable(bool enable = true)
   {
     write_reg(REG_DISP_CTRL1, enable ? 0x0133U : 0x0000U);  // DTE = 1, GON = 1, D[1:0] = 11, BASEE = 1
+  }
+
+
+  /**
+   * Set the screen offset (vertical scroll of the base image), along the 320 lines of the GRAM
+   * \param position Memory position shown at the left / top edge, only y is possible, only x in the 90 / 270 orientations
+   * \return False for the other direction and for panels with less than 320 lines
+   */
+  virtual bool set_offset(vertex_type position)
+  {
+    std::uint16_t line = 0U;
+    if ((GRAM_SIZE_Y != 320U) || !offset_line(position, ROTATED, MIRROR_Y, line)) {
+      return false;
+    }
+    write_reg(REG_GATE_SCAN_CTRL3, line);       // VL: scroll amount in lines
+    write_reg(REG_GATE_SCAN_CTRL2, 0x0003);     // REV = 1, VLE = 1: scrolling on
+    return true;
   }
 
 

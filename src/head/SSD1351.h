@@ -427,6 +427,24 @@ public:
 
 
   /**
+   * Set the screen offset (display start line), along the 128 rows of the panel
+   * \param position Memory position shown at the left / top edge, only y is possible, only x in the 90 / 270 orientations
+   * \return False for the other direction and for the 128 x 96 panels: the controller wraps around at the end of its RAM
+   */
+  virtual bool set_offset(vertex_type position)
+  {
+    // the orientation mirrors the COM outputs, not the RAM rows, so the start line is always the first row
+    std::uint16_t line = 0U;
+    if ((RAM_SIZE_Y != 128U) || !offset_line(position, ROTATED, false, line)) {
+      return false;
+    }
+    const std::uint8_t start = static_cast<std::uint8_t>(line);
+    write_cmd(CMD_START_LINE, &start, 1U);
+    return true;
+  }
+
+
+  /**
    * Set the brightness (master contrast, 16 steps)
    */
   virtual void display_brightness(std::uint8_t level)

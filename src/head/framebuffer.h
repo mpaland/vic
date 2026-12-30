@@ -95,6 +95,7 @@ public:
     , head_(head)
     , plane_active_(0U)
     , plane_display_(0U)
+    , offset_({ 0, 0 })
   {
     for (std::size_t p = 0U; p < Plane_Count; ++p) {
       clear_plane(p, color::none);
@@ -157,7 +158,7 @@ public:
     if (plane_display_ != plane) {
       plane_display_ = plane;
       // the whole plane has to be transferred
-      dirty_[plane] = { 0, 0, static_cast<std::int16_t>(Screen_Size_X), static_cast<std::int16_t>(Screen_Size_Y) };
+      dirty_all(plane);
       present();
     }
     return true;
@@ -252,6 +253,27 @@ public:
   }
 
 
+  /**
+   * Set the screen offset, any position is possible
+   * The bound head does it if it can, only the changed pixels are transferred then. Else the framebuffer does it: every new
+   * offset transfers the whole plane with the next present()
+   * \param position Memory position shown at the left / top edge of the screen
+   */
+  virtual bool set_offset(vertex_type position)
+  {
+    vertex_type own = { 0, 0 };
+    if (!head_.set_offset(position)) {
+      own = offset_modulo(position);
+      (void)head_.set_offset({ 0, 0 });     // it may still have an offset in the direction which it supports
+    }
+    if (offset_ != own) {
+      offset_ = own;
+      dirty_all(plane_display_);
+    }
+    return true;
+  }
+
+
   ///////////////////////////////////////////////////////////////////////////////
   // C O M M O N  F U N C T I O N S
   //
@@ -278,18 +300,24 @@ protected:
   {
     rect_type& d = dirty_[plane_display_];
     if (!d.empty()) {
-      // a head that takes the storage format of the plane gets the rect as it is, with one transfer (blit_raw);
-      // any other head gets it converted to ARGB, in pieces of a line
-      const std::size_t first = (static_cast<std::size_t>(d.top) * Screen_Size_X + static_cast<std::size_t>(d.left)) * PIXEL_BYTES;
-      if ((Format == color::format_L1) ||
-          !head_.blit_raw(d, &buffer_[plane_display_][first], static_cast<std::size_t>(Screen_Size_X) * PIXEL_BYTES, Format)) {
-        for (std::int16_t y = d.top; y < d.bottom; ++y) {
-          for (std::int16_t x = d.left; x < d.right; x = static_cast<std::int16_t>(x + static_cast<std::int16_t>(LINE_PIXELS))) {
-            const std::size_t n = static_cast<std::size_t>(d.right - x) < LINE_PIXELS ? static_cast<std::size_t>(d.right - x) : LINE_PIXELS;
-            for (std::size_t i = 0U; i < n; ++i) {
-              line_[i] = load(plane_display_, static_cast<std::size_t>(y) * Screen_Size_X + static_cast<std::size_t>(x) + i);
+      if (offset_ == vertex_type({ 0, 0 })) {
+        transfer(d, { d.left, d.top });
+      }
+      else {
+        // an own screen offset: the dirty part of every part of the picture goes to its place on the screen
+        const rect_type view = { 0, 0, static_cast<std::int16_t>(Screen_Size_X), static_cast<std::int16_t>(Screen_Size_Y) };
+        rect_type   src;
+        vertex_type dst;
+        for (std::uint_fast8_t part = 0U; part < 4U; ++part) {
+          if (offset_part(part, offset_, view, src, dst)) {
+            const vertex_type shift = { static_cast<std::int16_t>(dst.x - src.left), static_cast<std::int16_t>(dst.y - src.top) };
+            if (src.left   < d.left)   { src.left   = d.left; }
+            if (src.top    < d.top)    { src.top    = d.top; }
+            if (src.right  > d.right)  { src.right  = d.right; }
+            if (src.bottom > d.bottom) { src.bottom = d.bottom; }
+            if ((src.left < src.right) && (src.top < src.bottom)) {
+              transfer(src, { static_cast<std::int16_t>(src.left + shift.x), static_cast<std::int16_t>(src.top + shift.y) });
             }
-            head_.blit({ x, y, static_cast<std::int16_t>(x + static_cast<std::int16_t>(n)), static_cast<std::int16_t>(y + 1) }, line_, n);
           }
         }
       }
@@ -429,6 +457,42 @@ protected:
 
 private:
 
+  /**
+   * Transfer a rect of the display plane to the bound head
+   * \param src Rect in the plane
+   * \param dst Left / top position on the head
+   */
+  void transfer(const rect_type& src, vertex_type dst)
+  {
+    // a head that takes the storage format of the plane gets the rect as it is, with one transfer (blit_raw);
+    // any other head gets it converted to ARGB, in pieces of a line
+    const rect_type r = { dst.x, dst.y, static_cast<std::int16_t>(dst.x + src.width()), static_cast<std::int16_t>(dst.y + src.height()) };
+    const std::size_t first = (static_cast<std::size_t>(src.top) * Screen_Size_X + static_cast<std::size_t>(src.left)) * PIXEL_BYTES;
+    if ((Format != color::format_L1) &&
+        head_.blit_raw(r, &buffer_[plane_display_][first], static_cast<std::size_t>(Screen_Size_X) * PIXEL_BYTES, Format)) {
+      return;
+    }
+    std::size_t row = static_cast<std::size_t>(src.top) * Screen_Size_X + static_cast<std::size_t>(src.left);
+    for (std::int16_t y = r.top; y < r.bottom; ++y, row += Screen_Size_X) {
+      std::size_t idx = row;
+      for (std::int16_t x = r.left; x < r.right; x = static_cast<std::int16_t>(x + static_cast<std::int16_t>(LINE_PIXELS))) {
+        const std::size_t n = static_cast<std::size_t>(r.right - x) < LINE_PIXELS ? static_cast<std::size_t>(r.right - x) : LINE_PIXELS;
+        for (std::size_t i = 0U; i < n; ++i) {
+          line_[i] = load(plane_display_, idx++);
+        }
+        head_.blit({ x, y, static_cast<std::int16_t>(x + static_cast<std::int16_t>(n)), static_cast<std::int16_t>(y + 1) }, line_, n);
+      }
+    }
+  }
+
+
+  // the whole plane has to be transferred
+  inline void dirty_all(std::size_t plane)
+  {
+    dirty_[plane] = { 0, 0, static_cast<std::int16_t>(Screen_Size_X), static_cast<std::int16_t>(Screen_Size_Y) };
+  }
+
+
   // store a pixel in the plane storage format
   inline void store(std::size_t plane, std::size_t idx, color::value_type color)
   {
@@ -516,6 +580,7 @@ private:
   drv&              head_;                               // bound head
   std::size_t       plane_active_;                       // drawing plane
   std::size_t       plane_display_;                      // displayed plane
+  vertex_type       offset_;                             // screen offset of the framebuffer, 0 / 0 if the bound head does it
 };
 
 } // namespace head

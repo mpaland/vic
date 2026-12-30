@@ -618,6 +618,94 @@ public:
     (void)level;
   }
 
+
+  /**
+   * Set the screen offset: the display shows its picture memory from this position on and wraps around at the end
+   * This is the scrolling of the display controller. Drawing goes on in memory coordinates and nothing is copied: to scroll
+   * by some pixels, set the offset and draw only the part that came into view. An offset of { 0, 0 } is the normal picture.
+   * The new offset is visible with the next present() at the latest.
+   * \param position Memory position which is shown at the left / top edge of the screen, taken modulo the screen size
+   * \return False if the head can't do this at all (the default) or not in this direction. The offset is unchanged then
+   */
+  virtual bool set_offset(vertex_type position)
+  {
+    (void)position;
+    return false;
+  }
+
+
+  ///////////////////////////////////////////////////////////////////////////////
+  // H E L P E R S   F O R   T H E   S C R E E N   O F F S E T   O F   A   H E A D
+  //
+
+protected:
+
+  /**
+   * Get an offset in the range of the screen
+   * \param position Any position, also negative
+   * \return Position modulo the screen size
+   */
+  inline vertex_type offset_modulo(vertex_type position) const
+  {
+    const std::int32_t x = position.x % static_cast<std::int32_t>(screen_size_x_);
+    const std::int32_t y = position.y % static_cast<std::int32_t>(screen_size_y_);
+    return { static_cast<std::int16_t>(x < 0 ? x + screen_size_x_ : x), static_cast<std::int16_t>(y < 0 ? y + screen_size_y_ : y) };
+  }
+
+
+  /**
+   * For controllers with a display start line: get the memory line which has to be shown first
+   * \param position Offset of the screen
+   * \param along_x True if the lines of the controller are the columns of the (rotated) screen
+   * \param mirror True if the logical position 0 is the last memory line, so if the head mirrors the memory address.
+   *               False if the controller mirrors the output of the lines only
+   * \param line Resulting memory line, 0 .. screen size - 1, unchanged if the offset is not possible
+   * \return False if the offset has a part in the other direction
+   */
+  inline bool offset_line(vertex_type position, bool along_x, bool mirror, std::uint16_t& line) const
+  {
+    const vertex_type o = offset_modulo(position);
+    if ((along_x ? o.y : o.x) != 0) {
+      return false;
+    }
+    const std::uint16_t pos = static_cast<std::uint16_t>(along_x ? o.x : o.y);
+    line = (mirror && (pos != 0U)) ? static_cast<std::uint16_t>((along_x ? screen_size_x_ : screen_size_y_) - pos) : pos;
+    return true;
+  }
+
+
+  /**
+   * For heads with the picture in RAM: the screen with an offset consists of up to four parts of the picture
+   * \param index Part 0 .. 3
+   * \param position Offset of the screen, in the range of the screen (offset_modulo())
+   * \param view Visible part of the screen, right and bottom are outside
+   * \param source Resulting part of the picture, right and bottom are outside
+   * \param destination Resulting left / top position of the part, relative to the view
+   * \return False if this part is empty
+   */
+  inline bool offset_part(std::uint_fast8_t index, vertex_type position, const rect_type& view, rect_type& source, vertex_type& destination) const
+  {
+    // the first part of an axis is shown from 0 on, the second one is the wrapped around begin of the picture
+    const bool wrap_x = (index & 1U) != 0U, wrap_y = (index & 2U) != 0U;
+    const std::int32_t shift_x = wrap_x ? position.x - static_cast<std::int32_t>(screen_size_x_) : position.x;   // picture = screen + shift
+    const std::int32_t shift_y = wrap_y ? position.y - static_cast<std::int32_t>(screen_size_y_) : position.y;
+    std::int32_t left   = wrap_x ? -shift_x : 0;
+    std::int32_t top    = wrap_y ? -shift_y : 0;
+    std::int32_t right  = static_cast<std::int32_t>(screen_size_x_) - (wrap_x ? 0 : shift_x);
+    std::int32_t bottom = static_cast<std::int32_t>(screen_size_y_) - (wrap_y ? 0 : shift_y);
+    if (left   < view.left)   { left   = view.left; }
+    if (top    < view.top)    { top    = view.top; }
+    if (right  > view.right)  { right  = view.right; }
+    if (bottom > view.bottom) { bottom = view.bottom; }
+    if ((left >= right) || (top >= bottom)) {
+      return false;
+    }
+    source      = { static_cast<std::int16_t>(left + shift_x),  static_cast<std::int16_t>(top + shift_y),
+                    static_cast<std::int16_t>(right + shift_x), static_cast<std::int16_t>(bottom + shift_y) };
+    destination = { static_cast<std::int16_t>(left - view.left), static_cast<std::int16_t>(top - view.top) };
+    return true;
+  }
+
 };
 
 } // namespace vic

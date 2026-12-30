@@ -110,6 +110,8 @@ class ST7565 final : public drv
   // physical panel
   static const bool          ROTATED = (Orientation == orientation_90)  || (Orientation == orientation_270) ||
                                        (Orientation == orientation_90m) || (Orientation == orientation_270m);
+  static const bool          MIRROR_Y = (Orientation == orientation_0m)  || (Orientation == orientation_180) ||     // see to_phys()
+                                        (Orientation == orientation_270) || (Orientation == orientation_90m);
   static const std::uint16_t PHYS_X  = ROTATED ? Screen_Size_Y : Screen_Size_X;   // columns
   static const std::uint16_t PHYS_Y  = ROTATED ? Screen_Size_X : Screen_Size_Y;   // rows
   static const std::size_t   PAGES   = PHYS_Y / 8U;
@@ -362,6 +364,22 @@ public:
   virtual void display_enable(bool enable = true)
   {
     write_cmd(enable ? CMD_DISPLAY_ON : CMD_DISPLAY_OFF);
+  }
+
+
+  /**
+   * Set the screen offset (display start line), along the 64 rows of the panel
+   * \param position Memory position shown at the left / top edge, only y is possible, only x in the 90 / 270 orientations
+   * \return False for the other direction and for panels with less than 64 rows: the controller wraps around at the end of its RAM
+   */
+  virtual bool set_offset(vertex_type position)
+  {
+    std::uint16_t line = 0U;
+    if ((PHYS_Y != 64U) || !offset_line(position, ROTATED, MIRROR_Y, line)) {
+      return false;
+    }
+    write_cmd(static_cast<std::uint8_t>(CMD_START_LINE | line));
+    return true;
   }
 
 

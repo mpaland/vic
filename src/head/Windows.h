@@ -79,6 +79,7 @@ public:
   std::uint8_t  zoom_y_;            // y zoom factor of output window
 
   std::uint32_t*  frame_buffer_;    // frame buffer for fast drawing
+  vertex_type     offset_;          // screen offset
 
 
   /**
@@ -104,6 +105,7 @@ public:
     , window_y_(window_y)
     , zoom_x_(zoom_x)
     , zoom_y_(zoom_y)
+    , offset_({ 0, 0 })
   {
     // create the frame buffer
     frame_buffer_ = static_cast<std::uint32_t*>(new std::uint32_t[Screen_Size_X * zoom_x * Screen_Size_Y * zoom_y]);
@@ -167,6 +169,17 @@ public:
   }
 
 
+  /**
+   * Set the screen offset, any position is possible. It is visible with the next present()
+   * \param position Memory position shown at the left / top edge of the screen
+   */
+  virtual bool set_offset(vertex_type position)
+  {
+    offset_ = offset_modulo(position);
+    return true;
+  }
+
+
   ///////////////////////////////////////////////////////////////////////////////
   // C O M M O N  F U N C T I O N S
   //
@@ -196,7 +209,16 @@ protected:
     HDC hDC = ::GetDC(hwnd_);
     HBITMAP hbmp = ::CreateBitmap(Screen_Size_X * zoom_x_, Screen_Size_Y * zoom_y_, 1U, 32U, (const void*)frame_buffer_);
     ::SelectObject(hmemdc_, hbmp);
-    ::BitBlt(hDC, viewport_get().x * zoom_x_, viewport_get().y * zoom_y_, viewport_width() * zoom_x_,viewport_height() * zoom_y_, hmemdc_, 0, 0, SRCCOPY);
+    // the picture consists of one part, up to four with a screen offset
+    const rect_type view = { 0, 0, static_cast<std::int16_t>(viewport_width()), static_cast<std::int16_t>(viewport_height()) };
+    rect_type   src;
+    vertex_type dst;
+    for (std::uint_fast8_t part = 0U; part < 4U; ++part) {
+      if (offset_part(part, offset_, view, src, dst)) {
+        ::BitBlt(hDC, (viewport_get().x + dst.x) * zoom_x_, (viewport_get().y + dst.y) * zoom_y_, src.width() * zoom_x_, src.height() * zoom_y_,
+                 hmemdc_, src.left * zoom_x_, src.top * zoom_y_, SRCCOPY);
+      }
+    }
     ::ReleaseDC(hwnd_, hDC);
     ::DeleteObject(hbmp);
   }

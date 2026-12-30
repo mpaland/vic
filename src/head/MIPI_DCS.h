@@ -395,7 +395,9 @@ class MIPI_DCS final : public drv
   static const std::uint8_t CMD_RASET               = 0x2BU;    // row address set
   static const std::uint8_t CMD_RAMWR               = 0x2CU;    // memory write
   static const std::uint8_t CMD_RAMRD               = 0x2EU;    // memory read
+  static const std::uint8_t CMD_VSCRDEF             = 0x33U;    // vertical scrolling definition
   static const std::uint8_t CMD_MADCTL              = 0x36U;    // memory access control
+  static const std::uint8_t CMD_VSCRSADD            = 0x37U;    // vertical scrolling start address
   static const std::uint8_t CMD_COLMOD              = 0x3AU;    // pixel format
   static const std::uint8_t CMD_WRDISBV             = 0x51U;    // write display brightness
   static const std::uint8_t CMD_WRCTRLD             = 0x53U;    // write control display (brightness control on)
@@ -440,6 +442,23 @@ class MIPI_DCS final : public drv
   // the ST7735, JD9853, NV3007 and GC9107 have no brightness commands (51h / 53h), 53h is a timing register of the NV3007
   static const bool HAS_BRIGHTNESS = (Controller != MIPI_DCS_ST7735) && (Controller != MIPI_DCS_JD9853) && !IS_NV3007 && !IS_GC9107;
 
+  // screen offset (33h / 37h): it moves the lines of the GRAM, these are the logical columns if MV exchanges the axes. The
+  // panel can be smaller than the GRAM, the lines beside it are the fixed areas. The ST7735 has no scrolling
+  static const std::uint16_t GRAM_LINES = (Controller == MIPI_DCS_ST7735) ? 0U :
+                                          (Controller == MIPI_DCS_GC9A01) ? 240U :
+                                          (Controller == MIPI_DCS_GC9107) ? 160U :
+                                          ((Controller == MIPI_DCS_ILI9342C) || (Controller == MIPI_DCS_ILI9342E)) ? 240U :
+                                          ((Controller == MIPI_DCS_ILI9488)  || (Controller == MIPI_DCS_ST7796))   ? 480U :
+                                          IS_NV3007 ? 428U : 320U;
+  static const bool          LINES_X      = (MADCTL & MADCTL_MV) != 0U;                     // the lines are the logical columns
+  static const bool          LINES_MIRROR = (MADCTL & MADCTL_MY) != 0U;                     // logical 0 is the last line
+  static const std::uint16_t PANEL_LINES  = LINES_X ? Screen_Size_X : Screen_Size_Y;
+  // the scrolling area of the GC9107 is the panel, 128 or 160 lines (GM pins), wherever it starts in the address range
+  static const std::uint16_t PANEL_START  = IS_GC9107 ? 0U : (LINES_X ? Offset_X : Offset_Y);
+  static const bool          HAS_OFFSET   = IS_GC9107 ? ((PANEL_LINES == 128U) || (PANEL_LINES == 160U)) : (PANEL_LINES + PANEL_START <= GRAM_LINES);
+  static const std::uint16_t FIXED_BOTTOM = (!HAS_OFFSET || IS_GC9107) ? 0U : (LINES_MIRROR ? PANEL_START : static_cast<std::uint16_t>(GRAM_LINES - PANEL_START - PANEL_LINES));
+  static const std::uint16_t FIXED_TOP    = (!HAS_OFFSET || IS_GC9107) ? 0U : static_cast<std::uint16_t>(GRAM_LINES - PANEL_LINES - FIXED_BOTTOM);
+
   // vars
   const io::handle_type device_handle_;
   std::uint8_t          stream_[STREAM_PIXELS * PIXEL_BYTES];   // data stream buffer
@@ -448,6 +467,7 @@ class MIPI_DCS final : public drv
     std::int16_t x0, x1, y0, y1;                      // logical address window, inclusive
   } win_;
   vertex_type           pos_;                         // logical position the controller writes next, x < 0 if unknown
+  bool                  scroll_area_;                 // the scrolling area (33h) is set since the last init()
 
 public:
 
@@ -473,6 +493,7 @@ public:
     , stream_idx_(0U)
     , win_({ 0, 0, 0, 0 })
     , pos_({ -1, -1 })
+    , scroll_area_(false)
   { }
 
 
@@ -513,6 +534,7 @@ public:
     write_cmd(CMD_COLMOD, &colmod, 1U);
     write_cmd(Invert ? CMD_INVON : CMD_INVOFF, nullptr, 0U);
     pos_ = { -1, -1 };
+    scroll_area_ = false;
 
     cls();
   }
@@ -786,6 +808,35 @@ public:
   void display_inverse(bool inverse)
   {
     write_cmd((inverse != Invert) ? CMD_INVON : CMD_INVOFF, nullptr, 0U);
+  }
+
+
+  /**
+   * Set the screen offset (vertical scrolling 33h / 37h), along the lines of the GRAM: that is left / right in the landscape
+   * orientations of the portrait panels, up / down in portrait. On the landscape GRAM of the ILI9342 it is the other way round
+   * The datasheets of the GC9107, ILI9488, ST7789 and ST7796 recommend no landscape orientation (MV) for writes while scrolling
+   * \param position Memory position shown at the left / top edge, only the direction of the GRAM lines is possible
+   * \return False for the other direction and for the ST7735, which has no scrolling
+   */
+  virtual bool set_offset(vertex_type position)
+  {
+    std::uint16_t line = 0U;
+    if (!HAS_OFFSET || !offset_line(position, LINES_X, LINES_MIRROR, line)) {
+      return false;
+    }
+    if (!scroll_area_) {
+      // top fixed area, scrolling area and bottom fixed area, the sum has to be the number of GRAM lines (the GC9A01 has no
+      // parameter for the bottom area)
+      const std::uint8_t area[6] = { static_cast<std::uint8_t>(FIXED_TOP    >> 8U), static_cast<std::uint8_t>(FIXED_TOP    & 0xFFU),
+                                     static_cast<std::uint8_t>(PANEL_LINES  >> 8U), static_cast<std::uint8_t>(PANEL_LINES  & 0xFFU),
+                                     static_cast<std::uint8_t>(FIXED_BOTTOM >> 8U), static_cast<std::uint8_t>(FIXED_BOTTOM & 0xFFU) };
+      write_cmd(CMD_VSCRDEF, area, (Controller == MIPI_DCS_GC9A01) ? 4U : 6U);
+      scroll_area_ = true;
+    }
+    line = static_cast<std::uint16_t>(line + FIXED_TOP);
+    const std::uint8_t start[2] = { static_cast<std::uint8_t>(line >> 8U), static_cast<std::uint8_t>(line & 0xFFU) };
+    write_cmd(CMD_VSCRSADD, start, 2U);
+    return true;
   }
 
 

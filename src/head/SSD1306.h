@@ -614,6 +614,41 @@ public:
 
 
   /**
+   * Set the screen offset (display start line)
+   * The start line moves the 64 rows of the panel, on the SH1107 its 128 columns
+   * \param position Memory position shown at the left / top edge. Only y is possible, only x in the 90 / 270 orientations,
+   *                 on the SH1107 it is the other way round
+   * \return False for the other direction and for panels with less than 64 rows (SH1107: 128 columns): the controller wraps
+   *         around at the end of its RAM
+   */
+  virtual bool set_offset(vertex_type position)
+  {
+    // an orientation of the controller mirrors the COM outputs, so the start line is always the first row. An orientation in
+    // software mirrors the RAM address
+    const bool mirror_x = (Orientation == orientation_180) || (Orientation == orientation_180m) || (Orientation == orientation_90)  || (Orientation == orientation_90m);
+    const bool mirror_y = (Orientation == orientation_0m)  || (Orientation == orientation_180)  || (Orientation == orientation_270) || (Orientation == orientation_90m);
+    std::uint16_t line = 0U;
+    if (SH1107) {
+      if ((PHYS_X != 128U) || !offset_line(position, !ROTATED, mirror_x, line)) {
+        return false;
+      }
+    }
+    else if ((PHYS_Y != 64U) || !offset_line(position, ROTATED, SOFT && mirror_y, line)) {
+      return false;
+    }
+    write_begin(false);
+    if (SH1107) {
+      write_cmd(CMD_SH1107_START_LINE, static_cast<std::uint8_t>(line));
+    }
+    else {
+      write_cmd(static_cast<std::uint8_t>(CMD_DISPLAY_START_LINE | line));
+    }
+    write_end();
+    return true;
+  }
+
+
+  /**
    * Set display contrast brightness
    * \param level 0: minimum; 255: maximum
    */

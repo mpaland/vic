@@ -144,6 +144,10 @@ drawing context, see [Write only displays](/vic/design/write-only-displays/).
 | `display_enable(bool)` | 29h / 28h, the GRAM is retained |
 | `display_brightness(level)` | 53h 24h and 51h level, only effective with the backlight on the controller's PWM pin; nothing on the ST7735, JD9853, NV3007 and GC9107 (no brightness commands); lost in sleep in |
 | `display_inverse(bool)` | 21h / 20h relative to the `Invert` default |
+| `set_offset(position)` | vertical scrolling 33h (once after `init()`) and 37h along the GRAM lines: left / right in landscape, up / down in portrait, the other way round on the ILI9342. `false` for the other direction and on the ST7735 |
+
+The datasheets of the GC9107, ILI9488, ST7789 and ST7796 recommend MV = 0 for GRAM writes while scrolling, so no landscape
+orientation. The datasheet of the NV3007 has no such restriction.
 
 ## Init sequence
 
@@ -154,7 +158,7 @@ of `io::init()`; ST7735, ST7789, ST7796 and JD9853 start with SWRESET. `shutdown
 120 ms until sleep is reached.
 
 :::caution
-Not covered: partial and scroll modes, the tearing effect line, the RGB interface, 24 bit formats and the 3 wire
+Not covered: partial mode, fixed areas beside the scrolling area, the tearing effect line, the RGB interface, 24 bit formats and the 3 wire
 (9 bit) serial interface (an I/O layer may build the 9 bit frames from the option).
 :::
 

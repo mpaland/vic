@@ -52,6 +52,7 @@ All functions are public and const (except `reset_counters()`), they don't modif
 |---|---|
 | `buffer()` | pointer to the raw ARGB buffer, row major |
 | `pixel(vertex)` | color of a pixel, `color::none` outside the screen |
+| `visible(vertex)` | color of a pixel as it is visible, so with the screen offset `set_offset()` |
 | `present_count()` | number of `present()` calls |
 | `cls_count()` | number of `cls()` calls |
 | `pixel_set_count()` | number of accepted (inside the screen) `pixel_set()` calls |

@@ -697,6 +697,7 @@ bool screen_is_inside(vertex_type v) const;  bool viewport_is_inside(vertex_type
 void display_enable(bool enable = true);
 void display_brightness(std::uint8_t level);
 void display_contrast(std::uint8_t level);
+bool set_offset(vertex_type position);                       // screen offset (hardware scrolling), false if not supported
 std::size_t framebuffer_get_count() const;
 bool framebuffer_set_access(std::size_t plane);
 bool framebuffer_set_display(std::size_t plane, std::uint8_t alpha = 0);

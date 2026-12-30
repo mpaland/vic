@@ -99,6 +99,7 @@ public:
     , window_(nullptr)
     , renderer_(nullptr)
     , texture_(nullptr)
+    , offset_({ 0, 0 })
   { }
 
 
@@ -186,6 +187,17 @@ public:
   }
 
 
+  /**
+   * Set the screen offset, any position is possible. It is visible with the next present()
+   * \param position Memory position shown at the left / top edge of the screen
+   */
+  virtual bool set_offset(vertex_type position)
+  {
+    offset_ = offset_modulo(position);
+    return true;
+  }
+
+
   ///////////////////////////////////////////////////////////////////////////////
   // C O M M O N  F U N C T I O N S
   //
@@ -227,9 +239,17 @@ protected:
     vp.x = static_cast<std::int16_t>((vp.x < 0) ? 0 : util::min2<int>(vp.x, Screen_Size_X - Viewport_Size_X));
     vp.y = static_cast<std::int16_t>((vp.y < 0) ? 0 : util::min2<int>(vp.y, Screen_Size_Y - Viewport_Size_Y));
 
-    // copy the viewport to the texture and the texture (zoomed) to the window
-    ::SDL_UpdateTexture(texture_, nullptr, &frame_buffer_[static_cast<std::size_t>(vp.y) * Screen_Size_X + static_cast<std::size_t>(vp.x)],
-                        static_cast<int>(Screen_Size_X * sizeof(std::uint32_t)));
+    // copy the viewport to the texture (one part, up to four with a screen offset) and the texture (zoomed) to the window
+    const rect_type view = { vp.x, vp.y, static_cast<std::int16_t>(vp.x + Viewport_Size_X), static_cast<std::int16_t>(vp.y + Viewport_Size_Y) };
+    rect_type   src;
+    vertex_type dst;
+    for (std::uint_fast8_t part = 0U; part < 4U; ++part) {
+      if (offset_part(part, offset_, view, src, dst)) {
+        const SDL_Rect r = { dst.x, dst.y, src.width(), src.height() };
+        ::SDL_UpdateTexture(texture_, &r, &frame_buffer_[static_cast<std::size_t>(src.top) * Screen_Size_X + static_cast<std::size_t>(src.left)],
+                            static_cast<int>(Screen_Size_X * sizeof(std::uint32_t)));
+      }
+    }
     ::SDL_RenderTexture(renderer_, texture_, nullptr, nullptr);
     ::SDL_RenderPresent(renderer_);
   }
@@ -283,6 +303,7 @@ private:
   SDL_Window*         window_;          // output window
   SDL_Renderer*       renderer_;        // renderer of the window
   SDL_Texture*        texture_;         // viewport texture in 0RGB format
+  vertex_type         offset_;          // screen offset
   std::uint32_t       frame_buffer_[static_cast<std::size_t>(Screen_Size_X) * Screen_Size_Y];  // frame buffer in 0RGB format
 };
 

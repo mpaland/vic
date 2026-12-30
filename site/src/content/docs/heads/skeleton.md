@@ -139,6 +139,10 @@ Implement `display_enable()`, `display_brightness()` and `display_contrast()` if
 .. 255, scale them to the controller), delete the rest. Head specific public functions (inverse video, cursor, user
 characters) can be added freely.
 
+Implement `set_offset()` if the controller has a display start line or a scroll address which wraps around at the end of the
+screen: `offset_line()` gets the line from the offset and refuses the other direction. A head with the picture in RAM
+shows it in up to four parts, `offset_part()` calculates them. Delete it if the controller can't do this.
+
 ## 6. Color conversion
 
 vic works with 32 bit ARGB (`color::value_type`). The head converts to its native format with the helpers of

@@ -134,5 +134,9 @@ MIPI_DCS(io::handle_type device);
 - `display_enable()` = 29h / 28h, `display_brightness()` = 53h 24h, 51h level (nothing on the ST7735, JD9853,
   NV3007 and GC9107, they have no brightness commands), `display_inverse()` relative to the panel default, `shutdown()` = 28h, 10h,
   120 ms.
-- Not covered: partial / scroll modes, tearing effect synchronisation, RGB interface, 24 bit formats, the
+- `set_offset()` = 33h (once after `init()`: the panel is the scrolling area, the GRAM lines beside it are the fixed areas, the
+  GC9A01 takes no bottom area) and 37h. With MY the start line counts backwards. On the GC9107 the area is the
+  panel, 128 or 160 lines, wherever it starts in the address range. The GC9107, ILI9488, ST7789 and ST7796 datasheets
+  recommend MV = 0 for memory writes while scrolling. Not on the ST7735, which has no 33h / 37h.
+- Not covered: partial mode, tearing effect synchronisation, RGB interface, 24 bit formats, the
   3 wire (9 bit) serial interface (an io layer may build the 9 bit frames from the option).

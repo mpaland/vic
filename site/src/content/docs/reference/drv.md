@@ -205,6 +205,44 @@ virtual void display_contrast(std::uint8_t level);
 
 Sets the display contrast, 0: minimum, 255: maximum.
 
+### `set_offset()`
+
+```cpp
+virtual bool set_offset(vertex_type position);
+```
+
+Sets the screen offset: the display shows its picture memory from this position on and wraps around at the end. This is
+the scrolling of the display controller, nothing is copied. Drawing goes on in memory coordinates, so to scroll by some
+pixels, set the offset and draw only the part that came into view. The new offset is visible with the next `present()`
+at the latest. `{ 0, 0 }` is the normal picture.
+
+| Parameter | Description |
+|---|---|
+| `position` | Memory position shown at the left / top edge of the screen, taken modulo the screen size |
+
+Returns `false` if the head can't do this at all (the default) or not in this direction, the offset is unchanged then.
+
+```cpp
+// scroll a landscape bar display to the left by two pixels
+x = (x + 2) % bar.screen_width();
+if (bar.set_offset({ x, 0 })) {
+  // the two columns which are at the right edge now, may wrap around in the memory
+  draw_column(dc, (x + bar.screen_width() - 2) % bar.screen_width());
+  draw_column(dc, (x + bar.screen_width() - 1) % bar.screen_width());
+}
+else {
+  draw_all(dc);
+}
+```
+
+| Head | Direction with the panel upright |
+|---|---|
+| `MIPI_DCS` | along the GRAM lines: up / down in portrait, left / right in landscape, the other way round on the ILI9342. Not on the ST7735 |
+| `ILI9325` | the same, along the 320 lines |
+| `SSD1306` (64 rows), `ST7565` (64 rows), `SSD1322`, `SSD1327`, `SSD1351` (128 rows), `SSD1331` | up / down, with `orientation_90` / `270` left / right. The SH1107 (128 columns, head `SSD1306`) the other way round. Panels with fewer rows can't, the controller wraps around at the end of its RAM |
+| `Windows`, `SDL`, `X11`, `memory` | both |
+| `framebuffer` | both: the display behind it does it if it can, else the framebuffer sends its picture with the offset |
+
 ## Orientation
 
 ```cpp

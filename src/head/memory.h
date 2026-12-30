@@ -85,6 +85,7 @@ public:
     , blit_count_(0U)
     , blit_pixels_(0U)
     , cls_color_(color::none)
+    , offset_({ 0, 0 })
   {
     // define the buffer content from the start
     for (std::size_t i = 0U; i < sizeof(frame_buffer_) / sizeof(frame_buffer_[0]); ++i) {
@@ -153,6 +154,17 @@ public:
   }
 
 
+  /**
+   * Get the color of a pixel as it is visible, so with the screen offset
+   * \param vertex Pixel coordinates on the screen
+   * \return Color of pixel in ARGB format, color::none if the vertex is outside the screen
+   */
+  inline color::value_type visible(vertex_type vertex) const
+  {
+    return screen_is_inside(vertex) ? pixel(offset_modulo({ static_cast<std::int16_t>(vertex.x + offset_.x), static_cast<std::int16_t>(vertex.y + offset_.y) })) : color::none;
+  }
+
+
   // number of present() calls
   inline counter_type present_count() const
   { return present_count_; }
@@ -185,6 +197,16 @@ public:
   inline void reset_counters()
   {
     present_count_ = cls_count_ = pixel_set_count_ = oob_count_ = blit_count_ = blit_pixels_ = 0U;
+  }
+
+
+  /**
+   * Set the screen offset, any position is possible. visible() shows the result
+   */
+  virtual bool set_offset(vertex_type position)
+  {
+    offset_ = offset_modulo(position);
+    return true;
   }
 
 
@@ -267,6 +289,7 @@ private:
   counter_type      blit_count_;        // number of blit() calls
   counter_type      blit_pixels_;       // number of pixels written by blit()
   color::value_type cls_color_;         // background color of the last cls()
+  vertex_type       offset_;            // screen offset
 };
 
 } // namespace head

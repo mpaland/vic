@@ -392,6 +392,23 @@ public:
     (void)level;
   }
 
+
+  /**
+   * Set the screen offset: the display shows its picture memory from this position on and wraps around at the end
+   * \param position Memory position which is shown at the left / top edge of the screen
+   * \return False if the display can't do this (in this direction)
+   */
+  virtual bool set_offset(vertex_type position)
+  {
+    // if the controller has a display start line which wraps around at the end of the screen: get the line and send it, like
+    //   std::uint16_t line;
+    //   if (!offset_line(position, false, false, line)) { return false; }
+    //   write_cmd(CMD_START_LINE, line);
+    //   return true;
+    // Or remove this function if the controller has no such function
+    return drv::set_offset(position);
+  }
+
 };
 
 } // namespace head

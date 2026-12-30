@@ -44,6 +44,7 @@ a head. The type has the constants `width` and `height`, see [layout](/vic/refer
 | `pixel_get()` | read from the first head which covers the vertex, `color::none` if no head covers it |
 | text functions | `text_set_pos()` is translated into the coordinates of every head, `text_out()` and the clear functions are called on every head, so every head renders its own part |
 | `display_enable()`, `display_brightness()`, `display_contrast()` | forwarded to every head |
+| `set_offset()` | not supported, returns `false`: the heads would wrap around at their own borders |
 | `is_graphic()` | `true` if at least one head is graphic |
 
 :::note

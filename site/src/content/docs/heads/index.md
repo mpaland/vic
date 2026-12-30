@@ -85,6 +85,7 @@ The public interface of every head is small:
 | `screen_width()`, `screen_height()` | screen size in pixel (graphic) or characters (alpha numeric) |
 | `viewport_width()`, `viewport_height()`, `viewport_set()`, `viewport_get()` | viewport, see below |
 | `display_enable()`, `display_brightness()`, `display_contrast()` | display control, no-op if the head doesn't support it |
+| `set_offset()` | screen offset, the scrolling of the display controller, `false` if the head doesn't support it, see [drv](/vic/reference/drv/#set_offset) |
 | `framebuffer_set_display()`, `framebuffer_set_access()`, `framebuffer_get_count()` | framebuffer planes, see [`framebuffer`](/vic/heads/framebuffer/) |
 
 Some heads add their own public functions (`display_inverse()`, `cursor_set()`, `char_define()`, ...), listed on

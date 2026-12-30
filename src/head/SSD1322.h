@@ -112,6 +112,8 @@ class SSD1322 final : public drv
   // physical panel
   static const bool          ROTATED = (Orientation == orientation_90)  || (Orientation == orientation_270) ||
                                        (Orientation == orientation_90m) || (Orientation == orientation_270m);
+  static const bool          MIRROR_Y = (Orientation == orientation_0m)  || (Orientation == orientation_180) ||     // see to_phys()
+                                        (Orientation == orientation_270) || (Orientation == orientation_90m);
   static const std::uint16_t PHYS_X  = ROTATED ? Screen_Size_Y : Screen_Size_X;   // columns, 256
   static const std::uint16_t PHYS_Y  = ROTATED ? Screen_Size_X : Screen_Size_Y;   // rows, 64
   static const std::size_t   BYTES_X = PHYS_X / 2U;                               // two pixels per byte
@@ -372,6 +374,24 @@ public:
   virtual void display_enable(bool enable = true)
   {
     write_cmd(enable ? CMD_DISPLAY_ON : CMD_DISPLAY_OFF, nullptr, 0U);
+  }
+
+
+  /**
+   * Set the screen offset (display start line), along the 128 rows of the RAM
+   * \param position Memory position shown at the left / top edge, only y is possible, only x in the 90 / 270 orientations
+   * \return False for the other direction and for panels with less than 128 rows like the common 256 x 64 modules: the
+   *         controller wraps around at the end of its RAM
+   */
+  virtual bool set_offset(vertex_type position)
+  {
+    std::uint16_t line = 0U;
+    if ((PHYS_Y != 128U) || !offset_line(position, ROTATED, MIRROR_Y, line)) {
+      return false;
+    }
+    const std::uint8_t start = static_cast<std::uint8_t>(line);
+    write_cmd(CMD_START_LINE, &start, 1U);
+    return true;
   }
 
 
