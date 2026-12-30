@@ -27,6 +27,7 @@ hardware only through the I/O functions declared in `src/io.h`, which your platf
 | [`seven_segment`](/vic/heads/seven-segment/) | 7 segment digits on any raw segment driver | segments | SPI, shift register |
 | [`SSD1306`](/vic/heads/ssd1306/) | SSD1306, SSD1309, SH1106, SH1107 monochrome OLEDs | 1 bit | I²C, 3 / 4 wire SPI, 8 bit parallel |
 | [`SSD1322`](/vic/heads/ssd1322/) | SSD1322 256 x 64 gray scale OLEDs | 4 bit gray | SPI, parallel |
+| [`SSD1327`](/vic/heads/ssd1327/) | SSD1327 128 x 128 gray scale OLEDs | 4 bit gray | I²C, 3 / 4 wire SPI, 8 bit parallel |
 | [`SSD1331`](/vic/heads/ssd1331/) | SSD1331 96 x 64 RGB OLED | RGB565 | SPI, 8 / 16 bit parallel |
 | [`SSD1351`](/vic/heads/ssd1351/) | SSD1351 128 x 128 RGB OLED | RGB565 | SPI, parallel |
 | [`SSD1680`](/vic/heads/ssd1680/) | SSD1680, SSD1681 black / white (/ red) e-paper | 1 bit (+ red plane) | SPI + BUSY |
@@ -138,7 +139,7 @@ How a head rotates depends on the controller:
 
 - TFT and RGB OLED controllers (MIPI DCS, ILI9325, SSD1331, SSD1351) use their address mode / remap registers, all
   eight orientations at full speed.
-- Heads with a RAM framebuffer (EPD_1IN69E, JD79667, PCD8544, SSD1322, SSD1680, ST7565, ST7920), the IT8951 and the RGB565 head map the pixels in software, all eight
+- Heads with a RAM framebuffer (EPD_1IN69E, JD79667, PCD8544, SSD1322, SSD1327, SSD1680, ST7565, ST7920), the IT8951 and the RGB565 head map the pixels in software, all eight
   orientations.
 - The SSD1306 head does `orientation_0`, `0m`, `180` and `180m` with the controller mirror bits, the others (and all of the
   SH1107) in software.
@@ -186,6 +187,7 @@ the level of the D/C (A0, RS) line. A few heads add more values:
 | `MIPI_DCS`, `SSD1331`, `SSD1351` | 0 command, 1 parameters / pixels | 1 GRAM pixel bytes after the read command |
 | `ILI9325` (SPI mode) | 0 index register, 1 data | 1 GRAM pixel |
 | `SSD1306` | 0 command, 1 data (I²C: the control byte is the first byte of the block) | 1 one GDDRAM byte |
+| `SSD1327` | 0 commands and parameters, 1 data (I²C: the control byte is the first byte of the block) | not used |
 | `SSD1322`, `PCD8544`, `ST7565`, `ST7920` | 0 command / instruction, 1 data | not used |
 | `SSD1680` | 0 command, 1 data | 2 BUSY pin in bit 0 |
 | `IT8951` | 0 command packet, 1 data packet (the head sends the preamble word) | 1 data words (the io layer sends the read preamble and drops the dummy word), 2 busy flag in bit 0 (inverted HRDY pin) |

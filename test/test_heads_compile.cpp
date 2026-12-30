@@ -202,6 +202,7 @@ TEST_CASE(heads_dummy)
 #include "head/JD79667.h"
 #include "head/SSD1322.h"
 #include "head/SSD1351.h"
+#include "head/SSD1327.h"
 
 
 // find a byte sequence in the recorded io stream, returns the index or -1
@@ -1992,6 +1993,58 @@ TEST_CASE(heads_SSD1322)
 }
 
 
+TEST_CASE(heads_SSD1327)
+{
+  // init: all bytes are commands, the RAM is cleared before the display is switched on
+  head::SSD1327<> oled(nullptr);
+  io_stub::clear();
+  oled.init();
+  static const std::uint8_t init[] = { 0xFDU, 0x12U, 0xAEU, 0xA8U, 0x7FU, 0xA1U, 0x00U, 0xA2U, 0x00U, 0xA0U, 0x42U, 0xABU, 0x01U, 0x81U, 0x7FU,
+                                       0xB1U, 0x51U, 0xB3U, 0x00U, 0xB5U, 0x03U, 0xB9U, 0xBCU, 0x08U, 0xBEU, 0x07U, 0xB6U, 0x04U, 0xD5U, 0x62U, 0xA4U,
+                                       0x15U, 0x00U, 0x3FU, 0x75U, 0x00U, 0x7FU };
+  const std::uint8_t* w = io_stub::written();
+  REQUIRE(io_stub::written_size() == sizeof(init) + 8192U + 1U);
+  CHECK_EQ(find_bytes(w, sizeof(init), init, sizeof(init)), 0L);
+  CHECK_EQ(w[sizeof(init) + 8192U], 0xAFU);
+  CHECK_EQ(io_stub::write_calls(), 4U);
+  // gray levels, high nibble = left pixel
+  dc d(oled);
+  d.present_lock();
+  d.plot({ 0, 0 }, color::white);
+  d.plot({ 1, 0 }, color::argb(0x80U, 0x80U, 0x80U));
+  CHECK_EQ(oled.framebuffer()[0], 0xF8U);
+  CHECK_EQ(d.pixel_get({ 0, 0 }), color::white);
+  d.present_lock(false);
+  io_stub::clear();
+  oled.display_contrast(0x20U);
+  oled.display_inverse(true);
+  w = io_stub::written();
+  CHECK_EQ(w[0], 0x81U); CHECK_EQ(w[1], 0x20U); CHECK_EQ(w[2], 0xA7U);
+  // 96 x 96 panel on I2C: column offset 8, display offset 60h, control bytes in front of the command and data blocks
+  head::SSD1327<96, 96, drv::orientation_0, head::SSD1327_I2C, 8U, 0x60U> grove(nullptr);
+  io_stub::clear();
+  grove.init();
+  w = io_stub::written();
+  static const std::uint8_t grove_init[10] = { 0x00U, 0xFDU, 0x12U, 0xAEU, 0xA8U, 0x5FU, 0xA1U, 0x00U, 0xA2U, 0x60U };
+  static const std::uint8_t grove_win[8]   = { 0x00U, 0x15U, 0x08U, 0x37U, 0x75U, 0x00U, 0x5FU, 0x40U };
+  CHECK_EQ(find_bytes(w, 80U, grove_init, 10U), 0L);
+  CHECK_EQ(find_bytes(w, 80U, grove_win, 8U), 32L);
+  REQUIRE(io_stub::written_size() == 32U + 7U + 1U + 4608U + 2U);
+  // one changed row: window, control byte and 48 data bytes; the byte in front of the row is as before
+  dc dg(grove);
+  dg.set_color(color::white);
+  dg.present_lock();
+  dg.plot({ 95, 4 });
+  dg.present_lock(false);
+  io_stub::clear();
+  dg.plot({ 0, 5 });
+  static const std::uint8_t grove_row[9] = { 0x00U, 0x15U, 0x08U, 0x37U, 0x75U, 0x05U, 0x05U, 0x40U, 0xF0U };
+  REQUIRE(io_stub::written_size() == 7U + 49U);
+  CHECK_EQ(find_bytes(io_stub::written(), 9U, grove_row, 9U), 0L);
+  CHECK_EQ(grove.framebuffer()[4U * 48U + 47U], 0x0FU);
+}
+
+
 TEST_CASE(heads_SSD1351)
 {
   io_stub::clear();
@@ -2088,6 +2141,9 @@ TEST_CASE(heads_density)
   { head::ST7920<128, 64, drv::orientation_0, 200U> h(nullptr);                        check_facts(h, 128U, 64U, 200U); }
   { head::SSD1680<122, 250> h(nullptr);                                                check_facts(h, 122U, 250U, 127U); }
   { head::SSD1680<122, 250, drv::orientation_0, false, true, 3000U, 200U> h(nullptr);  check_facts(h, 122U, 250U, 200U); }
+  { head::SSD1327<> h(nullptr);                                                        check_facts(h, 128U, 128U, 127U); }
+  { head::SSD1327<128, 128, drv::orientation_0, head::SSD1327_I2C, 0U, 0U, 0x7FU, 121U> h(nullptr);
+                                                                                       check_facts(h, 128U, 128U, 121U); }
   { head::JD79667<> h(nullptr);                                                        check_facts(h, 200U, 384U, 127U); }
   { head::JD79667<200, 384, drv::orientation_0, 25000U, 200U> h(nullptr);              check_facts(h, 200U, 384U, 200U); }
   { head::IT8951<32, 16> h(nullptr);                                                   check_facts(h, 32U, 16U, 127U); }

@@ -12,6 +12,7 @@
 #include "head/memory.h"
 #include "head/MIPI_DCS.h"
 #include "head/SSD1306.h"
+#include "head/SSD1327.h"
 
 using namespace vic;
 
@@ -183,10 +184,51 @@ void frame_ssd1306()
 
 
 ///////////////////////////////////////////////////////////////////////////////
+// SSD1327: two pixels per byte, high nibble = left pixel
+
+std::uint8_t g_gray[128][64];
+std::size_t  g_win[4], g_x, g_y;    // columns, rows
+
+void hook_ssd1327(io::handle_type, std::uint32_t option, const std::uint8_t* data, std::size_t length)
+{
+  if (option == 0U) {
+    REQUIRE((length == 6U) && (data[0] == 0x15U) && (data[3] == 0x75U));
+    g_win[0] = g_x = data[1]; g_win[1] = data[2]; g_win[2] = g_y = data[4]; g_win[3] = data[5];
+    return;
+  }
+  for (std::size_t i = 0U; i < length; ++i) {
+    g_gray[g_y & 127U][g_x & 63U] = data[i];
+    if (++g_x > g_win[1]) {
+      g_x = g_win[0];
+      g_y = (g_y >= g_win[3]) ? g_win[2] : g_y + 1U;
+    }
+  }
+}
+
+template<std::uint16_t PX, std::uint16_t PY, std::uint8_t Offset, drv::orientation_type O>
+void frame_ssd1327()
+{
+  static head::SSD1327<rotated(O) ? PY : PX, rotated(O) ? PX : PY, O, head::SSD1327_SPI4, Offset> oled(nullptr);
+  io_stub::clear();
+  oled.init();
+  std::memset(g_gray, 0xA5, sizeof(g_gray));
+  io_stub::set_write_hook(hook_ssd1327);
+  static const color::value_type colors[4] = { color::white, color::argb(0x40U, 0x40U, 0x40U), color::argb(0x90U, 0x90U, 0x90U), color::black };
+  const std::size_t errors = differences<PX, PY, O>(oled, colors, 4U,
+    [](color::value_type c) { return static_cast<std::uint32_t>(color::color_to_L4(c)); },
+    [](std::size_t x, std::size_t y) {
+      const unsigned b = g_gray[y][x / 2U + Offset];
+      return static_cast<std::uint32_t>((x & 1U) ? (b & 0x0FU) : (b >> 4U));
+    }, true);
+  CHECK_EQ(errors, 0U);
+  io_stub::clear();
+}
+
+
+///////////////////////////////////////////////////////////////////////////////
 // NV3007: a GRAM of 168 x 428, the panel starts at column 12. The real controller spoils pixels if a command comes before
 // the address window is filled, the model counts these windows
 
-std::size_t   g_win[4], g_x, g_y;   // columns, rows
 std::uint16_t g_nv[428][168];
 std::uint8_t  g_nv_cmd, g_nv_madctl;
 std::uint8_t  g_nv_args[4];
@@ -306,6 +348,13 @@ TEST_CASE(heads_frame_SH1107)
   ALL_ORIENTATIONS(frame_ssd1306<80, 128, head::SSD1306_CTRL_SH1107, 0U, true);
   ALL_ORIENTATIONS(frame_ssd1306<96, 96, head::SSD1306_CTRL_SH1107, 16U, true);
   ALL_ORIENTATIONS(frame_ssd1306<64, 128, head::SSD1306_CTRL_SH1107, 0U, false);
+}
+
+
+TEST_CASE(heads_frame_SSD1327)
+{
+  ALL_ORIENTATIONS(frame_ssd1327<128, 128, 0U);
+  ALL_ORIENTATIONS(frame_ssd1327<96, 64, 8U);
 }
 
 

@@ -275,6 +275,7 @@ Available heads are:
 | `PCD8544` | Nokia 5110 / 3310 LCD |
 | `SSD1306` | SSD1306 / SSD1309 / SH1106 / SH1107 monochrome OLEDs |
 | `SSD1322` | SSD1322 4 bit grayscale OLEDs |
+| `SSD1327` | SSD1327 128 x 128 4 bit grayscale OLEDs |
 | `SSD1331`, `SSD1351` | 96 x 64 and 128 x 128 RGB565 OLEDs |
 | `SSD1680` | SSD1680 / SSD1681 e-paper |
 | `ST7565` | ST7565 / ST7567 / UC1701 monochrome COG LCDs |
