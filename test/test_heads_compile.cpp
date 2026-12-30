@@ -203,6 +203,7 @@ TEST_CASE(heads_dummy)
 #include "head/SSD1322.h"
 #include "head/SSD1351.h"
 #include "head/SSD1327.h"
+#include "head/UC8151.h"
 
 
 // find a byte sequence in the recorded io stream, returns the index or -1
@@ -1586,6 +1587,100 @@ TEST_CASE(heads_SSD1677)
 }
 
 
+TEST_CASE(heads_UC8151)
+{
+  // 2.9" 128 x 296 black / white: panel setting, resolution in 3 bytes, white border; the power stays off
+  static head::UC8151<head::UC8151_UC8151, 128, 296> epd(nullptr);
+  io_stub::clear();
+  epd.init();
+  static const std::uint8_t init[] = { 0x00U, 0x1FU, 0x61U, 0x80U, 0x01U, 0x28U, 0x50U, 0x97U };
+  REQUIRE(io_stub::written_size() == sizeof(init));
+  CHECK_EQ(find_bytes(io_stub::written(), sizeof(init), init, sizeof(init)), 0L);
+  CHECK_EQ(io_stub::delay_total(), 10U + 1U + 200U);          // BUSY not readable: fallback delay
+  // present: the inverted frame as the old one, the frame, power on, refresh, power off
+  dc d(epd);
+  d.present_lock();
+  d.set_color(color::white);
+  d.plot({ 0, 0 });
+  io_stub::clear();
+  d.present_lock(false);
+  const std::uint8_t* w = io_stub::written();
+  REQUIRE(io_stub::written_size() == 2U * (1U + 4736U) + 3U);
+  CHECK_EQ(w[0], 0x10U);    CHECK_EQ(w[1], 0x80U);    CHECK_EQ(w[2], 0x00U);    CHECK_EQ(w[4736], 0x00U);
+  CHECK_EQ(w[4737], 0x13U); CHECK_EQ(w[4738], 0x7FU); CHECK_EQ(w[4739], 0xFFU); CHECK_EQ(w[9474], 0x04U);
+  CHECK_EQ(w[9475], 0x12U); CHECK_EQ(w[9476], 0x02U);
+  CHECK_EQ(io_stub::delay_total(), 3U + 200U + 5000U + 200U);
+  // nothing changed: no refresh
+  io_stub::clear();
+  d.present_lock();
+  d.present_lock(false);
+  CHECK_EQ(io_stub::written_size(), 0U);
+  // the BUSY pin is polled: no fallback delay for the power on, the stub has no data for the other two
+  static const std::uint8_t idle[1] = { 0x00U };
+  io_stub::set_read_data(idle, 1U);
+  d.plot({ 1, 0 });
+  CHECK_EQ(io_stub::read_calls(), 3U);
+  CHECK_EQ(io_stub::delay_total(), 3U + 5000U + 200U);
+  // a controller which stays busy: one timeout of 40 s, no refresh command after it
+  struct stuck {
+    static bool read(io::handle_type, std::uint32_t, std::uint8_t* data, std::size_t& length) { data[0] = 0x01U; length = 1U; return true; }
+  };
+  io_stub::clear();
+  io_stub::set_read_hook(stuck::read);
+  d.plot({ 2, 0 });
+  CHECK_EQ(io_stub::delay_total(), 1U + 40000U);
+  CHECK_EQ(io_stub::written_size(), 2U * (1U + 4736U) + 1U);
+  io_stub::clear();
+  // picture mode: black is ink
+  d.present_lock();
+  d.picture_mode();
+  d.plot({ 8, 0 }, color::black);
+  d.plot({ 9, 0 }, color::white);
+  CHECK_EQ(epd.framebuffer()[1], 0x7FU);
+  d.picture_mode(false);
+  d.present_lock(false);
+  // shutdown: border floating, deep sleep with the check code
+  io_stub::clear();
+  epd.shutdown();
+  static const std::uint8_t sleep[] = { 0x50U, 0xD7U, 0x07U, 0xA5U };
+  REQUIRE(io_stub::written_size() == sizeof(sleep));
+  CHECK_EQ(find_bytes(io_stub::written(), sizeof(sleep), sleep, sizeof(sleep)), 0L);
+
+  // 4.2" black/white/red in portrait: resolution in 4 bytes, red mode; the planes are sent as they are
+  static head::UC8151<head::UC8151_UC8176, 300, 400, drv::orientation_90, true> red(nullptr);
+  io_stub::clear();
+  red.init();
+  static const std::uint8_t init_red[] = { 0x00U, 0x0FU, 0x61U, 0x01U, 0x90U, 0x01U, 0x2CU, 0x50U, 0x57U };
+  REQUIRE(io_stub::written_size() == sizeof(init_red));
+  CHECK_EQ(find_bytes(io_stub::written(), sizeof(init_red), init_red, sizeof(init_red)), 0L);
+  dc dr(red);
+  CHECK_EQ(dr.pixel_get({ 3, 3 }), color::black);
+  dr.plot({ 3, 3 }, color::red);
+  CHECK_EQ(dr.pixel_get({ 3, 3 }), color::red);
+  CHECK_EQ(io_stub::delay_total(), 10U + 1U + 200U + 3U + 200U + 25000U + 200U);
+
+  // 7.5" 800 x 480: power, booster, two byte data interval
+  static head::UC8151<head::UC8151_UC8179, 800, 480> big(nullptr);
+  io_stub::clear();
+  big.init();
+  static const std::uint8_t init_big[] = { 0x01U, 0x07U, 0x07U, 0x3FU, 0x3FU, 0x06U, 0x17U, 0x17U, 0x28U, 0x17U, 0x00U, 0x1FU,
+                                           0x61U, 0x03U, 0x20U, 0x01U, 0xE0U, 0x15U, 0x00U, 0x60U, 0x22U, 0x50U, 0x21U, 0x07U };
+  REQUIRE(io_stub::written_size() == sizeof(init_big));
+  CHECK_EQ(find_bytes(io_stub::written(), sizeof(init_big), init_big, sizeof(init_big)), 0L);
+  io_stub::clear();
+  big.shutdown();
+  CHECK_EQ(io_stub::written()[1], 0xA1U);
+
+  // 3.7" 240 x 416: two byte panel setting
+  static head::UC8151<head::UC8151_UC8253, 240, 416> tall(nullptr);
+  io_stub::clear();
+  tall.init();
+  static const std::uint8_t init_tall[] = { 0x00U, 0x1FU, 0x0DU, 0x61U, 0xF0U, 0x01U, 0xA0U, 0x50U, 0x97U };
+  REQUIRE(io_stub::written_size() == sizeof(init_tall));
+  CHECK_EQ(find_bytes(io_stub::written(), sizeof(init_tall), init_tall, sizeof(init_tall)), 0L);
+}
+
+
 TEST_CASE(heads_JD79667)
 {
   io_stub::clear();
@@ -2184,6 +2279,9 @@ TEST_CASE(heads_density)
   { head::SSD1680<122, 250, drv::orientation_0, false, true, 3000U, 200U> h(nullptr);  check_facts(h, 122U, 250U, 200U); }
   { head::SSD1680<800, 480, drv::orientation_0, false, false, 3000U, 218U, head::SSD1680_SSD1677> h(nullptr);
                                                                                        check_facts(h, 800U, 480U, 218U); }
+  { head::UC8151<head::UC8151_UC8151, 296, 128, drv::orientation_90> h(nullptr);       check_facts(h, 296U, 128U, 127U); }
+  { head::UC8151<head::UC8151_UC8151, 296, 128, drv::orientation_90, false, 5000U, 112U> h(nullptr);
+                                                                                       check_facts(h, 296U, 128U, 112U); }
   { head::SSD1327<> h(nullptr);                                                        check_facts(h, 128U, 128U, 127U); }
   { head::SSD1327<128, 128, drv::orientation_0, head::SSD1327_I2C, 0U, 0U, 0x7FU, 121U> h(nullptr);
                                                                                        check_facts(h, 128U, 128U, 121U); }

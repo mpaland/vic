@@ -14,6 +14,7 @@
 #include "head/SSD1306.h"
 #include "head/SSD1327.h"
 #include "head/SSD1680.h"
+#include "head/UC8151.h"
 
 using namespace vic;
 
@@ -230,11 +231,14 @@ void frame_ssd1327()
 // e-paper controllers: two bit planes
 
 const std::size_t PLANE_X = 120U, PLANE_Y = 700U;
-std::uint8_t  g_plane[2][PLANE_Y][PLANE_X];    // 24h, 26h
-std::size_t   g_epd_args;
+std::uint8_t  g_plane[2][PLANE_Y][PLANE_X];    // SSD16xx: 24h, 26h; UC81xx: 10h, 13h
+std::size_t   g_epd_stride;                    // UC81xx: bytes per row
+std::size_t   g_epd_pos, g_epd_args;
 std::uint8_t  g_epd_cmd;
 std::uint8_t  g_epd_arg[8];
 bool          g_epd_pixel_x;                   // SSD1677: X addresses in pixels, 16 bit
+bool          g_epd_swap;                      // UC8253: the memories are exchanged with every refresh
+bool          g_epd_power;                     // UC81xx: the supplies are on
 std::size_t   g_epd_refresh;
 
 void hook_ssd16xx(io::handle_type, std::uint32_t option, const std::uint8_t* data, std::size_t length)
@@ -275,6 +279,28 @@ void hook_ssd16xx(io::handle_type, std::uint32_t option, const std::uint8_t* dat
   if (g_epd_cmd == 0x4FU) { CHECK_EQ(g_epd_args, 2U); g_y = static_cast<std::size_t>(a[0] | (a[1] << 8U)); }
 }
 
+void hook_uc81xx(io::handle_type, std::uint32_t option, const std::uint8_t* data, std::size_t length)
+{
+  if (option == 0U) {
+    REQUIRE(length == 1U);
+    g_epd_cmd = data[0];
+    g_epd_pos = 0U;
+    g_epd_power = (data[0] == 0x04U) || (g_epd_power && (data[0] != 0x02U));
+    if (data[0] == 0x12U) {
+      CHECK(g_epd_power);
+      ++g_epd_refresh;
+    }
+    return;
+  }
+  if ((g_epd_cmd != 0x10U) && (g_epd_cmd != 0x13U)) {
+    return;
+  }
+  for (std::size_t i = 0U; i < length; ++i, ++g_epd_pos) {
+    REQUIRE(g_epd_pos / g_epd_stride < PLANE_Y);
+    g_plane[((g_epd_cmd == 0x10U) == (g_epd_swap && (g_epd_refresh & 1U))) ? 1U : 0U][g_epd_pos / g_epd_stride][g_epd_pos % g_epd_stride] = data[i];
+  }
+}
+
 std::uint32_t plane_bit(std::size_t plane, std::size_t x, std::size_t y)
 {
   return (static_cast<unsigned>(g_plane[plane][y][x / 8U]) >> (7U - (x & 7U))) & 1U;
@@ -305,6 +331,49 @@ void frame_ssd1680()
   CHECK_EQ(g_epd_refresh, 1U);
   io_stub::clear();
 }
+
+template<std::uint16_t PX, std::uint16_t PY, head::UC8151_controller_type C, bool Tri, drv::orientation_type O>
+void frame_uc8151()
+{
+  static head::UC8151<C, rotated(O) ? PY : PX, rotated(O) ? PX : PY, O, Tri, 10U> epd(nullptr);
+  io_stub::clear();
+  std::memset(g_plane, 0xA5, sizeof(g_plane));
+  g_epd_stride  = PX / 8U;
+  g_epd_refresh = 0U;
+  g_epd_power   = false;
+  g_epd_swap    = (C == head::UC8151_UC8253);
+  io_stub::set_write_hook(hook_uc81xx);
+  epd.init();
+  std::size_t transitions = 0U;
+  const std::size_t errors = differences<PX, PY, O>(epd, Tri ? epd_red : epd_colors, 3U, paper_color,
+    [&transitions](std::size_t x, std::size_t y) {
+      if (Tri) {
+        return plane_bit(1U, x, y) ? 2U : plane_bit(0U, x, y);
+      }
+      transitions += (plane_bit(0U, x, y) != plane_bit(1U, x, y)) ? 1U : 0U;
+      return plane_bit(1U, x, y);
+    });
+  CHECK_EQ(errors, 0U);
+  CHECK_EQ(g_epd_refresh, 1U);
+  CHECK(!g_epd_power);
+  // black / white: the old frame is the inverted new one, every pixel is driven; the UC8253 gets the same frame twice
+  CHECK_EQ(transitions, (Tri || g_epd_swap) ? 0U : static_cast<std::size_t>(PX) * PY);
+  // the second refresh, the UC8253 has exchanged its memories
+  dc d(epd);
+  d.plot({ 9, 3 }, color::white);
+  CHECK_EQ(g_epd_refresh, 2U);
+  const panel_pos p = on_panel(O, PX, PY, 9U, 3U);
+  CHECK_EQ(plane_bit(Tri ? 0U : 1U, p.x, p.y), 0U);
+  std::size_t white = 0U;
+  for (std::size_t y = 0U; y < PY; ++y) {
+    for (std::size_t x = 0U; x < PX; ++x) {
+      white += plane_bit(Tri ? 0U : 1U, x, y);
+    }
+  }
+  CHECK(white > (static_cast<std::size_t>(PX) * PY) / 2U);      // not a negative picture
+  io_stub::clear();
+}
+
 
 ///////////////////////////////////////////////////////////////////////////////
 // NV3007: a GRAM of 168 x 428, the panel starts at column 12. The real controller spoils pixels if a command comes before
@@ -457,6 +526,16 @@ TEST_CASE(heads_frame_SSD1677)
 {
   ALL_ORIENTATIONS(frame_ssd1680<280, 480, head::SSD1680_SSD1677, false);
   frame_ssd1680<960, 680, head::SSD1680_SSD1677, true, drv::orientation_0>();
+}
+
+
+TEST_CASE(heads_frame_UC8151)
+{
+  ALL_ORIENTATIONS(frame_uc8151<104, 212, head::UC8151_UC8151, false);
+  ALL_ORIENTATIONS(frame_uc8151<128, 296, head::UC8151_UC8151, true);
+  frame_uc8151<400, 300, head::UC8151_UC8176, true, drv::orientation_90>();
+  frame_uc8151<800, 480, head::UC8151_UC8179, false, drv::orientation_180>();
+  frame_uc8151<240, 416, head::UC8151_UC8253, false, drv::orientation_270>();
 }
 
 

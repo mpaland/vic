@@ -34,6 +34,7 @@ hardware only through the I/O functions declared in `src/io.h`, which your platf
 | [`ST7565`](/vic/heads/st7565/) | ST7565, ST7567, UC1701 128 x 64 COG LCDs | 1 bit | SPI, parallel |
 | [`ST7920`](/vic/heads/st7920/) | ST7920 128 x 64 graphic LCD | 1 bit | serial, 4 / 8 bit parallel |
 | [`STPxxP05`](/vic/heads/stpxxp05/) | STP08xP05, STP16xP05, STP24DP05 LED drivers | 1 bit | SPI |
+| [`UC8151`](/vic/heads/uc8151/) | UC8151, UC8176, UC8179, UC8253 black / white (/ red) e-paper, up to 800 x 600 | 1 bit (+ red plane) | SPI + BUSY |
 | [`framebuffer`](/vic/heads/framebuffer/) | RAM framebuffer with dirty rect transfer in front of any head | ARGB8888, RGB565, RGB332, L1 | none (bound head) |
 | [`RGB565`](/vic/heads/rgb565/) | frame buffer that the display controller of the MCU scans out (LTDC, parallel RGB, MIPI-DSI video mode) | RGB565 | none (the controller reads the buffer) |
 | [`memory`](/vic/heads/memory/) | pure RAM head with statistics, unit tests and off screen rendering | ARGB8888 | none |
@@ -139,7 +140,7 @@ How a head rotates depends on the controller:
 
 - TFT and RGB OLED controllers (MIPI DCS, ILI9325, SSD1331, SSD1351) use their address mode / remap registers, all
   eight orientations at full speed.
-- Heads with a RAM framebuffer (EPD_1IN69E, JD79667, PCD8544, SSD1322, SSD1327, SSD1680, ST7565, ST7920), the IT8951 and the RGB565 head map the pixels in software, all eight
+- Heads with a RAM framebuffer (EPD_1IN69E, JD79667, PCD8544, SSD1322, SSD1327, SSD1680, ST7565, ST7920, UC8151), the IT8951 and the RGB565 head map the pixels in software, all eight
   orientations.
 - The SSD1306 head does `orientation_0`, `0m`, `180` and `180m` with the controller mirror bits, the others (and all of the
   SH1107) in software.
@@ -191,14 +192,14 @@ the level of the D/C (A0, RS) line. A few heads add more values:
 | `SSD1322`, `PCD8544`, `ST7565`, `ST7920` | 0 command / instruction, 1 data | not used |
 | `SSD1680` | 0 command, 1 data | 2 BUSY pin in bit 0 |
 | `IT8951` | 0 command packet, 1 data packet (the head sends the preamble word) | 1 data words (the io layer sends the read preamble and drops the dummy word), 2 busy flag in bit 0 (inverted HRDY pin) |
-| `JD79667` | 0 command, 1 data | 2 busy flag in bit 0 (inverted BUSY_N pin) |
+| `JD79667`, `UC8151` | 0 command, 1 data | 2 busy flag in bit 0 (inverted BUSY_N pin) |
 | `EPD_1IN69E` | bits 1:0: 0 command, 1 data; bit 4 / 5: chip select of the primary / secondary controller; 2 levels of RST_N (bit 0) and MS (bit 1) | 11h one data byte of the primary controller, 2 busy flag in bit 0 (inverted BUSY_N pin) |
 | `HD44780` | low byte: 0 instruction, 1 data, 2 init nibble; bits 8..23: execution time in µs | 0 busy flag and address counter |
 | `MAX7219`, `STPxxP05`, `seven_segment`, `digole` | 0 | not used |
 | `BA6x` | 0 framed command | 0 status answer |
 
 A read which the bus can't do returns `false`, the head then falls back (`pixel_get()` returns `color::none`, the
-HD44780, SSD1680 and JD79667 heads wait a fixed time). `demo/heads/io_trace.cpp` implements the four functions as a hex
+HD44780, SSD1680, JD79667 and UC8151 heads wait a fixed time). `demo/heads/io_trace.cpp` implements the four functions as a hex
 dump to stdout and is the template for a real I/O layer. Every function is described in
 [Write your own head: Platform I/O](/vic/heads/skeleton/#platform-io), installation in
 [Installation](/vic/getting-started/installation/).

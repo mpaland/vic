@@ -281,6 +281,7 @@ Available heads are:
 | `ST7565` | ST7565 / ST7567 / UC1701 monochrome COG LCDs |
 | `ST7920` | ST7920 monochrome graphic LCD |
 | `STPxxP05` | STP08xP05 / STP16xP05 / STP24DP05 LED array drivers |
+| `UC8151` | UC8151 / UC8176 / UC8179 / UC8253 e-paper (2.13" .. 7.5") |
 | `seven_segment` | Seven segment displays |
 | `framebuffer` | RAM framebuffer with dirty rect transfer in front of any other head, dirty rect transfer |
 | `RGB565` | RGB565 frame buffer that a display controller scans out on its own (LTDC, parallel RGB, MIPI-DSI video mode), any orientation, dirty lines to a flush hook |
