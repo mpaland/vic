@@ -200,8 +200,9 @@ Render an image file which is complete in the memory. The image is presented whe
 
 The image is centered in the box, parts outside of the box are clipped. Scaling is done with the nearest neighbor,
 JPEG files are decoded directly in 1/2, 1/4 or 1/8 of their size if the box is that small. An image which is scaled
-down looks pixelated that way, also a JPEG which does not fit by one of these steps. It can be averaged instead, see
-[smooth scaling down](/vic/reference/vicpic/#smooth-scaling-down): `#undef VICPIC_DISABLE_SUPPORT_SMOOTH` in `vic_config.h`
+down looks pixelated that way, also a JPEG which does not fit by one of these steps, and an image which is scaled up
+shows its pixels as blocks. It can be averaged and mixed instead, see
+[smooth scaling](/vic/reference/vicpic/#smooth-scaling): `#undef VICPIC_DISABLE_SUPPORT_SMOOTH` in `vic_config.h`
 and give the decoder 4 byte more RAM per pixel of the width of the box.
 
 | Result | Meaning |

@@ -51,7 +51,7 @@
 #include <cstdint>
 #include <cstdio>
 
-// the image decoders and the smooth scaling down are switched off in vic_cfg.h by default, a project switches them on there
+// the image decoders and the smooth scaling are switched off in vic_cfg.h by default, a project switches them on there
 #include "vic_cfg.h"
 #undef VICPIC_DISABLE_SUPPORT_JPEG
 #undef VICPIC_DISABLE_SUPPORT_PNG

@@ -57,7 +57,7 @@ are switched off in `vic_cfg.h` by default, so the widget has no code for them. 
 | `VICPIC_DISABLE_SUPPORT_XPM` | not defined | `vicpic::xpm`, the XPM arrays of `render_xpm()` and XPM files | about 4 KB |
 | `VICPIC_DISABLE_SUPPORT_GIF` | defined | `vicpic::gif` | about 4.5 KB |
 
-| `VICPIC_DISABLE_SUPPORT_SMOOTH` | defined | [Smooth scaling down](/vic/reference/vicpic/#smooth-scaling-down): the source area of a target pixel is averaged, which takes 4 byte per pixel of the target width out of the RAM buffer of the decoder | about 2 KB, 1.7 KB more with JPEG |
+| `VICPIC_DISABLE_SUPPORT_SMOOTH` | defined | [Smooth scaling](/vic/reference/vicpic/#smooth-scaling): the source area of a target pixel is averaged if an image is scaled down, a target pixel is mixed out of the four pixels around it if the image is scaled up. It takes 4 byte per pixel of the target width out of the RAM buffer of the decoder | about 3 KB, 1.7 KB more with JPEG |
 
 The code sizes are measured on x86-64 with `-Os`. A decoder which is switched on takes its code only when it is used.
 

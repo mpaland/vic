@@ -101,8 +101,8 @@
 
 #include <cstdint>
 
-// the JPEG decoder of the image widget and the smooth scaling down: the decoders of the image files and the
-// averaging are switched off in vic_cfg.h by default, a project switches them on there
+// the JPEG decoder of the image widget and the smooth scaling: the decoders of the image files and the
+// smooth scaling are switched off in vic_cfg.h by default, a project switches them on there
 #include "vic_cfg.h"
 #undef VICPIC_DISABLE_SUPPORT_JPEG
 #undef VICPIC_DISABLE_SUPPORT_SMOOTH

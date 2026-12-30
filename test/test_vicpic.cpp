@@ -7,7 +7,7 @@
 
 #include "vic_test.h"
 
-// the smooth scaling down has its own tests in test_vicpic_smooth.cpp, here a scaled image has the nearest neighbor
+// the smooth scaling has its own tests in test_vicpic_smooth.cpp, here a scaled image has the nearest neighbor
 #define VICPIC_DISABLE_SUPPORT_SMOOTH
 #include "lib/vicpic.h"
 #include "vicpic_data.h"

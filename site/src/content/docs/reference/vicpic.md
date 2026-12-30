@@ -67,10 +67,14 @@ All decoders have the same functions, they are created with the output and the R
 | `vicpic::xpm` | The text of an XPM3 file, hex colors, `None` and basic color names | 8 byte per color, the number of colors is rounded up to a power of two |
 
 A JPEG which is at least two, four or eight times bigger than its target is decoded directly in 1/2, 1/4 or 1/8 of its
-size, which is much faster than decoding and scaling it. All other scaling is nearest neighbor, or averaged:
+size, which is much faster than decoding and scaling it. All other scaling is nearest neighbor, or smooth:
 
-### Smooth scaling down
+### Smooth scaling
 
+With `VICPIC_SUPPORT_SMOOTH` an image which is scaled down is averaged, and one which is scaled up is mixed out of
+its neighbors. Both take one row of the target out of the RAM buffer of the decoder.
+
+**Scaling down.**
 An image which is scaled down a lot looks pixelated with the nearest neighbor, because most of its pixels are
 dropped: at 512 to 60 pixel one of 73 is drawn. With `VICPIC_SUPPORT_SMOOTH` a target pixel gets the mean of the
 source area which it covers, weighted by alpha. Left the nearest neighbor, right the average of the same 512 x 512
@@ -95,11 +99,33 @@ image in 60 x 60 pixel (shown enlarged):
   it is even for any factor. A pixel which goes on in the next block is carried on, to the block row below in the
   same buffer of one target row. Without that buffer a pixel takes only the rows of the block row which has its
   center. `vicpic::jpeg::RAM_SIZE + 4 * width` scales any JPEG smoothly into a box of that width.
-- Not averaged are images which are not scaled down in both directions, interlaced PNG and GIF files and the
-  bitmaps of an icon.
-- It is slower, because every source pixel is converted, takes about 2 KB of code and 88 byte in the object
-  of a decoder (64 bit). The JPEG decoder takes about 1.7 KB and 136 byte more, a JPEG which is averaged takes
-  up to twice the time.
+
+**Scaling up.**
+An image which is scaled up shows its pixels as blocks with the nearest neighbor. Smoothly, a target pixel is mixed
+out of the four source pixels around its center, by its distances to their centers and weighted by alpha
+(bilinear).
+
+- It goes the way of the averaging and takes the same buffer of one target row, **4 byte per pixel of the target
+  width**. Here the buffer has the source row before, mixed to the columns of the target. A source pixel is mixed
+  with the pixel to its left into the target columns between their centers, and each of these with the buffer into
+  the target rows between the two source rows.
+- So a pixel is drawn as it comes, nothing waits for a later one, and every target pixel is drawn once.
+- The first and the last pixel of a row and the first and the last row go on to the edges of the target. An image
+  fades to the pixels and rows which it leaves out.
+- A JPEG is mixed across its blocks by the same code: a row goes on in the next block with the last pixel of the
+  block to the left, the row above a block is in the buffer. `vicpic::jpeg::RAM_SIZE + 4 * width` is right for both
+  directions.
+- Without the buffer an image which is scaled up takes the nearest neighbor.
+- It adds no detail: an icon of 32 pixel which fills 150 pixel has no blocks any more, but it is soft. Pixel art
+  which shall keep its blocks is drawn by a decoder whose RAM buffer has no room for the row.
+
+**Both directions.**
+
+- Not smooth are images which are scaled up in one direction and down in the other (`stretch`), and interlaced PNG
+  and GIF files.
+- It is slower, because every source pixel is converted, takes about 3 KB of code (1 KB of it for scaling up) and
+  96 byte in the object of a decoder (64 bit). The JPEG decoder takes about 1.7 KB and 136 byte more, a JPEG which
+  is averaged takes up to twice the time.
 
 Inside of vic it is switched off by default, see [image decoders](/vic/reference/config/#image-decoders).
 
@@ -244,7 +270,7 @@ Defined before the include, or in `vicpic_cfg.h` if `VICPIC_INCLUDE_CONFIG_H` is
 |---|---|---|
 | `VICPIC_DISABLE_SUPPORT_JPEG`, `_PNG`, `_BMP`, `_GIF`, `_ICO`, `_XPM`, `_RAW` | undefined | Remove the decoder of a format. Inside of vic they are defined in `vic_cfg.h` |
 | `VICPIC_DISABLE_SUPPORT_INTERLACE` | undefined | No interlaced PNG and GIF files |
-| `VICPIC_DISABLE_SUPPORT_SMOOTH` | undefined | No [smooth scaling down](#smooth-scaling-down), all scaling is nearest neighbor. Inside of vic it is defined in `vic_cfg.h` |
+| `VICPIC_DISABLE_SUPPORT_SMOOTH` | undefined | No [smooth scaling](#smooth-scaling), all scaling is nearest neighbor. Inside of vic it is defined in `vic_cfg.h` |
 | `VICPIC_DISABLE_SUPPORT_CRC` | undefined | No check of the PNG checksums, a damaged image is drawn as it comes |
 | `VICPIC_DISABLE_SUPPORT_RLE` | undefined | No run length encoded BMP files |
 | `VICPIC_CFG_JPEG_HUFF_LUT_BITS` | 8 | Index bits of the JPEG Huffman lookup tables, 0 is for no tables: slower, but 2 KB less RAM |

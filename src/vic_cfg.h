@@ -67,10 +67,11 @@
 #define VICPIC_DISABLE_SUPPORT_ICO
 #define VICPIC_DISABLE_SUPPORT_GIF
 
-// Smooth scaling down of images: the source area of a target pixel is averaged instead of taking the nearest pixel,
-// which makes an image that is scaled down look much better. It is slower, takes about 2 KB of code (4 KB with JPEG)
+// Smooth scaling of images: the source area of a target pixel is averaged if an image is scaled down, and a target
+// pixel is mixed out of the four pixels around it if the image is scaled up, instead of taking the nearest pixel.
+// That makes a scaled image look much better. It is slower, takes about 3 KB of code (5 KB with JPEG)
 // and 4 byte per pixel of the target width out of the RAM buffer of the decoder (without them only the pixels of a row
-// are averaged)
+// are averaged, and an image which is scaled up takes the nearest pixel)
 // Switched off by default, remove the define to switch it on
 #define VICPIC_DISABLE_SUPPORT_SMOOTH
 

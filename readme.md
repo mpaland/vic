@@ -837,7 +837,7 @@ Stand alone single header library, it needs no other VIC header. The image widge
 | `detect(data, len)` | format of a file by its first bytes |
 | `output::pixel(x, y, color)`, `box(rect, color)`, `done(result)` | drawing interface, only `pixel()` has to be implemented |
 | scale modes | `original`, `fit`, `fit_width`, `fit_height`, `stretch` |
-| `VICPIC_DISABLE_SUPPORT_SMOOTH` | without it an image which is scaled down is averaged instead of taking the nearest neighbor, with 4 byte of the RAM buffer per pixel of the target width (switched off in `vic_cfg.h` by default) |
+| `VICPIC_DISABLE_SUPPORT_SMOOTH` | without it an image which is scaled down is averaged and one which is scaled up is mixed out of its neighbors, instead of taking the nearest neighbor, with 4 byte of the RAM buffer per pixel of the target width (switched off in `vic_cfg.h` by default) |
 | results | `complete`, `need_data`, `unsupported`, `corrupt`, `limit_ram` |
 
 ### Colors and helpers (`color.h`, `util.h`)
