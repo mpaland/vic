@@ -508,8 +508,10 @@ private:
   }
 
 
-  inline void write_cmd(std::uint8_t cmd, const std::uint8_t* data, std::size_t length) const
+  // every command ends a RAM write, so the controller has no write position any more
+  inline void write_cmd(std::uint8_t cmd, const std::uint8_t* data, std::size_t length)
   {
+    pos_ = { -1, -1 };
     io::write(device_handle_, 0U, &cmd, 1U, nullptr, 0U);
     if (length != 0U) {
       io::write(device_handle_, 1U, data, length, nullptr, 0U);

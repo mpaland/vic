@@ -884,9 +884,11 @@ private:
 
   /**
    * Send a command with its parameters: command byte with io option 0, parameters with option 1
+   * Every command ends a memory write, so the controller has no write position any more
    */
-  inline void write_cmd(std::uint8_t cmd, const std::uint8_t* args, std::size_t length) const
+  inline void write_cmd(std::uint8_t cmd, const std::uint8_t* args, std::size_t length)
   {
+    pos_ = { -1, -1 };
     io::write(device_handle_, 0U, &cmd, 1U, nullptr, 0U);
     if (length != 0U) {
       io::write(device_handle_, 1U, args, length, nullptr, 0U);
