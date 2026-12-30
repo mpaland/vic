@@ -40,6 +40,7 @@ hardware only through the I/O functions declared in `src/io.h`, which your platf
 | [`RGB565`](/vic/heads/rgb565/) | frame buffer that the display controller of the MCU scans out (LTDC, parallel RGB, MIPI-DSI video mode) | RGB565 | none (the controller reads the buffer) |
 | [`memory`](/vic/heads/memory/) | pure RAM head with statistics, unit tests and off screen rendering | ARGB8888 | none |
 | [`multihead`](/vic/heads/multihead/) | combines several heads to one screen | of the heads | none (bound heads) |
+| [`burnin_guard`](/vic/heads/burnin-guard/) | burn-in protection for OLEDs in front of any head: pixel shift, dimming in stages, wear map | of the bound head | none (bound head) |
 | [`dummy`](/vic/heads/dummy/) | null head, swallows everything | none | none |
 | [`windows`](/vic/heads/windows/), [`windows_text`](/vic/heads/windows/) | display emulation in a Win32 window | RGB888 | Win32 GDI |
 | [`x11`](/vic/heads/x11/) | display emulation in an X11 window | RGB888 | Xlib |

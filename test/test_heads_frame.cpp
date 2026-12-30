@@ -11,6 +11,7 @@
 #include "dc.h"
 #include "head/memory.h"
 #include "head/AMOLED.h"
+#include "head/burnin_guard.h"
 #include "head/MIPI_DCS.h"
 #include "head/SSD1306.h"
 #include "head/SSD1327.h"
@@ -122,6 +123,8 @@ std::size_t differences(Head& h, const color::value_type* colors, std::size_t co
 std::uint8_t g_pages[16][256];
 std::size_t  g_page, g_col, g_col0, g_col1, g_page0, g_page1;
 bool         g_horizontal;          // horizontal addressing mode (SSD1306), else page addressing mode
+std::size_t  g_line;                // display start line (SSD1306, SSD1327)
+std::uint8_t g_level;               // brightness
 
 void hook_ssd1306(io::handle_type, std::uint32_t option, const std::uint8_t* data, std::size_t length)
 {
@@ -142,6 +145,8 @@ void hook_ssd1306(io::handle_type, std::uint32_t option, const std::uint8_t* dat
       if (c == 0x21U) { g_col0 = data[i + 1U]; g_col1 = data[i + 2U]; g_col = g_col0; i += 2U; }
       else if (c == 0x22U) { g_page0 = data[i + 1U]; g_page1 = data[i + 2U]; g_page = g_page0; i += 2U; }
       else if (c == 0x20U) { CHECK_EQ(data[i + 1U], 0x00U); ++i; }
+      else if (c == 0x81U) { g_level = data[i + 1U]; ++i; }
+      else if ((c & 0xC0U) == 0x40U) { g_line = c & 0x3FU; }
     }
     else if ((c & 0xF0U) == 0xB0U) { g_page = c & 0x0FU; }
     else if (c < 0x10U) { g_col = (g_col & 0xF0U) | c; }
@@ -194,6 +199,11 @@ std::size_t  g_win[4], g_x, g_y;    // columns, rows
 
 void hook_ssd1327(io::handle_type, std::uint32_t option, const std::uint8_t* data, std::size_t length)
 {
+  if ((option == 0U) && (length == 2U)) {
+    if (data[0] == 0xA1U) { g_line = data[1]; }
+    if (data[0] == 0x81U) { g_level = data[1]; }
+    return;
+  }
   if (option == 0U) {
     REQUIRE((length == 6U) && (data[0] == 0x15U) && (data[3] == 0x75U));
     g_win[0] = g_x = data[1]; g_win[1] = data[2]; g_win[2] = g_y = data[4]; g_win[3] = data[5];
@@ -442,6 +452,11 @@ void frame_amoled()
   io_stub::clear();
 }
 
+} // namespace
+
+
+namespace {
+
 ///////////////////////////////////////////////////////////////////////////////
 // NV3007: a GRAM of 168 x 428, the panel starts at column 12. The real controller spoils pixels if a command comes before
 // the address window is filled, the model counts these windows
@@ -536,6 +551,46 @@ void frame_nv3007()
   io_stub::clear();
 }
 
+
+///////////////////////////////////////////////////////////////////////////////
+// Burn-in protection head in front of the controllers: the picture on the panel at every shift position
+
+// count the panel pixels which differ from the picture of the application, shifted and with a dark border
+template<typename Guard, typename Expected, typename Panel>
+void frame_guard(Guard& guard, std::uint16_t panel_x, std::uint16_t panel_y, const color::value_type* colors, std::size_t count, Expected expected, Panel panel)
+{
+  static head::memory<Guard::width, Guard::height> mem;
+  dc dg(guard), dm(mem);
+  draw(dm, colors, count);
+  draw(dg, colors, count);
+  const std::int16_t bx = static_cast<std::int16_t>((panel_x - Guard::width) / 2U), by = static_cast<std::int16_t>((panel_y - Guard::height) / 2U);
+  bool seen[7][7] = { };
+  const int positions = (2 * bx + 1) * (2 * by + 1);
+  for (int i = 0; i < 2 * positions; ++i) {
+    const vertex_type s = guard.shift();
+    REQUIRE((s.x >= -bx) && (s.x <= bx) && (s.y >= -by) && (s.y <= by));
+    seen[s.y + by][s.x + bx] = true;
+    std::size_t errors = 0U;
+    for (std::int16_t y = 0; y < static_cast<std::int16_t>(panel_y); ++y) {
+      for (std::int16_t x = 0; x < static_cast<std::int16_t>(panel_x); ++x) {
+        const color::value_type c = mem.pixel({ static_cast<std::int16_t>(x - bx - s.x), static_cast<std::int16_t>(y - by - s.y) });
+        errors += (panel(static_cast<std::size_t>(x), static_cast<std::size_t>(y)) != expected(c)) ? 1U : 0U;
+      }
+    }
+    CHECK_EQ(errors, 0U);
+    // go on with drawing at the new position
+    const vertex_type v = { static_cast<std::int16_t>((i * 7) % Guard::width), static_cast<std::int16_t>((i * 3) % Guard::height) };
+    dg.set_color(colors[0]);
+    dm.set_color(colors[0]);
+    dg.line(v, { 0, 0 });
+    dm.line(v, { 0, 0 });
+    guard.step();
+  }
+  int reached = 0;
+  for (int i = 0; i < 49; ++i) { reached += seen[i / 7][i % 7] ? 1 : 0; }
+  CHECK_EQ(reached, positions);
+}
+
 } // namespace
 
 
@@ -617,4 +672,77 @@ TEST_CASE(heads_frame_NV3007)
   ALL_ORIENTATIONS(frame_nv3007<head::MIPI_DCS_NV3007);
   frame_nv3007<head::MIPI_DCS_NV3007_165, drv::orientation_0>();
   frame_nv3007<head::MIPI_DCS_NV3007_165, drv::orientation_90>();
+}
+
+
+TEST_CASE(heads_frame_burnin_guard_SSD1306)
+{
+  // vertical by the start line, horizontal by moving the framebuffer
+  static head::SSD1306<128, 64, drv::orientation_0, head::SSD1306_SPI4, true> oled(nullptr);
+  typedef head::burnin_guard<128, 64, 2, 2> guard_type;
+  guard_type::config_type cfg;
+  cfg.shift_interval = 1U;
+  static guard_type guard(oled, cfg);
+  io_stub::clear();
+  std::memset(g_pages, 0x00, sizeof(g_pages));
+  g_horizontal = true;
+  g_page = g_col = g_line = 0U;
+  g_level = 0U;
+  io_stub::set_write_hook(hook_ssd1306);
+  guard.init();
+  CHECK_EQ(g_level, 128U);
+  static const color::value_type colors[3] = { color::white, color::black, color::yellow };
+  frame_guard(guard, 128U, 64U, colors, 3U,
+    [](color::value_type c) { return static_cast<std::uint32_t>(color::color_to_L1(c)); },
+    [](std::size_t x, std::size_t y) {
+      const std::size_t row = (y + g_line) % 64U;
+      return static_cast<std::uint32_t>((static_cast<unsigned>(g_pages[row >> 3U][x]) >> (row & 7U)) & 1U);
+    });
+  io_stub::clear();
+}
+
+
+TEST_CASE(heads_frame_burnin_guard_SSD1327)
+{
+  static head::SSD1327<128, 128, drv::orientation_0, head::SSD1327_SPI4> oled(nullptr);
+  typedef head::burnin_guard<128, 128, 3, 1> guard_type;
+  guard_type::config_type cfg;
+  cfg.shift_interval = 1U;
+  static guard_type guard(oled, cfg);
+  io_stub::clear();
+  guard.init();
+  std::memset(g_gray, 0x00, sizeof(g_gray));
+  g_line = 0U;
+  io_stub::set_write_hook(hook_ssd1327);
+  static const color::value_type colors[4] = { color::white, color::argb(0x40U, 0x40U, 0x40U), color::argb(0x90U, 0x90U, 0x90U), color::black };
+  frame_guard(guard, 128U, 128U, colors, 4U,
+    [](color::value_type c) { return static_cast<std::uint32_t>(color::color_to_L4(c)); },
+    [](std::size_t x, std::size_t y) {
+      const unsigned b = g_gray[(y + g_line) % 128U][x / 2U];
+      return static_cast<std::uint32_t>((x & 1U) ? (b & 0x0FU) : (b >> 4U));
+    });
+  guard.display_brightness(77U);
+  CHECK_EQ(g_level, 77U);
+  io_stub::clear();
+}
+
+
+TEST_CASE(heads_frame_burnin_guard_AMOLED)
+{
+  // both directions by moving the framebuffer of the application, only even windows
+  static std::uint16_t buffer[36U * 50U];
+  static head::AMOLED<head::AMOLED_CO5300, 36, 50, drv::orientation_0, 6U, 2U> oled(nullptr, buffer);
+  typedef head::burnin_guard<36, 50, 2, 3> guard_type;
+  guard_type::config_type cfg;
+  cfg.shift_interval = 1U;
+  static guard_type guard(oled, cfg);
+  io_stub::clear();
+  std::memset(g_oled, 0xA5, sizeof(g_oled));
+  io_stub::set_write_hook(hook_amoled);
+  guard.init();
+  static const color::value_type colors[4] = { color::white, color::red, color::blue, color::argb(0x10U, 0x80U, 0x30U) };
+  frame_guard(guard, 36U, 50U, colors, 4U,
+    [](color::value_type c) { return static_cast<std::uint32_t>(color::color_to_RGB565(c)); },
+    [](std::size_t x, std::size_t y) { return static_cast<std::uint32_t>(g_oled[y + 2U][x + 6U]); });
+  io_stub::clear();
 }

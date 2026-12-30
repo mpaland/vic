@@ -87,7 +87,7 @@ std::uint16_t screen_density() const;
 ```
 
 Returns the pixel density of the display in pixels per inch. A graphic head states it with its last template
-parameter `Density`, a `framebuffer` and a `multihead` take it from the head behind them. It is 127 if the head does
+parameter `Density`, a `framebuffer`, a `multihead` and a `burnin_guard` take it from the head behind them. It is 127 if the head does
 not state it: one pixel per 0.2 mm, the unit of the [layout engine](/vic/reference/layout/#density-and-fonts).
 
 ### `screen_is_inside()`
@@ -267,7 +267,7 @@ This section is for writing a head. Start with the [skeleton head](/vic/heads/sk
 [Architecture](/vic/design/architecture/).
 
 The hooks below are `protected`. Only the classes which are friends of `drv` call them: `dc`, `tc`,
-`shader::output`, `sprite::base`, `head::multihead` and `head::framebuffer`. The application draws through a
+`shader::output`, `sprite::base`, `head::multihead`, `head::framebuffer` and `head::burnin_guard`. The application draws through a
 drawing or text context.
 
 A head must implement the four pure virtual functions (`init()`, `shutdown()`, `version()`, `is_graphic()`).

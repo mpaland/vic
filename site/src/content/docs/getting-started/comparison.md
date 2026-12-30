@@ -24,6 +24,7 @@ How vic compares to other popular embedded display libraries:
 | [Multihead](/vic/heads/multihead/) (several displays as one screen) | ✅ | manual, in the flush callback | ✅ (GUIDRV_Dist, same color format) | ❌ | ❌ | ❌ | ❌ |
 | Color depth | 1 bit up to ARGB8888 | 1 bit up to ARGB8888 | 1 bit up to ARGB8888 | 1 bit up to ARGB8888 | RGB565 | 1, 8 and 16 bit | 1 bit |
 | Alpha blending | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | - |
+| [Burn-in protection](/vic/heads/burnin-guard/) for OLEDs | ✅ (shift, dimming in stages, wear map) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Character LCDs, VFDs, seven segment displays supported | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | [Anti aliased](/vic/design/anti-aliasing/) primitives | ✅ | ✅ | ✅ (PRO or add-on) | ✅ | ✅ | ❌ | - |
 | Arcs and sectors | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | arcs |

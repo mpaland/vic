@@ -649,6 +649,16 @@ public:
 
 
   /**
+   * Set the display brightness. The controller has one register for it, the contrast current
+   * \param level 0: minimum; 255: maximum
+   */
+  virtual void display_brightness(std::uint8_t level)
+  {
+    display_contrast(level);
+  }
+
+
+  /**
    * Set display contrast brightness
    * \param level 0: minimum; 255: maximum
    */

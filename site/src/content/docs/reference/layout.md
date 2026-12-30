@@ -302,8 +302,8 @@ head.screen_density();                         // 261, of any vic::drv& at run t
 - `vic::layout::density(width, height, diagonal)` gives the pixels per inch out of the pixels and the diagonal in
   hundredths of an inch: `density(172, 320, 147)` is 247. It is a constant expression, so it can be the template
   argument.
-- A `framebuffer` takes the density of the head it is bound to, a `multihead` that of its first head. So the density
-  is stated once, at the panel. These two have the constants `width` and `height` only: for a page constant take
+- A `framebuffer` and a `burnin_guard` take the density of the head they are bound to, a `multihead` that of its first head. So the density
+  is stated once, at the panel. These three have the constants `width` and `height` only: for a page constant take
   the density of the panel type.
 - With C++11 and C++14 pass the constants by value, as in the examples. They have no definition outside of the
   class.

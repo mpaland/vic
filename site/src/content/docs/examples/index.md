@@ -91,6 +91,7 @@ The Windows `main.cpp` contains a multihead variant too, see [Multiple heads](/v
 | `demo_focus.cpp` | A menu with editor pages on a 128 x 64 monochrome display, operated by a rotary knob (mouse wheel and click) |
 | `demo_aa.cpp` | The same scene without and with anti aliasing side by side, with a magnifier |
 | `demo_clock.cpp` | An analog clock with gradient face and sprite hands drawn with a brush |
+| `demo_burnin.cpp` | The [burn-in protection](/vic/examples/burn-in/) head: a thermostat on an OLED with shift, dimming, screen saver and wear maps |
 | `demo_slideshow.cpp` | An image slide show: JPEG and PNG files decoded out of a byte stream in every scale mode, an interlaced PNG with alpha channel, thumbnails |
 | `demo_layout.cpp` | The [layout engine](/vic/reference/layout/): a weather page and a player page, on the screens of nine boards from 240 x 240 to 800 x 480 pixels |
 | `demo_widget.cpp` | Every widget with its features on thirteen alternating pages, with SVG icons, a weather station, QR codes, the on-screen keyboard, a menu, a list, a date / time picker out of rollers, charts, message boxes and marquees |
@@ -109,3 +110,4 @@ command / data stream of the head to stdout, see [Heads](/vic/heads/).
 - [Clock](/vic/examples/clock/): gradient face and rotating hands as canvas sprites
 - [Multiple heads](/vic/examples/multihead/): independent heads and the multihead driver
 - [Shaders](/vic/examples/shaders/): clipping, gradients, rotation and brushes
+- [Burn-in protection](/vic/examples/burn-in/): an OLED with shift, screen saver and wear map

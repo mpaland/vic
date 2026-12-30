@@ -29,6 +29,7 @@
 - HEADER ONLY implementation, no module compilation
 - Multi display support, as many displays as you may like in one system
 - Multihead driver, combine any number of (different) single displays to one big display screen
+- Burn-in protection for OLEDs: shifts the picture, dims the display in stages and counts the wear, in front of any head
 - Platform and CPU independent code, NO dependencies, NO STL, NO new/delete, NO `float` - just clean and pure C++(11)
 - Platform independent low level driver design with I/O abstraction, **the very same low level display driver runs everywhere**
 - Streaming image decoders for JPEG, PNG, BMP, GIF, ICO and XPM files (`lib/vicpic.h`): the file comes in byte packets and is drawn scaled into a box
@@ -78,6 +79,7 @@ How VIC compares to other popular embedded display libraries:
 | Multihead (several displays as one screen) | ✅ | manual, in the flush callback | ✅ (GUIDRV_Dist, same color format) | ❌ | ❌ | ❌ | ❌ |
 | Color depth | 1 bit up to ARGB8888 | 1 bit up to ARGB8888 | 1 bit up to ARGB8888 | 1 bit up to ARGB8888 | RGB565 | 1, 8 and 16 bit | 1 bit |
 | Alpha blending | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | - |
+| Burn-in protection for OLEDs | ✅ (shift, dimming in stages, wear map) | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Character LCDs, VFDs, seven segment displays supported | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Anti aliased primitives | ✅ | ✅ | ✅ (PRO or add-on) | ✅ | ✅ | ❌ | - |
 | Arcs and sectors | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | arcs |
@@ -287,6 +289,7 @@ Available heads are:
 | `framebuffer` | RAM framebuffer with dirty rect transfer in front of any other head, dirty rect transfer |
 | `RGB565` | RGB565 frame buffer that a display controller scans out on its own (LTDC, parallel RGB, MIPI-DSI video mode), any orientation, dirty lines to a flush hook |
 | `multihead` | Combines several heads to one screen |
+| `burnin_guard` | Burn-in protection in front of any other head: pixel shift, dimming in stages, optional wear map |
 | `memory` | Pure RAM head with statistics, ideal for unit tests and off screen rendering |
 | `dummy` | Null head |
 | `windows` | Emulates a display in a Win32 window |
@@ -403,6 +406,11 @@ directly in 1/4 and 1/8 size. The decoders share a RAM buffer of 8 KB, there is 
 the photos are CC0 / public domain from Wikimedia Commons, see `demo/images/images.h`):
 
 ![](doc/demo_slideshow.gif)
+
+`demo/demo_burnin.cpp` shows the burn-in protection head `burnin_guard` with a thermostat on an OLED: the shift over the border, the
+dimmed stage with a screen saver, and the wear maps of two displays without and with the guard (fast motion):
+
+![](doc/demo_burnin.gif)
 
 ### layout
 The layout engine (`layout.h`) lets one screen design run on every display, from 172 x 172 to 800 x 480 pixels.
@@ -852,7 +860,8 @@ with its features), the gauge demo (`demo_gauges.cpp`, an aircraft engine page),
 (`demo_input.cpp`, a settings page operated by a simulated touch), the keyboard demo (`demo_keyboard.cpp`, text
 entry with the on-screen keyboards), the focus demo (`demo_focus.cpp`, a menu on a 128 x 64 monochrome display
 operated by a rotary knob), the fill demo (`demo_fill.cpp`, the flood fill
-in slow motion on a RGB565 framebuffer) and the slide show demo (`demo_slideshow.cpp`, JPEG and PNG files decoded out of a byte stream).
+in slow motion on a RGB565 framebuffer), the slide show demo (`demo_slideshow.cpp`, JPEG and PNG files decoded out of a byte stream)
+and the burn-in protection demo (`demo_burnin.cpp`, a thermostat on an OLED with the `burnin_guard` head).
 
 `demo/heads/` holds one small portable program per head (`vic_head_<name>`): it instantiates the head for a common
 module with the orientation the module needs, draws a test scene and runs with the tracing io layer

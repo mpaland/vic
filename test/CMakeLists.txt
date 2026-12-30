@@ -39,6 +39,7 @@ add_executable(vic_tests
   test_framebuffer.cpp
   test_rgb565.cpp
   test_offset.cpp
+  test_burnin_guard.cpp
   test_fonts.cpp
   test_vector_font.cpp
 )
@@ -78,7 +79,7 @@ else()
 endif()
 
 # one ctest entry per module
-foreach(mod util color drv gpr dc shader txr tc sprite multihead heads epd avl vicpic perf widget framebuffer rgb565 offset fonts layout)
+foreach(mod util color drv gpr dc shader txr tc sprite multihead heads epd avl vicpic perf widget framebuffer rgb565 offset burnin fonts layout)
   add_test(NAME vic.${mod} COMMAND vic_tests --filter ${mod}_)
 endforeach()
 

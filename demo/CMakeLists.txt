@@ -9,7 +9,7 @@
 # the io layer heads/io_trace.cpp has no hardware behind it and dumps the command / data
 # stream to stdout; it is the template for a real io layer
 set(VIC_HEAD_DEMOS AMOLED BA6x Digole EPD_1IN69E HD44780 ILI9325 IT8951 JD79667 MAX7219 MIPI_DCS PCD8544 SSD1306 SSD1322 SSD1327 SSD1331 SSD1351
-                   SSD1680 ST7565 ST7920 STPxxP05 UC8151 seven_segment dummy framebuffer RGB565 memory multihead)
+                   SSD1680 ST7565 ST7920 STPxxP05 UC8151 seven_segment dummy framebuffer RGB565 memory multihead burnin_guard)
 
 foreach(demo ${VIC_HEAD_DEMOS})
   add_executable(vic_head_${demo} heads/${demo}.cpp heads/io_trace.cpp)
@@ -43,7 +43,7 @@ else()
   set(VIC_DEMO_LIBS X11::X11)
 endif()
 
-set(VIC_DEMOS demo_sprite demo_clock demo_aa demo_font demo_vecfont demo_gauges demo_widget demo_input demo_keyboard demo_focus demo_fill demo_slideshow demo_layout)
+set(VIC_DEMOS demo_sprite demo_clock demo_aa demo_font demo_vecfont demo_gauges demo_widget demo_input demo_keyboard demo_focus demo_fill demo_slideshow demo_layout demo_burnin)
 
 foreach(demo ${VIC_DEMOS})
   add_executable(vic_${demo} ${VIC_DEMO_MAIN} ${demo}.cpp)

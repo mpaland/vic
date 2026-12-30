@@ -101,6 +101,8 @@ frame takes about 22 ms with 40 MHz, 40 lines take 2 ms. Collect a frame with `d
 | `display_brightness(level)` | 51h, D0h after `init()` |
 | `display_inverse(bool)` | 21h / 20h |
 
+An AMOLED burns in: the [`burnin_guard`](/vic/heads/burnin-guard/) head in front shifts the picture and dims the display.
+
 ## Init sequence
 
 `io::init()`, the vendor init table of the controller (sleep out with 120 ms, SPI write enable, tearing effect line on, brightness control

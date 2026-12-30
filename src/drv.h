@@ -40,7 +40,8 @@ namespace vic {
 namespace sprite { class base; }
 namespace shader { class output; }
 namespace head   { template<std::uint16_t Screen_Size_X, std::uint16_t Screen_Size_Y, std::size_t Head_Count>  class multihead;
-                   template<std::uint16_t Screen_Size_X, std::uint16_t Screen_Size_Y, std::size_t Plane_Count, color::format_type Format> class framebuffer; }
+                   template<std::uint16_t Screen_Size_X, std::uint16_t Screen_Size_Y, std::size_t Plane_Count, color::format_type Format> class framebuffer;
+                   template<std::uint16_t Screen_Size_X, std::uint16_t Screen_Size_Y, std::uint16_t Border_X, std::uint16_t Border_Y, std::uint16_t Wear_Cell> class burnin_guard; }
 
 
 class drv
@@ -52,6 +53,7 @@ class drv
   friend class sprite::base;
   template<std::uint16_t, std::uint16_t, std::size_t> friend class head::multihead;
   template<std::uint16_t, std::uint16_t, std::size_t, color::format_type> friend class head::framebuffer;
+  template<std::uint16_t, std::uint16_t, std::uint16_t, std::uint16_t, std::uint16_t> friend class head::burnin_guard;
 
 public:
 

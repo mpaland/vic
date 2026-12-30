@@ -25,6 +25,8 @@ uses no heap, no STL and no floating point.
 - Header only, no module compilation, no dependencies, no `new` / `delete`, no `float`.
 - Multi display support, and a [multihead](/vic/heads/multihead/) driver that combines any number of (different)
   displays into one big screen.
+- [Burn-in protection](/vic/heads/burnin-guard/) for OLEDs in front of any head: shifts the picture, dims the display in stages and
+  counts the wear.
 - Platform independent [head drivers](/vic/heads/) with an I/O abstraction: the very same display driver runs
   everywhere.
 - Streaming [image decoders](/vic/reference/vicpic/) for JPEG, PNG, BMP, GIF, ICO and XPM files: drawn scaled into a box while the

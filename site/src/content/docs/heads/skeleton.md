@@ -106,7 +106,7 @@ protected:
 Return `color::none` from `pixel_get()` if the display can't read its pixels back (or the I/O layer returns `false`
 from `io::read()`). The drawing context then blends alpha and anti aliasing pixels against its background color, see
 [Write only displays](/vic/design/write-only-displays/). All drawing functions are `protected`: the drawing context,
-the shaders, the sprites and the `framebuffer` / `multihead` heads are friends of `drv`.
+the shaders, the sprites and the `framebuffer` / `multihead` / `burnin_guard` heads are friends of `drv`.
 
 ## 4. Override hooks for speed
 
