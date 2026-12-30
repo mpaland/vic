@@ -16,6 +16,9 @@
 #include "scene.h"
 
 
+// other common modules:
+//   head::SSD1680<400, 300, drv::orientation_0, false, false, 5000, 127, head::SSD1680_SSD1683>         epd_4_2;    // 4.2"
+//   head::SSD1680<800, 480, drv::orientation_0m, false, false, 7000, 127, head::SSD1680_SSD1677, 0x02>  epd_4_26;   // 4.26"
 static vic::head::SSD1680<250, 122, vic::drv::orientation_90> epd(reinterpret_cast<vic::io::handle_type>(0));
 
 

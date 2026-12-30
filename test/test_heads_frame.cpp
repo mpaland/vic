@@ -13,6 +13,7 @@
 #include "head/MIPI_DCS.h"
 #include "head/SSD1306.h"
 #include "head/SSD1327.h"
+#include "head/SSD1680.h"
 
 using namespace vic;
 
@@ -226,6 +227,86 @@ void frame_ssd1327()
 
 
 ///////////////////////////////////////////////////////////////////////////////
+// e-paper controllers: two bit planes
+
+const std::size_t PLANE_X = 120U, PLANE_Y = 700U;
+std::uint8_t  g_plane[2][PLANE_Y][PLANE_X];    // 24h, 26h
+std::size_t   g_epd_args;
+std::uint8_t  g_epd_cmd;
+std::uint8_t  g_epd_arg[8];
+bool          g_epd_pixel_x;                   // SSD1677: X addresses in pixels, 16 bit
+std::size_t   g_epd_refresh;
+
+void hook_ssd16xx(io::handle_type, std::uint32_t option, const std::uint8_t* data, std::size_t length)
+{
+  if (option == 0U) {
+    REQUIRE(length == 1U);
+    g_epd_cmd  = data[0];
+    g_epd_args = 0U;
+    g_epd_refresh += (data[0] == 0x20U) ? 1U : 0U;
+    return;
+  }
+  for (std::size_t i = 0U; i < length; ++i) {
+    if ((g_epd_cmd == 0x24U) || (g_epd_cmd == 0x26U)) {
+      REQUIRE((g_y < PLANE_Y) && (g_x < PLANE_X));
+      g_plane[(g_epd_cmd - 0x24U) / 2U][g_y][g_x] = data[i];
+      if (++g_x > g_win[1]) {
+        g_x = g_win[0];
+        g_y = (g_y >= g_win[3]) ? g_win[2] : g_y + 1U;
+      }
+      continue;
+    }
+    if (g_epd_args < sizeof(g_epd_arg)) { g_epd_arg[g_epd_args++] = data[i]; }
+  }
+  const std::uint8_t* a = g_epd_arg;
+  if (g_epd_pixel_x) {
+    if (g_epd_cmd == 0x44U) {
+      CHECK_EQ(g_epd_args, 4U);
+      CHECK_EQ((a[0] | (a[1] << 8U)) & 7, 0); CHECK_EQ((a[2] | (a[3] << 8U)) & 7, 7);
+      g_win[0] = static_cast<std::size_t>(a[0] | (a[1] << 8U)) / 8U; g_win[1] = static_cast<std::size_t>(a[2] | (a[3] << 8U)) / 8U;
+    }
+    if (g_epd_cmd == 0x4EU) { CHECK_EQ(g_epd_args, 2U); g_x = static_cast<std::size_t>(a[0] | (a[1] << 8U)) / 8U; }
+  }
+  else {
+    if (g_epd_cmd == 0x44U) { CHECK_EQ(g_epd_args, 2U); g_win[0] = a[0]; g_win[1] = a[1]; }
+    if (g_epd_cmd == 0x4EU) { CHECK_EQ(g_epd_args, 1U); g_x = a[0]; }
+  }
+  if (g_epd_cmd == 0x45U) { CHECK_EQ(g_epd_args, 4U); g_win[2] = static_cast<std::size_t>(a[0] | (a[1] << 8U)); g_win[3] = static_cast<std::size_t>(a[2] | (a[3] << 8U)); }
+  if (g_epd_cmd == 0x4FU) { CHECK_EQ(g_epd_args, 2U); g_y = static_cast<std::size_t>(a[0] | (a[1] << 8U)); }
+}
+
+std::uint32_t plane_bit(std::size_t plane, std::size_t x, std::size_t y)
+{
+  return (static_cast<unsigned>(g_plane[plane][y][x / 8U]) >> (7U - (x & 7U))) & 1U;
+}
+
+// 0 = black, 1 = white, 2 = red; the head swaps black and white
+std::uint32_t paper_color(color::value_type c)
+{
+  return (c == color::red) ? 2U : ((c == color::none) || (color::color_to_L8(c) < 128U)) ? 1U : 0U;
+}
+
+const color::value_type epd_colors[3] = { color::white, color::black, color::yellow };
+const color::value_type epd_red[3]    = { color::white, color::red, color::black };
+
+template<std::uint16_t PX, std::uint16_t PY, head::SSD1680_controller_type C, bool Tri, drv::orientation_type O>
+void frame_ssd1680()
+{
+  static head::SSD1680<rotated(O) ? PY : PX, rotated(O) ? PX : PY, O, Tri, false, 10U, 127U, C> epd(nullptr);
+  io_stub::clear();
+  std::memset(g_plane, 0xA5, sizeof(g_plane));
+  g_epd_pixel_x = (C == head::SSD1680_SSD1677);
+  g_epd_refresh = 0U;
+  io_stub::set_write_hook(hook_ssd16xx);
+  epd.init();
+  const std::size_t errors = differences<PX, PY, O>(epd, Tri ? epd_red : epd_colors, 3U, paper_color,
+    [](std::size_t x, std::size_t y) { return (Tri && plane_bit(1U, x, y)) ? 2U : plane_bit(0U, x, y); });
+  CHECK_EQ(errors, 0U);
+  CHECK_EQ(g_epd_refresh, 1U);
+  io_stub::clear();
+}
+
+///////////////////////////////////////////////////////////////////////////////
 // NV3007: a GRAM of 168 x 428, the panel starts at column 12. The real controller spoils pixels if a command comes before
 // the address window is filled, the model counts these windows
 
@@ -355,6 +436,27 @@ TEST_CASE(heads_frame_SSD1327)
 {
   ALL_ORIENTATIONS(frame_ssd1327<128, 128, 0U);
   ALL_ORIENTATIONS(frame_ssd1327<96, 64, 8U);
+}
+
+
+TEST_CASE(heads_frame_SSD1680)
+{
+  ALL_ORIENTATIONS(frame_ssd1680<122, 250, head::SSD1680_SSD1680, false);
+  ALL_ORIENTATIONS(frame_ssd1680<200, 200, head::SSD1680_SSD1680, true);
+}
+
+
+TEST_CASE(heads_frame_SSD1683)
+{
+  ALL_ORIENTATIONS(frame_ssd1680<400, 300, head::SSD1680_SSD1683, false);
+  frame_ssd1680<400, 300, head::SSD1680_SSD1683, true, drv::orientation_0>();
+}
+
+
+TEST_CASE(heads_frame_SSD1677)
+{
+  ALL_ORIENTATIONS(frame_ssd1680<280, 480, head::SSD1680_SSD1677, false);
+  frame_ssd1680<960, 680, head::SSD1680_SSD1677, true, drv::orientation_0>();
 }
 
 

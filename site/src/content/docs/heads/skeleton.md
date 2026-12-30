@@ -404,7 +404,7 @@ Return `false` if the bus can't read (SPI without MISO, write only modules): the
 | `SSD1331`, `SSD1351` | 1 | 2 bytes of one pixel (parallel bus), with the dummy read |
 | `SSD1306` | 1 | 1 GDDRAM byte (parallel bus, without framebuffer), with the dummy read |
 | `HD44780` | 0 | 1 byte busy flag (bit 7) and address counter (`HD44780_WAIT_BUSY`); `false`: the head waits with `io::delay()` |
-| `SSD1680` | 2 | 1 byte, bit 0 = level of the BUSY pin; `false`: the head waits `Refresh_Delay` |
+| `SSD1680` | 2 | 1 byte, bit 0 = level of the BUSY pin; `false`: the head waits 200 ms after the reset, else `Refresh_Delay` |
 | `IT8951` | 1 | data words, big endian: send the read preamble `10h 00h`, drop the dummy word, read the words in the same CS low period; `false`: no device info, no `pixel_get()`, fixed refresh delays |
 | `IT8951` | 2 | 1 byte, bit 0 = 1 while busy (the HRDY pin is low, return the inverted level); `false`: the head sends without waiting, use a slow SPI clock |
 | `JD79667` | 2 | 1 byte, bit 0 = 1 while busy (the BUSY_N pin is low, return the inverted level); `false`: the head waits 200 ms resp. `Refresh_Delay` |

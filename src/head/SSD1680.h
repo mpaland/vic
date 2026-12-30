@@ -23,11 +23,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 //
-// \brief SSD1680 / SSD1681 head, black/white (/red) e-paper display controllers
-// (2.13" 122 x 250, 2.9" 128 x 296, 1.54" 200 x 200 panels). The head renders into
+// \brief SSD1680 / SSD1681 / SSD1683 / SSD1677 head, black/white (/red) e-paper display controllers
+// (2.13" 122 x 250, 2.9" 128 x 296, 1.54" 200 x 200, 4.2" 400 x 300, 4.26" 800 x 480 panels). The head renders into
 // a RAM framebuffer (1 bit per pixel, 1 = white, bit 7 = left pixel) and present()
 // uploads it and starts a full refresh with the waveform LUT from the OTP, which
-// takes 1 .. 4 s. present() is skipped when nothing changed since the last
+// takes 1 .. 4 s, on black/white/red panels up to 25 s. present() is skipped when nothing changed since the last
 // refresh; use dc::present_lock() to batch primitives into one refresh.
 // Horizontal and vertical lines (and with them boxes and filled primitives) are
 // written directly into the framebuffer.
@@ -40,7 +40,7 @@
 // io::read() option 2 returns one byte with bit 0 = level of the BUSY pin, the
 // head polls it after reset and refresh. The hardware reset (RES# low >= 10 us)
 // is done by io::init(). An io layer without BUSY read returns false, the head
-// then waits Refresh_Delay ms instead.
+// then waits Refresh_Delay ms after a refresh and 200 ms after the reset.
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -51,25 +51,39 @@
 
 
 // defines the head name and version
-#define VIC_HEAD_SSD1680_VERSION   "SSD1680 head 1.00"
+#define VIC_HEAD_SSD1680_VERSION   "SSD1680 head 1.01"
 
 namespace vic {
 namespace head {
 
 
+// controller type
+typedef enum tag_SSD1680_controller_type {
+  SSD1680_SSD1680,    // SSD1680 (176 x 296) and SSD1681 (200 x 200)
+  SSD1680_SSD1683,    // SSD1683: 400 x 300
+  SSD1680_SSD1677     // SSD1677: 960 x 680, X addresses in pixels
+} SSD1680_controller_type;
+
+
 /**
- * SSD1680 / SSD1681 e-paper display controller
+ * SSD1680 / SSD1681 / SSD1683 / SSD1677 e-paper display controller
  * The screen size is the LOGICAL size and must match the orientation. The physical panel is
  * sources (X, 122 for 2.13", 128 for 2.9", 200 for 1.54") x gates (Y, 250 / 296 / 200), the usual
- * landscape use of the 2.13" panel is 250 x 122 with orientation_90 or 270.
+ * landscape use of the 2.13" panel is 250 x 122 with orientation_90 or 270. The panels of the SSD1683 (4.2", 400 x 300)
+ * and of the SSD1677 (e.g. 4.26", 800 x 480) are landscape already, one plane takes 15000 and 48000 bytes.
  * \param Screen_Size_X Logical screen width in pixel
  * \param Screen_Size_Y Logical screen height in pixel
  * \param Orientation Orientation of the display (done in software)
  * \param Tri_Color True for black/white/red panels (second RAM plane)
  * \param Source_S8 Display update control 1: use sources S8 .. S167 (true for the 122 / 128 wide panels, false for 176 / 200 wide);
- *                  the reference drivers (Adafruit_EPD) always send 80h, toggle this if the image is shifted by 8 pixels
- * \param Refresh_Delay Delay in ms used instead of the BUSY poll when the io layer can't read the BUSY pin
+ *                  the reference drivers (Adafruit_EPD) always send 80h, toggle this if the image is shifted by 8 pixels;
+ *                  SSD1680 only
+ * \param Refresh_Delay Delay in ms used instead of the BUSY poll of a refresh when the io layer can't read the BUSY pin:
+ *                      black/white/red panels need up to 25000, large panels with SSD1677 up to 7000
  * \param Density Pixels per inch of the display, see drv::screen_density(). 127 is one pixel per 0.2 mm
+ * \param Controller SSD1680 / SSD1681 (default), SSD1683 or SSD1677
+ * \param Gate_Scan Third byte of the driver output control (01h), it belongs to the gate wiring of the panel: bit 1 (SM) =
+ *                  the gates are not interlaced (02h for the 4.26" panels), bit 2 (GD) = G1 is the first gate
  */
 template<std::uint16_t Screen_Size_X = 122U, std::uint16_t Screen_Size_Y = 250U,   // X, Y size, must match the orientation
          drv::orientation_type Orientation = drv::orientation_0,                    // orientation of the display
@@ -77,7 +91,9 @@ template<std::uint16_t Screen_Size_X = 122U, std::uint16_t Screen_Size_Y = 250U,
          bool Source_S8 = ((((Orientation == drv::orientation_90)  || (Orientation == drv::orientation_270) ||
                              (Orientation == drv::orientation_90m) || (Orientation == drv::orientation_270m)) ? Screen_Size_Y : Screen_Size_X) <= 160U),
          std::uint16_t Refresh_Delay = 3000U,                                      // ms, fallback for the BUSY poll
-         std::uint16_t Density = 127U                                              // pixels per inch of the panel, 127: one layout unit (0.2 mm) is one pixel
+         std::uint16_t Density = 127U,                                             // pixels per inch of the panel, 127: one layout unit (0.2 mm) is one pixel
+         SSD1680_controller_type Controller = SSD1680_SSD1680,                     // controller variant
+         std::uint8_t Gate_Scan = 0x00U                                            // gate order of the panel
 >
 class SSD1680 final : public drv
 {
@@ -94,7 +110,7 @@ class SSD1680 final : public drv
   static const std::uint8_t CMD_WRITE_RAM_BW        = 0x24U;    // black / white RAM, 1 = white
   static const std::uint8_t CMD_WRITE_RAM_RED       = 0x26U;    // red RAM, 1 = red
   static const std::uint8_t CMD_BORDER_WAVEFORM     = 0x3CU;
-  static const std::uint8_t CMD_RAM_X_RANGE         = 0x44U;    // start / end in bytes
+  static const std::uint8_t CMD_RAM_X_RANGE         = 0x44U;    // start / end in bytes, SSD1677: in pixels, 16 bit
   static const std::uint8_t CMD_RAM_Y_RANGE         = 0x45U;    // start / end in rows, 16 bit
   static const std::uint8_t CMD_RAM_X_COUNTER       = 0x4EU;
   static const std::uint8_t CMD_RAM_Y_COUNTER       = 0x4FU;
@@ -105,6 +121,8 @@ class SSD1680 final : public drv
   static const std::uint32_t OPT_DATA               = 1U;
   static const std::uint32_t OPT_BUSY               = 2U;
 
+  static const std::uint32_t RESET_DELAY            = 200U;     // ms, fallback for the BUSY poll after the software reset
+
   // physical panel
   static const bool          ROTATED = (Orientation == orientation_90)  || (Orientation == orientation_270) ||
                                        (Orientation == orientation_90m) || (Orientation == orientation_270m);
@@ -113,7 +131,12 @@ class SSD1680 final : public drv
   static const std::size_t   BYTES_X = (PHYS_X + 7U) / 8U;
   static const std::size_t   FB_SIZE = BYTES_X * PHYS_Y;
 
-  static_assert((PHYS_X <= 200U) && (PHYS_Y <= 296U), "SSD1680: the panel exceeds the RAM (176 x 296 SSD1680, 200 x 200 SSD1681)");
+  static const bool SSD1680_81 = (Controller == SSD1680_SSD1680);
+  static const bool SSD1677    = (Controller == SSD1680_SSD1677);
+
+  static_assert(!SSD1680_81 || ((PHYS_X <= 200U) && (PHYS_Y <= 296U)), "SSD1680: the panel exceeds the RAM (176 x 296 SSD1680, 200 x 200 SSD1681)");
+  static_assert((Controller != SSD1680_SSD1683) || ((PHYS_X <= 400U) && (PHYS_Y <= 300U)), "SSD1680: the panel exceeds the 400 x 300 RAM of the SSD1683");
+  static_assert(!SSD1677 || ((PHYS_X <= 960U) && (PHYS_Y <= 680U)), "SSD1680: the panel exceeds the 960 x 680 RAM of the SSD1677");
 
   // vars
   const io::handle_type device_handle_;
@@ -171,18 +194,24 @@ public:
     io::init(device_handle_);           // includes the hardware reset
     io::delay(10U);
     write_cmd(CMD_SW_RESET, nullptr, 0U);
-    wait_busy();
+    wait_busy(RESET_DELAY);
 
-    const std::uint8_t gates[3]  = { static_cast<std::uint8_t>(PHYS_Y - 1U), static_cast<std::uint8_t>((PHYS_Y - 1U) >> 8U), 0x00U };
+    const std::uint8_t gates[3]  = { static_cast<std::uint8_t>(PHYS_Y - 1U), static_cast<std::uint8_t>((PHYS_Y - 1U) >> 8U), Gate_Scan };
     const std::uint8_t entry[1]  = { 0x03U };                   // X and Y increment, counter along X
     const std::uint8_t xrange[2] = { 0x00U, static_cast<std::uint8_t>(BYTES_X - 1U) };
+    const std::uint8_t xpixel[4] = { 0x00U, 0x00U, static_cast<std::uint8_t>(BYTES_X * 8U - 1U), static_cast<std::uint8_t>((BYTES_X * 8U - 1U) >> 8U) };
     const std::uint8_t yrange[4] = { 0x00U, 0x00U, static_cast<std::uint8_t>(PHYS_Y - 1U), static_cast<std::uint8_t>((PHYS_Y - 1U) >> 8U) };
-    const std::uint8_t border[1] = { 0x05U };                   // border follows the LUT transition
-    const std::uint8_t ctrl1[2]  = { 0x00U, static_cast<std::uint8_t>(Source_S8 ? 0x80U : 0x00U) };
+    const std::uint8_t border[1] = { static_cast<std::uint8_t>(SSD1677 ? 0x01U : 0x05U) };              // border follows the LUT transition
+    const std::uint8_t ctrl1[2]  = { static_cast<std::uint8_t>((SSD1680_81 || Tri_Color) ? 0x00U : 0x40U),    // 40h: ignore the red RAM, a reset doesn't clear it
+                                     static_cast<std::uint8_t>((SSD1680_81 && Source_S8) ? 0x80U : 0x00U) };
     const std::uint8_t temp[1]   = { 0x80U };                   // internal temperature sensor
+    const std::uint8_t boost[5]  = { 0xAEU, 0xC7U, 0xC3U, 0xC0U, 0x80U };                               // strength level 2 of the SSD1677
+    if (SSD1677) {
+      write_cmd(CMD_SOFT_START,    boost,  5U);
+    }
     write_cmd(CMD_DRIVER_OUTPUT,   gates,  3U);
     write_cmd(CMD_DATA_ENTRY,      entry,  1U);
-    write_cmd(CMD_RAM_X_RANGE,     xrange, 2U);
+    write_cmd(CMD_RAM_X_RANGE,     SSD1677 ? xpixel : xrange, SSD1677 ? 4U : 2U);
     write_cmd(CMD_RAM_Y_RANGE,     yrange, 4U);
     write_cmd(CMD_BORDER_WAVEFORM, border, 1U);
     write_cmd(CMD_UPDATE_CONTROL1, ctrl1,  2U);
@@ -194,11 +223,12 @@ public:
 
 
   /**
-   * Shutdown: deep sleep mode 1 (RAM retained), a hardware reset (io::init) wakes the controller up
+   * Shutdown: deep sleep mode 1 (RAM retained, the SSD1677 has only one mode), a hardware reset (io::init) wakes the
+   * controller up
    */
   virtual void shutdown()
   {
-    const std::uint8_t sleep[1] = { 0x01U };
+    const std::uint8_t sleep[1] = { static_cast<std::uint8_t>(SSD1677 ? 0x03U : 0x01U) };
     write_cmd(CMD_DEEP_SLEEP, sleep, 1U);
   }
 
@@ -250,7 +280,7 @@ protected:
 
 
   /**
-   * Upload the framebuffer and refresh the panel (full update, 1 .. 4 s), only if something changed
+   * Upload the framebuffer and refresh the panel (full update, 1 .. 4 s, with red up to 25 s), only if something changed
    */
   virtual void present()
   {
@@ -268,7 +298,7 @@ protected:
     const std::uint8_t sequence[1] = { 0xF7U };    // load temperature, load LUT, display mode 1
     write_cmd(CMD_UPDATE_CONTROL2, sequence, 1U);
     write_cmd(CMD_MASTER_ACTIVATION, nullptr, 0U);
-    wait_busy();
+    wait_busy(Refresh_Delay);
   }
 
 
@@ -451,23 +481,23 @@ private:
    */
   inline void set_counter() const
   {
-    const std::uint8_t x[1] = { 0x00U };
-    const std::uint8_t y[2] = { 0x00U, 0x00U };
-    write_cmd(CMD_RAM_X_COUNTER, x, 1U);
-    write_cmd(CMD_RAM_Y_COUNTER, y, 2U);
+    const std::uint8_t zero[2] = { 0x00U, 0x00U };
+    write_cmd(CMD_RAM_X_COUNTER, zero, SSD1677 ? 2U : 1U);
+    write_cmd(CMD_RAM_Y_COUNTER, zero, 2U);
   }
 
 
   /**
-   * Wait until the BUSY pin is low, with the fixed delay as fallback
+   * Wait until the BUSY pin is low (at most 40 s), with a fixed delay as fallback
+   * \param fallback Delay in ms if the io layer can't read the BUSY pin
    */
-  void wait_busy() const
+  void wait_busy(std::uint32_t fallback) const
   {
-    for (std::uint_fast16_t n = 0U; n < 1000U; ++n) {
+    for (std::uint_fast16_t n = 0U; n < 4000U; ++n) {
       std::uint8_t busy = 0U;
       std::size_t  len  = 1U;
       if (!io::read(device_handle_, OPT_BUSY, &busy, len, 0U) || (len != 1U)) {
-        io::delay(Refresh_Delay);
+        io::delay(fallback);
         return;
       }
       if ((busy & 0x01U) == 0U) {

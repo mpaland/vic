@@ -30,7 +30,7 @@ hardware only through the I/O functions declared in `src/io.h`, which your platf
 | [`SSD1327`](/vic/heads/ssd1327/) | SSD1327 128 x 128 gray scale OLEDs | 4 bit gray | I²C, 3 / 4 wire SPI, 8 bit parallel |
 | [`SSD1331`](/vic/heads/ssd1331/) | SSD1331 96 x 64 RGB OLED | RGB565 | SPI, 8 / 16 bit parallel |
 | [`SSD1351`](/vic/heads/ssd1351/) | SSD1351 128 x 128 RGB OLED | RGB565 | SPI, parallel |
-| [`SSD1680`](/vic/heads/ssd1680/) | SSD1680, SSD1681 black / white (/ red) e-paper | 1 bit (+ red plane) | SPI + BUSY |
+| [`SSD1680`](/vic/heads/ssd1680/) | SSD1680, SSD1681, SSD1683, SSD1677 black / white (/ red) e-paper, up to 960 x 680 | 1 bit (+ red plane) | SPI + BUSY |
 | [`ST7565`](/vic/heads/st7565/) | ST7565, ST7567, UC1701 128 x 64 COG LCDs | 1 bit | SPI, parallel |
 | [`ST7920`](/vic/heads/st7920/) | ST7920 128 x 64 graphic LCD | 1 bit | serial, 4 / 8 bit parallel |
 | [`STPxxP05`](/vic/heads/stpxxp05/) | STP08xP05, STP16xP05, STP24DP05 LED drivers | 1 bit | SPI |

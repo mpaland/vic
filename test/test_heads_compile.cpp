@@ -1397,7 +1397,7 @@ TEST_CASE(heads_SSD1680)
   // software reset (BUSY not readable: fallback delay), gate driver 250 lines, data entry, RAM window, border, update control, sensor
   const std::uint8_t* w = io_stub::written();
   REQUIRE(io_stub::written_size() == 22U);
-  CHECK(io_stub::delay_total() >= 3010U);
+  CHECK_EQ(io_stub::delay_total(), 10U + 200U);
   CHECK_EQ(w[0], 0x12U);
   CHECK_EQ(w[1], 0x01U); CHECK_EQ(w[2], 0xF9U); CHECK_EQ(w[3], 0x00U); CHECK_EQ(w[4], 0x00U);
   CHECK_EQ(w[5], 0x11U); CHECK_EQ(w[6], 0x03U);
@@ -1542,6 +1542,47 @@ TEST_CASE(heads_SSD1680)
   dn.line({ 0, 0 }, { 0, 7 });
   CHECK_EQ(land.framebuffer()[13], 0xFFU); CHECK_EQ(land.framebuffer()[14], 0xC0U); CHECK_EQ(land.framebuffer()[15], 0x3FU);
   CHECK_EQ(land.framebuffer()[30], 0xFFU);
+}
+
+
+TEST_CASE(heads_SSD1683)
+{
+  // 4.2" 400 x 300: X addresses in bytes, the red RAM is ignored (21h = 40h) on a black / white panel
+  static head::SSD1680<400, 300, drv::orientation_0, false, false, 4000U, 127U, head::SSD1680_SSD1683> epd(nullptr);
+  io_stub::clear();
+  epd.init();
+  static const std::uint8_t init[] = { 0x12U, 0x01U, 0x2BU, 0x01U, 0x00U, 0x11U, 0x03U, 0x44U, 0x00U, 0x31U, 0x45U, 0x00U, 0x00U, 0x2BU, 0x01U,
+                                       0x3CU, 0x05U, 0x21U, 0x40U, 0x00U, 0x18U, 0x80U };
+  REQUIRE(io_stub::written_size() == sizeof(init));
+  CHECK_EQ(find_bytes(io_stub::written(), sizeof(init), init, sizeof(init)), 0L);
+  // black/white/red: the red RAM is used
+  static head::SSD1680<400, 300, drv::orientation_0, true, false, 25000U, 127U, head::SSD1680_SSD1683> red(nullptr);
+  io_stub::clear();
+  red.init();
+  CHECK_EQ(io_stub::written()[18], 0x00U);
+}
+
+
+TEST_CASE(heads_SSD1677)
+{
+  // 4.26" 800 x 480: soft start, gates not interlaced, X addresses in pixels (0 .. 799), border 01h, two byte X counter
+  static head::SSD1680<800, 480, drv::orientation_0m, false, false, 4000U, 127U, head::SSD1680_SSD1677, 0x02U> epd(nullptr);
+  io_stub::clear();
+  epd.init();
+  static const std::uint8_t init[] = { 0x12U, 0x0CU, 0xAEU, 0xC7U, 0xC3U, 0xC0U, 0x80U, 0x01U, 0xDFU, 0x01U, 0x02U, 0x11U, 0x03U,
+                                       0x44U, 0x00U, 0x00U, 0x1FU, 0x03U, 0x45U, 0x00U, 0x00U, 0xDFU, 0x01U,
+                                       0x3CU, 0x01U, 0x21U, 0x40U, 0x00U, 0x18U, 0x80U };
+  REQUIRE(io_stub::written_size() == sizeof(init));
+  CHECK_EQ(find_bytes(io_stub::written(), sizeof(init), init, sizeof(init)), 0L);
+  io_stub::clear();
+  dc d(epd);
+  d.plot({ 0, 0 }, color::white);
+  static const std::uint8_t counters[7] = { 0x4EU, 0x00U, 0x00U, 0x4FU, 0x00U, 0x00U, 0x24U };
+  CHECK_EQ(find_bytes(io_stub::written(), 20U, counters, 7U), 0L);
+  // deep sleep has only the mode 11b
+  io_stub::clear();
+  epd.shutdown();
+  CHECK_EQ(io_stub::written()[0], 0x10U); CHECK_EQ(io_stub::written()[1], 0x03U);
 }
 
 
@@ -2141,6 +2182,8 @@ TEST_CASE(heads_density)
   { head::ST7920<128, 64, drv::orientation_0, 200U> h(nullptr);                        check_facts(h, 128U, 64U, 200U); }
   { head::SSD1680<122, 250> h(nullptr);                                                check_facts(h, 122U, 250U, 127U); }
   { head::SSD1680<122, 250, drv::orientation_0, false, true, 3000U, 200U> h(nullptr);  check_facts(h, 122U, 250U, 200U); }
+  { head::SSD1680<800, 480, drv::orientation_0, false, false, 3000U, 218U, head::SSD1680_SSD1677> h(nullptr);
+                                                                                       check_facts(h, 800U, 480U, 218U); }
   { head::SSD1327<> h(nullptr);                                                        check_facts(h, 128U, 128U, 127U); }
   { head::SSD1327<128, 128, drv::orientation_0, head::SSD1327_I2C, 0U, 0U, 0x7FU, 121U> h(nullptr);
                                                                                        check_facts(h, 128U, 128U, 121U); }

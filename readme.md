@@ -277,7 +277,7 @@ Available heads are:
 | `SSD1322` | SSD1322 4 bit grayscale OLEDs |
 | `SSD1327` | SSD1327 128 x 128 4 bit grayscale OLEDs |
 | `SSD1331`, `SSD1351` | 96 x 64 and 128 x 128 RGB565 OLEDs |
-| `SSD1680` | SSD1680 / SSD1681 e-paper |
+| `SSD1680` | SSD1680 / SSD1681 / SSD1683 / SSD1677 e-paper (1.54" .. 13.3") |
 | `ST7565` | ST7565 / ST7567 / UC1701 monochrome COG LCDs |
 | `ST7920` | ST7920 monochrome graphic LCD |
 | `STPxxP05` | STP08xP05 / STP16xP05 / STP24DP05 LED array drivers |
