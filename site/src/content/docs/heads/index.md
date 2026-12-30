@@ -22,7 +22,7 @@ hardware only through the I/O functions declared in `src/io.h`, which your platf
 | [`IT8951`](/vic/heads/it8951/) | IT8951 e-paper timing controller, up to 2047 x 2047 (6" 800 x 600 .. 10.3" 1872 x 1404) | 4 bit (16 gray levels, 4096 colors on color filter panels) | SPI + HRDY |
 | [`JD79667`](/vic/heads/jd79667/) | JD79667 black / white / yellow / red e-paper, up to 200 x 384 | 2 bit (4 colors) | SPI + BUSY |
 | [`MAX7219`](/vic/heads/max7219/) | MAX7219 / MAX7221 8 x 8 LED matrix | 1 bit | SPI |
-| [`MIPI_DCS`](/vic/heads/mipi-dcs/) | ILI9341, ILI9342C / E, ILI9488, ST7735, ST7789, ST7796, GC9A01, JD9853, NV3007 TFTs | RGB565 / RGB666 | SPI, parallel |
+| [`MIPI_DCS`](/vic/heads/mipi-dcs/) | ILI9341, ILI9342C / E, ILI9488, ST7735, ST7789, ST7796, GC9A01, GC9107, JD9853, NV3007 TFTs | RGB565 / RGB666 | SPI, parallel |
 | [`PCD8544`](/vic/heads/pcd8544/) | Nokia 5110 / 3310 84 x 48 LCD | 1 bit | SPI |
 | [`seven_segment`](/vic/heads/seven-segment/) | 7 segment digits on any raw segment driver | segments | SPI, shift register |
 | [`SSD1306`](/vic/heads/ssd1306/) | SSD1306, SSD1309, SH1106 monochrome OLEDs | 1 bit | I²C, 3 / 4 wire SPI, 8 bit parallel |

@@ -1085,6 +1085,34 @@ TEST_CASE(heads_MIPI_DCS)
   bar_18.init();
   static const std::uint8_t colmod_nv_18[5] = { 0x36U, 0x00U, 0x3AU, 0x06U, 0x20U };
   CHECK(find_bytes(io_stub::written(), 500U, colmod_nv_18, 5U) >= 0L);
+
+  // GC9107 0.85" 128 x 128 panel with an offset: vendor registers on, sleep out, display on, BGR, 3Ah without the upper
+  // bits, inversion on; checksum calculated from the values of the reference drivers (Espressif, GC9107_LTSM)
+  head::MIPI_DCS<head::MIPI_DCS_GC9107, 128, 128, drv::orientation_0, true, true, false, 2U, 1U> gc(nullptr);
+  io_stub::clear();
+  gc.init();
+  w = io_stub::written();
+  static const std::uint8_t gc_open[4] = { 0xFEU, 0xEFU, 0xB0U, 0xC0U };
+  static const std::uint8_t gc_tail[18] = { 0x11U, 0x29U, 0x36U, 0x08U, 0x3AU, 0x05U, 0x21U,
+                                            0x2AU, 0x00U, 0x02U, 0x00U, 0x81U, 0x2BU, 0x00U, 0x01U, 0x00U, 0x80U, 0x2CU };
+  CHECK_EQ(find_bytes(w, 200U, gc_open, 4U), 0L);
+  CHECK_EQ(find_bytes(w, 200U, gc_tail, 18U), 62L);
+  CHECK_EQ(checksum(w, 62U), 0x0654A030U);
+  CHECK_EQ(io_stub::delay_total(), 140U);
+  // no brightness and no memory read command, also with an io layer which could read
+  io_stub::clear();
+  gc.display_brightness(128U);
+  dc dgc(gc);
+  static const std::uint8_t any[3] = { 0x80U, 0x80U, 0x80U };
+  io_stub::set_read_data(any, 3U);
+  CHECK_EQ(dgc.pixel_get({ 1, 1 }), color::none);
+  CHECK_EQ(io_stub::written_size(), 0U);
+  CHECK_EQ(io_stub::read_calls(), 0U);
+  // the defaults: BGR and inversion on
+  head::MIPI_DCS<head::MIPI_DCS_GC9107, 128, 160> gc_160(nullptr);
+  io_stub::clear();
+  gc_160.init();
+  CHECK_EQ(find_bytes(io_stub::written(), 200U, gc_tail, 7U), 62L);
 }
 
 

@@ -4,7 +4,7 @@
 //
 // \license The MIT License (MIT), see io_trace.cpp
 //
-// \brief MIPI DCS TFT demo (ILI9341, ILI9342C / E, ILI9488, ST7735, ST7789, ST7796, GC9A01, JD9853, NV3007)
+// \brief MIPI DCS TFT demo (ILI9341, ILI9342C / E, ILI9488, ST7735, ST7789, ST7796, GC9A01, GC9107, JD9853, NV3007)
 // Shown: a 2.4" ILI9341 240 x 320 SPI module in landscape. io layer: option 0 =
 // command, 1 = data (D/C line), SPI mode 0, 40 MHz. The reference libraries show
 // these modules upright with orientation_180m (portrait) / orientation_90 (landscape).
@@ -25,6 +25,7 @@
 //   head::MIPI_DCS<head::MIPI_DCS_ILI9342E, 320, 240>                                               ili9342_2_0;   // 2" IPS, landscape GRAM (ILI9342C: the older units)
 //   head::MIPI_DCS<head::MIPI_DCS_NV3007, 142, 428, drv::orientation_0, false, false, false, 12, 0>  nv3007_2_79;   // 2.79" bar display
 //   head::MIPI_DCS<head::MIPI_DCS_NV3007_165, 428, 142, drv::orientation_90, false, false, false, 0, 14>  nv3007_1_65;   // 1.65" / 1.68" bar, landscape
+//   head::MIPI_DCS<head::MIPI_DCS_GC9107, 128, 128, drv::orientation_0, true, true, false, 2, 1>    gc9107_0_85;   // 0.85"
 static vic::head::MIPI_DCS<vic::head::MIPI_DCS_ILI9341, 320, 240, vic::drv::orientation_90> tft(reinterpret_cast<vic::io::handle_type>(0));
 
 

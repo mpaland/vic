@@ -25,7 +25,7 @@
 //
 // \brief Generic MIPI DCS head for the SPI / parallel TFT controllers which share
 // the MIPI Display Command Set: ILI9341, ILI9342C / E, ILI9488, ST7735, ST7789, ST7796,
-// GC9A01, JD9853 and NV3007. The controllers differ only in their vendor init sequence, the panel
+// GC9A01, GC9107, JD9853 and NV3007. The controllers differ only in their vendor init sequence, the panel
 // size, the GRAM offset of the panel and the pixel format on SPI (the ILI9488
 // takes 18 bit pixels only). The head writes directly into the GRAM through the
 // column / row address window (2Ah / 2Bh / 2Ch) with native auto increment, the
@@ -47,7 +47,7 @@
 
 
 // defines the head name and version
-#define VIC_HEAD_MIPI_DCS_VERSION   "MIPI DCS head 1.03"
+#define VIC_HEAD_MIPI_DCS_VERSION   "MIPI DCS head 1.04"
 
 namespace vic {
 namespace head {
@@ -65,7 +65,8 @@ typedef enum tag_MIPI_DCS_controller_type {
   MIPI_DCS_ILI9342C,    // 320 x 240 (landscape GRAM: orientation_0 is 320 wide)
   MIPI_DCS_ILI9342E,    // 320 x 240, the successor of the ILI9342C with another vendor command set
   MIPI_DCS_NV3007,      // 168 x 428, 2.79" 142 x 428 panel (with offset)
-  MIPI_DCS_NV3007_165   // 168 x 428, 1.65" / 1.68" 142 x 428 panel (with offset)
+  MIPI_DCS_NV3007_165,  // 168 x 428, 1.65" / 1.68" 142 x 428 panel (with offset)
+  MIPI_DCS_GC9107       // 128 x 160 or 128 x 128 (GM pins), 0.85" 128 x 128 panel, no memory read
 } MIPI_DCS_controller_type;
 
 
@@ -323,6 +324,22 @@ namespace MIPI_DCS_init {
     0x29, 0x80, 20                                  // display on
   };
 
+  static const std::uint8_t GC9107[] = {
+    0xFE, 0,  0xEF, 0,                              // vendor registers on, locked again by a reset only
+    0xB0, 1, 0xC0,  0xB2, 1, 0x2F,  0xB3, 1, 0x03,  0xB6, 1, 0x19,  0xB7, 1, 0x01,    // access to the vendor registers
+    0xAC, 1, 0xCB,                                  // complement principle of RGB565
+    0xAB, 1, 0x0E,  0xB4, 1, 0x04,
+    0xA8, 1, 0x19,                                  // frame rate
+    0xB8, 1, 0x08,
+    0xE8, 1, 0x24,  0xE9, 1, 0x48,                  // VGH, VGL
+    0xEA, 1, 0x22,                                  // clock of the VGH / VGL charge pumps
+    0xC6, 1, 0x30,  0xC7, 1, 0x18,
+    0xF0, 14, 0x1F, 0x28, 0x04, 0x3E, 0x2A, 0x2E, 0x20, 0x00, 0x0C, 0x06, 0x00, 0x1C, 0x1F, 0x0F,     // gamma
+    0xF1, 14, 0x00, 0x2D, 0x2F, 0x3C, 0x6F, 0x1C, 0x0B, 0x00, 0x00, 0x00, 0x07, 0x0D, 0x11, 0x0F,
+    0x11, 0x80, 120,                                // sleep out
+    0x29, 0x80, 20                                  // display on
+  };
+
 } // namespace MIPI_DCS_init
 
 
@@ -337,13 +354,14 @@ namespace MIPI_DCS_init {
  * \param Screen_Size_Y Logical screen height in pixel
  * \param Orientation Hardware orientation of the display
  * \param RGB_to_BGR MADCTL BGR bit, most modules need it with RGB565 data (default: all but ST7789 and NV3007)
- * \param Invert Display inversion (21h), the ST7789, GC9A01 and ILI9342 (IPS) modules need it
+ * \param Invert Display inversion (21h), the ST7789, GC9A01, GC9107 and ILI9342 (IPS) modules need it
  * \param Color_18bit 18 bit pixels (3 bytes, 3Ah = 66h) instead of RGB565 (3Ah = 55h), mandatory for the ILI9488 on SPI
  * \param Offset_X Column offset of the panel in the GRAM, in the orientation the window commands see (after MADCTL),
  *                 e.g. ST7789 240 x 240: 0 / 0 for orientation_0 and orientation_90, 0 / 80 for orientation_0m and
  *                 orientation_180, 80 / 0 for orientation_270 and orientation_90m (MV puts the row offset into X);
  *                 ST7735 128 x 160 "green tab": 2 / 1, 128 x 128: 2 / 3 (TFT_eSPI colstart / rowstart, swapped for MV);
  *                 JD9853 1.47" 172 x 320: 34 / 0 (the panel is centred on the 240 GRAM columns);
+ *                 GC9107 0.85" 128 x 128: 2 / 1 with the GM pins at 01b (most modules), 0 / 0 at 00b, see doc/GC9107.md;
  *                 NV3007 142 x 428: 12 / 0 for orientation_0 / 0m, 14 / 0 for orientation_180 / 180m,
  *                 0 / 14 for orientation_90 / 90m, 0 / 12 for orientation_270 / 270m
  * \param Offset_Y Row offset of the panel in the GRAM
@@ -355,7 +373,8 @@ template<MIPI_DCS_controller_type Controller,
          bool RGB_to_BGR  = (Controller != MIPI_DCS_ST7789) &&
                             (Controller != MIPI_DCS_NV3007) && (Controller != MIPI_DCS_NV3007_165),       // MADCTL BGR bit
          bool Invert      = (Controller == MIPI_DCS_ST7789) || (Controller == MIPI_DCS_GC9A01) ||
-                            (Controller == MIPI_DCS_ILI9342C) || (Controller == MIPI_DCS_ILI9342E),   // display inversion on
+                            (Controller == MIPI_DCS_ILI9342C) || (Controller == MIPI_DCS_ILI9342E) ||
+                            (Controller == MIPI_DCS_GC9107),                      // display inversion on
          bool Color_18bit = (Controller == MIPI_DCS_ILI9488),                      // 18 bit pixels
          std::uint16_t Offset_X = 0U, std::uint16_t Offset_Y = 0U,                 // panel offset in the GRAM
          std::uint16_t Density = 127U                                              // pixels per inch of the panel, 127: one layout unit (0.2 mm) is one pixel
@@ -410,14 +429,16 @@ class MIPI_DCS final : public drv
   static const bool READ_COLMOD_18BIT = !Color_18bit && ((Controller == MIPI_DCS_ST7735) || (Controller == MIPI_DCS_ST7789));
   static const bool IS_NV3007 = (Controller == MIPI_DCS_NV3007) || (Controller == MIPI_DCS_NV3007_165);
 
+  static const bool IS_GC9107 = (Controller == MIPI_DCS_GC9107);
+
   // the NV3007 spoils pixels if a command comes before the address window is filled: every window has the size of its data
   static const bool EXACT_WINDOW = IS_NV3007;
 
-  // pixel format (3Ah), the NV3007 defines the lower three bits only
-  static const std::uint8_t COLMOD = (Color_18bit ? 0x66U : 0x55U) & (IS_NV3007 ? 0x07U : 0xFFU);
+  // pixel format (3Ah), the NV3007 and GC9107 define the lower three bits only
+  static const std::uint8_t COLMOD = (Color_18bit ? 0x66U : 0x55U) & ((IS_NV3007 || IS_GC9107) ? 0x07U : 0xFFU);
 
-  // the ST7735, JD9853 and NV3007 have no brightness commands (51h / 53h), 53h is a timing register of the NV3007
-  static const bool HAS_BRIGHTNESS = (Controller != MIPI_DCS_ST7735) && (Controller != MIPI_DCS_JD9853) && !IS_NV3007;
+  // the ST7735, JD9853, NV3007 and GC9107 have no brightness commands (51h / 53h), 53h is a timing register of the NV3007
+  static const bool HAS_BRIGHTNESS = (Controller != MIPI_DCS_ST7735) && (Controller != MIPI_DCS_JD9853) && !IS_NV3007 && !IS_GC9107;
 
   // vars
   const io::handle_type device_handle_;
@@ -562,8 +583,8 @@ protected:
 
   virtual color::value_type pixel_get(vertex_type vertex)
   {
-    // check limits, the NV3007 returns only 0
-    if (IS_NV3007 || !screen_is_inside(vertex)) {
+    // check limits, the GC9107 has no memory read command, the NV3007 returns only 0
+    if (IS_GC9107 || IS_NV3007 || !screen_is_inside(vertex)) {
       return color::none;
     }
 
@@ -746,7 +767,7 @@ public:
 
   /**
    * Set the display brightness (51h / 53h), only effective on modules with the backlight connected to the controller,
-   * the ST7735, JD9853 and NV3007 have no brightness commands. The level is lost in sleep in (shutdown()).
+   * the ST7735, JD9853, NV3007 and GC9107 have no brightness commands. The level is lost in sleep in (shutdown()).
    * \param level 0: dark; 255: maximum
    */
   virtual void display_brightness(std::uint8_t level)
@@ -788,6 +809,7 @@ private:
       case MIPI_DCS_ILI9342E : length = sizeof(MIPI_DCS_init::ILI9342E); return MIPI_DCS_init::ILI9342E;
       case MIPI_DCS_NV3007   : length = sizeof(MIPI_DCS_init::NV3007);   return MIPI_DCS_init::NV3007;
       case MIPI_DCS_NV3007_165 : length = sizeof(MIPI_DCS_init::NV3007_165); return MIPI_DCS_init::NV3007_165;
+      case MIPI_DCS_GC9107  : length = sizeof(MIPI_DCS_init::GC9107);  return MIPI_DCS_init::GC9107;
       case MIPI_DCS_GC9A01  :
       default               : length = sizeof(MIPI_DCS_init::GC9A01);  return MIPI_DCS_init::GC9A01;
     }

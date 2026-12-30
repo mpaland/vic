@@ -1,6 +1,6 @@
 ---
 title: MIPI_DCS
-description: Generic head for the MIPI DCS TFT controllers ILI9341, ILI9342C / E, ILI9488, ST7735, ST7789, ST7796, GC9A01, JD9853 and NV3007.
+description: Generic head for the MIPI DCS TFT controllers ILI9341, ILI9342C / E, ILI9488, ST7735, ST7789, ST7796, GC9A01, GC9107, JD9853 and NV3007.
 sidebar:
   label: "MIPI DCS (ILI9341, ST7789, ...)"
   order: 15
@@ -23,6 +23,7 @@ controller is a template parameter. The head writes directly into the GRAM throu
 | ST7789 | `MIPI_DCS_ST7789` | 240 x 320 | 2" 240 x 320, 1.3" / 1.54" 240 x 240, 1.14" 135 x 240 (with offsets) |
 | ST7796 | `MIPI_DCS_ST7796` | 320 x 480 | 3.5" / 4" 320 x 480 |
 | GC9A01 | `MIPI_DCS_GC9A01` | 240 x 240 | 1.28" round 240 x 240 |
+| GC9107 | `MIPI_DCS_GC9107` | 128 x 160 | 0.85" 128 x 128 (offset 2 / 1 on most modules), no memory read |
 | JD9853 | `MIPI_DCS_JD9853` | 240 x 320 | 2" 240 x 320, 1.47" 172 x 320 (offset 34), vendor registers from the OTP |
 | ILI9342C | `MIPI_DCS_ILI9342C` | 320 x 240 | 2" 320 x 240, landscape GRAM: `orientation_0` is 320 wide |
 | ILI9342E | `MIPI_DCS_ILI9342E` | 320 x 240 | the successor of the ILI9342C with another vendor command set |
@@ -38,7 +39,8 @@ template<MIPI_DCS_controller_type Controller,
          bool RGB_to_BGR  = (Controller != MIPI_DCS_ST7789) &&
                             (Controller != MIPI_DCS_NV3007) && (Controller != MIPI_DCS_NV3007_165),
          bool Invert      = (Controller == MIPI_DCS_ST7789) || (Controller == MIPI_DCS_GC9A01) ||
-                            (Controller == MIPI_DCS_ILI9342C) || (Controller == MIPI_DCS_ILI9342E),
+                            (Controller == MIPI_DCS_ILI9342C) || (Controller == MIPI_DCS_ILI9342E) ||
+                            (Controller == MIPI_DCS_GC9107),
          bool Color_18bit = (Controller == MIPI_DCS_ILI9488),
          std::uint16_t Offset_X = 0U, std::uint16_t Offset_Y = 0U,
          std::uint16_t Density = 127U>
@@ -52,15 +54,16 @@ class MIPI_DCS;
 | `Screen_Size_Y` | `std::uint16_t` | | logical screen height in pixel (ILI9341: 240 x 320 for 0 / 180, 320 x 240 for 90 / 270) |
 | `Orientation` | `drv::orientation_type` | `orientation_0` | hardware orientation, set with MADCTL (36h) |
 | `RGB_to_BGR` | `bool` | true, false for the ST7789 and NV3007 | MADCTL BGR bit, most modules need it with RGB565 data |
-| `Invert` | `bool` | true for ST7789, GC9A01 and ILI9342C / E | display inversion (21h), these modules show correct colors with it |
-| `Color_18bit` | `bool` | true for the ILI9488 | 18 bit pixels (3 bytes, 3Ah = 66h) instead of RGB565 (3Ah = 55h), mandatory for the ILI9488 on SPI; 06h / 05h on the NV3007 |
+| `Invert` | `bool` | true for ST7789, GC9A01, GC9107 and ILI9342C / E | display inversion (21h), these modules show correct colors with it |
+| `Color_18bit` | `bool` | true for the ILI9488 | 18 bit pixels (3 bytes, 3Ah = 66h) instead of RGB565 (3Ah = 55h), mandatory for the ILI9488 on SPI; 06h / 05h on the NV3007 and GC9107 |
 | `Offset_X` | `std::uint16_t` | 0 | column offset of the panel in the GRAM, in the orientation the window commands see (after MADCTL) |
 | `Offset_Y` | `std::uint16_t` | 0 | row offset of the panel in the GRAM |
 | `Density` | `std::uint16_t` | 127 | pixels per inch of the panel, for the [layout](/vic/reference/layout/#density-and-fonts). 127: one layout unit (0.2 mm) is one pixel |
 
 Offset examples from the header: ST7789 240 x 240: 0 / 0 for `orientation_0` and `orientation_90`, 0 / 80 for
 `orientation_0m` and `orientation_180`, 80 / 0 for `orientation_270` and `orientation_90m` (MV puts the row offset
-into X); ST7735 128 x 160 "green tab": 2 / 1, 128 x 128: 2 / 3 (swapped for MV); JD9853 1.47" 172 x 320: 34 / 0.
+into X); ST7735 128 x 160 "green tab": 2 / 1, 128 x 128: 2 / 3 (swapped for MV); JD9853 1.47" 172 x 320: 34 / 0;
+GC9107 0.85" 128 x 128: 2 / 1 with the GM pins at 01b (most modules), 0 / 0 at 00b.
 
 The 142 x 428 panels of the NV3007 do not sit in the middle of the 168 GRAM columns, so their offset depends on the orientation:
 
@@ -131,7 +134,7 @@ size. Single pixels, and with them text, take 13 bytes each instead of 2 for the
 
 `pixel_get()` reads one pixel with RAMRD. The ST7735 and ST7789 read the GRAM in the 18 bit format only, so an RGB565
 head switches 3Ah to 66h for the read and back. If the I/O layer can't read (SPI modules without MISO),
-`pixel_get()` returns `color::none`, also on the NV3007 which returns only 0: alpha blending and anti aliasing then use the background color of the
+`pixel_get()` returns `color::none`, also on the GC9107 which has no memory read command and on the NV3007 which returns only 0: alpha blending and anti aliasing then use the background color of the
 drawing context, see [Write only displays](/vic/design/write-only-displays/).
 
 ## Head specific functions
@@ -139,14 +142,14 @@ drawing context, see [Write only displays](/vic/design/write-only-displays/).
 | Function | Meaning |
 |---|---|
 | `display_enable(bool)` | 29h / 28h, the GRAM is retained |
-| `display_brightness(level)` | 53h 24h and 51h level, only effective with the backlight on the controller's PWM pin; nothing on the ST7735, JD9853 and NV3007 (no brightness commands); lost in sleep in |
+| `display_brightness(level)` | 53h 24h and 51h level, only effective with the backlight on the controller's PWM pin; nothing on the ST7735, JD9853, NV3007 and GC9107 (no brightness commands); lost in sleep in |
 | `display_inverse(bool)` | 21h / 20h relative to the `Invert` default |
 
 ## Init sequence
 
 `init()` calls `io::init()`, runs the vendor init table of the controller (command, argument count, arguments, an
-optional delay), then sets MADCTL from the orientation, COLMOD 55h / 66h (05h / 06h on the NV3007), INVON / INVOFF and clears the screen.
-The tables follow the reference drivers: ILI9341, ILI9342C / E, ILI9488, GC9A01 and NV3007 have no software reset, the hardware reset is the job
+optional delay), then sets MADCTL from the orientation, COLMOD 55h / 66h (05h / 06h on the NV3007 and GC9107), INVON / INVOFF and clears the screen.
+The tables follow the reference drivers: ILI9341, ILI9342C / E, ILI9488, GC9A01, GC9107 and NV3007 have no software reset, the hardware reset is the job
 of `io::init()`; ST7735, ST7789, ST7796 and JD9853 start with SWRESET. `shutdown()` sends 28h, 10h and waits
 120 ms until sleep is reached.
 
@@ -172,6 +175,7 @@ From `demo/heads/MIPI_DCS.cpp` (a 2.4" ILI9341 SPI module in landscape):
 //   head::MIPI_DCS<head::MIPI_DCS_ILI9342E, 320, 240>                                               ili9342_2_0;   // 2" IPS, landscape GRAM (ILI9342C: the older units)
 //   head::MIPI_DCS<head::MIPI_DCS_NV3007, 142, 428, drv::orientation_0, false, false, false, 12, 0>  nv3007_2_79;   // 2.79" bar display
 //   head::MIPI_DCS<head::MIPI_DCS_NV3007_165, 428, 142, drv::orientation_90, false, false, false, 0, 14>  nv3007_1_65;   // 1.65" / 1.68" bar, landscape
+//   head::MIPI_DCS<head::MIPI_DCS_GC9107, 128, 128, drv::orientation_0, true, true, false, 2, 1>    gc9107_0_85;   // 0.85"
 static vic::head::MIPI_DCS<vic::head::MIPI_DCS_ILI9341, 320, 240, vic::drv::orientation_90> tft(reinterpret_cast<vic::io::handle_type>(0));
 
 int main()
@@ -219,6 +223,9 @@ Per controller:
   CSCON (F0h C3h / 96h to unlock, 3Ch / 69h to lock); SPI writes up to 15 MHz, reads 6.6 MHz.
 - [GC9A01](https://github.com/mpaland/vic/blob/master/src/head/doc/GC9A01.md): 240 x 240 round, inter register
   enable FEh / EFh before a long undocumented vendor register list, TEON, inversion on. No SWRESET in the table.
+- [GC9107](https://github.com/mpaland/vic/blob/master/src/head/doc/GC9107.md): 128 x 160, the GM pins of the module select the
+  resolution and the panel offset. No memory read, no software reset, no brightness commands; inversion on. Not tested with a real
+  display yet.
 - [JD9853](https://github.com/mpaland/vic/blob/master/src/head/doc/JD9853.md): 240 x 320, the vendor registers are
   loaded from the OTP, so the init is SWRESET, SLPOUT, NORON, DISPON. The 1.47" 172 x 320 module is centred on the 240
   GRAM columns (offset 34, in Y for the MV orientations). No brightness commands.

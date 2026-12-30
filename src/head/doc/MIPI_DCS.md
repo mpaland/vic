@@ -1,11 +1,11 @@
-# MIPI DCS TFT controllers programming summary (ILI9341, ILI9342C / E, ILI9488, ST7735, ST7789, ST7796, GC9A01, JD9853, NV3007)
+# MIPI DCS TFT controllers programming summary (ILI9341, ILI9342C / E, ILI9488, ST7735, ST7789, ST7796, GC9A01, GC9107, JD9853, NV3007)
 
 Sources in this folder: `ILI9341.pdf` (ILI Technology, 240RGBx320, 262K color), `ILI9488.pdf` (ILI Technology,
 320RGBx480, 16.7M color, Preliminary V090), `ST7735.pdf` (Sitronix ST7735R), `ST7789.pdf` (Sitronix ST7789VW V1.0),
-`ST7796.pdf` (Sitronix ST7796S V1.0), `GC9A01.pdf` (Galaxycore GC9A01A), `JD9853.pdf` (Jadard JD9853),
+`ST7796.pdf` (Sitronix ST7796S V1.0), `GC9A01.pdf` (Galaxycore GC9A01A), `GC9107.pdf` (Galaxycore GC9107 V1.2), `JD9853.pdf` (Jadard JD9853),
 `NV3007.pdf` (New Vision NV3007 V1.0). The
 detailed per controller references with the full command tables are `ILI9341.md`, `ILI9488.md`, `ST7735.md`,
-`ST7789.md`, `ST7796.md`, `GC9A01.md`, `JD9853.md` and `NV3007.md`; this file holds what they have in common. The ILI9342C and
+`ST7789.md`, `ST7796.md`, `GC9A01.md`, `GC9107.md`, `JD9853.md` and `NV3007.md`; this file holds what they have in common. The ILI9342C and
 the ILI9342E have no file of their own: their row in the overview and their init tables in section 5 are what the
 head needs. All these controllers implement the
 MIPI DCS (Display Command Set) user commands, so one head drives them all; they differ in their vendor
@@ -22,6 +22,7 @@ interface. The last section describes the vic head `src/head/MIPI_DCS.h`.
 | ST7789 | 240 x 320 x 18 bit | 1.3" / 1.54" 240 x 240, 1.14" 135 x 240, 2" 240 x 320 | 8/9/16/18 bit 8080, 3/4 wire SPI, RGB | SPI mode 3 on most modules, display inversion on |
 | ST7796 | 320 x 480 x 18 bit | 3.5" / 4" 320 x 480 | 8/9/16/18 bit 8080, 3/4 wire SPI, RGB, DSI | vendor registers behind CSCON (F0h) |
 | GC9A01 | 240 x 240 x 18 bit | 1.28" round 240 x 240 | 8/9/16/18 bit 8080, 3/4 wire SPI, 2 data line SPI, RGB | inter register enable (FEh / EFh) before the vendor registers, inversion on |
+| GC9107 | 128 x 160 x 18 bit | 0.85" 128 x 128 (offset 2 / 1 or 0 / 0, by the GM pins) | 8 bit 8080, 3/4 wire SPI | no memory read, no software reset, no brightness commands, vendor registers behind FEh / EFh |
 | JD9853 | 240 x 320 x 18 bit | 1.47" 172 x 320 (column offset 34), 2" 240 x 320 | 8/9 bit 8080, 3/4 wire SPI, 2 lane SPI, QSPI, 6 bit RGB | vendor registers in the OTP, init is SLPOUT + DISPON |
 | NV3007 | 168 x 428 x 18 bit | 1.65", 1.68" and 2.79" 142 x 428 (column offset 12 / 14) | 3/4 wire SPI, 2 data line SPI, QSPI | no software reset, no brightness commands (53h is a timing register), vendor registers behind FFh A5h, one init table per panel |
 | ILI9342C, ILI9342E | 320 x 240 x 18 bit | 2" IPS 320 x 240 (M5Stack Core, CoreS3) | 8/9/16/18 bit 8080, 3/4 wire SPI, RGB | landscape GRAM: `orientation_0` is 320 wide; inversion on, BGR; the E is the successor with another vendor command set (`ILI9342E.pdf`) |
@@ -47,8 +48,8 @@ Pixel formats (3Ah COLMOD, DBI[2:0] = MCU interface, DPI[2:0] = RGB interface):
 
 | 3Ah | Format | Bytes on SPI | Supported by |
 |---|---|---|---|
-| 55h (DBI = 101) | 16 bit RGB565 | 2 | ILI9341, ILI9342C / E, ST7735, ST7789, ST7796, GC9A01, JD9853, NV3007 (as 05h); not on the ILI9488 serial interface |
-| 66h (DBI = 110) | 18 bit RGB666 | 3 (6 bits left aligned per byte) | all, NV3007 as 06h |
+| 55h (DBI = 101) | 16 bit RGB565 | 2 | ILI9341, ILI9342C / E, ST7735, ST7789, ST7796, GC9A01, JD9853, NV3007 and GC9107 (as 05h); not on the ILI9488 serial interface |
+| 66h (DBI = 110) | 18 bit RGB666 | 3 (6 bits left aligned per byte) | all, NV3007 and GC9107 as 06h |
 | 77h (DBI = 111) | 24 bit RGB888 | 3 | ILI9488, ST7796 (parallel / DPI / DSI only, not on SPI) |
 
 ## 3 MADCTL (36h): orientation and color order
@@ -73,7 +74,7 @@ panels have a column offset which depends on MX: 12 without and 14 with it (`NV3
 
 | Hex | Name | Function |
 |---|---|---|
-| 01 | SWRESET | software reset, wait 5 ms (120 ms before SLPOUT), not on the NV3007 |
+| 01 | SWRESET | software reset, wait 5 ms (120 ms before SLPOUT), not on the NV3007 and GC9107 |
 | 10 / 11 | SLPIN / SLPOUT | sleep in / out, 120 ms before the next sleep command, 5 ms before other commands |
 | 13 | NORON | normal display mode (leave partial mode) |
 | 20 / 21 | INVOFF / INVON | display inversion, the ST7789, GC9A01 and ILI9342 (IPS) modules show correct colors with INVON |
@@ -81,7 +82,7 @@ panels have a column offset which depends on MX: 12 without and 14 with it (`NV3
 | 35 | TEON | tearing effect line on (GC9A01 init) |
 | 36 | MADCTL | see section 3 |
 | 3A | COLMOD | pixel format, see section 2 |
-| 51 / 53 | WRDISBV / WRCTRLD | display brightness (backlight PWM output, if the module uses it) and brightness control enable (24h), not on the ST7735, JD9853 and NV3007 |
+| 51 / 53 | WRDISBV / WRCTRLD | display brightness (backlight PWM output, if the module uses it) and brightness control enable (24h), not on the ST7735, JD9853, NV3007 and GC9107 |
 
 ## 5 Vendor init sequences
 
@@ -100,17 +101,18 @@ values of the M5GFX panel driver (`Panel_ILI9342.hpp`) for the 2" IPS panel of t
 120 ms, DISPON). The two controllers do not take each other's table: a panel driven with the wrong one shows the
 picture with a wrong gamma. The two NV3007 tables carry the values of Arduino_GFX: `NV3007` (2.79" panel) and `NV3007_165`
 (1.65" / 1.68" panel), both FFh A5h to open the vendor registers, pumps, gamma, gate and source timing, TEON, FFh 00h, SLPOUT
-120 ms, DISPON. MADCTL, COLMOD and the inversion are set by the head after the table.
+120 ms, DISPON. `GC9107` is the table of the Espressif and GC9107_LTSM drivers. MADCTL, COLMOD and the inversion are set by the head after the table.
 
 ## 6 The vic head `src/head/MIPI_DCS.h`
 
 ```cpp
-vic::head::MIPI_DCS<Controller,                       // MIPI_DCS_ILI9341 .. MIPI_DCS_NV3007_165
+vic::head::MIPI_DCS<Controller,                       // MIPI_DCS_ILI9341 .. MIPI_DCS_GC9107
                     Screen_Size_X, Screen_Size_Y,     // logical size, swapped for orientation_90 / 270
                     Orientation  = drv::orientation_0,
                     RGB_to_BGR   = (Controller != ST7789) && (Controller != NV3007 / NV3007_165),   // MADCTL BGR
                     Invert       = (Controller == ST7789) || (Controller == GC9A01) ||
-                                   (Controller == ILI9342C) || (Controller == ILI9342E), // INVON
+                                   (Controller == ILI9342C) || (Controller == ILI9342E) ||
+                                   (Controller == GC9107),                          // INVON
                     Color_18bit  = (Controller == MIPI_DCS_ILI9488),                // 3Ah = 66h
                     Offset_X = 0, Offset_Y = 0>                                     // panel offset in the GRAM
 MIPI_DCS(io::handle_type device);
@@ -120,7 +122,7 @@ MIPI_DCS(io::handle_type device);
   option 1 reads three bytes per pixel after RAMRD (the io layer sends the dummy clock / byte). SPI mode 0, mode
   3 for most ST7789 modules.
 - init: vendor table of the controller (with the delays), then MADCTL from the orientation table (datasheet
-  default = `orientation_0`, the module's "rotation 0" with MX is `orientation_180m`), COLMOD 55h / 66h (NV3007 05h / 06h),
+  default = `orientation_0`, the module's "rotation 0" with MX is `orientation_180m`), COLMOD 55h / 66h (NV3007, GC9107 05h / 06h),
   INVON / INVOFF, clear screen.
 - Drawing: every primitive sets the window (2Ah / 2Bh / 2Ch) in logical coordinates plus the offsets and
   streams RGB565 (or RGB666) pixels in blocks of 256; the head tracks the write pointer so that consecutive
@@ -128,9 +130,9 @@ MIPI_DCS(io::handle_type device);
   lines use a one column window. The NV3007 needs every window filled completely, so it gets a window of the exact size
   for every primitive and every single pixel (`NV3007.md`, section 3).
 - `pixel_get()` reads 18 bit pixels through RAMRD (the ST7735 / ST7789 switch COLMOD to 66h for the read and
-  back to 55h), `color::none` when the io layer can't read (SPI modules without MISO) and always on the NV3007.
-- `display_enable()` = 29h / 28h, `display_brightness()` = 53h 24h, 51h level (nothing on the ST7735, JD9853 and
-  NV3007, they have no brightness commands), `display_inverse()` relative to the panel default, `shutdown()` = 28h, 10h,
+  back to 55h), `color::none` when the io layer can't read (SPI modules without MISO) and always on the GC9107 and NV3007.
+- `display_enable()` = 29h / 28h, `display_brightness()` = 53h 24h, 51h level (nothing on the ST7735, JD9853,
+  NV3007 and GC9107, they have no brightness commands), `display_inverse()` relative to the panel default, `shutdown()` = 28h, 10h,
   120 ms.
 - Not covered: partial / scroll modes, tearing effect synchronisation, RGB interface, 24 bit formats, the
   3 wire (9 bit) serial interface (an io layer may build the 9 bit frames from the option).
