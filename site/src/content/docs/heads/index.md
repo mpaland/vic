@@ -25,7 +25,7 @@ hardware only through the I/O functions declared in `src/io.h`, which your platf
 | [`MIPI_DCS`](/vic/heads/mipi-dcs/) | ILI9341, ILI9342C / E, ILI9488, ST7735, ST7789, ST7796, GC9A01, GC9107, JD9853, NV3007 TFTs | RGB565 / RGB666 | SPI, parallel |
 | [`PCD8544`](/vic/heads/pcd8544/) | Nokia 5110 / 3310 84 x 48 LCD | 1 bit | SPI |
 | [`seven_segment`](/vic/heads/seven-segment/) | 7 segment digits on any raw segment driver | segments | SPI, shift register |
-| [`SSD1306`](/vic/heads/ssd1306/) | SSD1306, SSD1309, SH1106 monochrome OLEDs | 1 bit | I²C, 3 / 4 wire SPI, 8 bit parallel |
+| [`SSD1306`](/vic/heads/ssd1306/) | SSD1306, SSD1309, SH1106, SH1107 monochrome OLEDs | 1 bit | I²C, 3 / 4 wire SPI, 8 bit parallel |
 | [`SSD1322`](/vic/heads/ssd1322/) | SSD1322 256 x 64 gray scale OLEDs | 4 bit gray | SPI, parallel |
 | [`SSD1331`](/vic/heads/ssd1331/) | SSD1331 96 x 64 RGB OLED | RGB565 | SPI, 8 / 16 bit parallel |
 | [`SSD1351`](/vic/heads/ssd1351/) | SSD1351 128 x 128 RGB OLED | RGB565 | SPI, parallel |
@@ -140,7 +140,8 @@ How a head rotates depends on the controller:
   eight orientations at full speed.
 - Heads with a RAM framebuffer (EPD_1IN69E, JD79667, PCD8544, SSD1322, SSD1680, ST7565, ST7920), the IT8951 and the RGB565 head map the pixels in software, all eight
   orientations.
-- The SSD1306 head supports `orientation_0`, `0m`, `180` and `180m` with the controller mirror bits.
+- The SSD1306 head does `orientation_0`, `0m`, `180` and `180m` with the controller mirror bits, the others (and all of the
+  SH1107) in software.
 - Alpha numeric heads and the virtual heads have no orientation.
 
 The datasheet default is `orientation_0`; many modules are upright in another orientation, the head pages and the

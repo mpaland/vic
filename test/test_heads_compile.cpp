@@ -1160,6 +1160,63 @@ TEST_CASE(heads_SH1106)
 }
 
 
+TEST_CASE(heads_SH1107)
+{
+  // the 64 x 128 panel of the 128 x 64 modules: mux ratio and display offset belong to the 64 columns (COM lines), start
+  // line DCh, page addressing mode 20h without parameter, no COM pin command DAh, no remap (orientation in software)
+  head::SSD1306<128, 64, drv::orientation_90, head::SSD1306_SPI4, true, true, head::SSD1306_CTRL_SH1107> sh(nullptr);
+  io_stub::clear();
+  sh.init();
+  static const std::uint8_t init[] = { 0xAEU, 0xA8U, 0x3FU, 0xD3U, 0x60U, 0xDCU, 0x00U, 0xA0U, 0xC0U, 0x81U, 0x7FU, 0xA4U, 0xA6U,
+                                       0xD5U, 0x50U, 0xADU, 0x8BU, 0xD9U, 0x22U, 0xDBU, 0x35U, 0x20U };
+  const std::uint8_t* w = io_stub::written();
+  CHECK_EQ(find_bytes(w, 40U, init, sizeof(init)), 0L);
+  // 16 pages with 64 bytes each: page, column low, column high; the display is switched on when the RAM is clear
+  REQUIRE(io_stub::written_size() == sizeof(init) + 16U * (3U + 64U) + 1U);
+  CHECK_EQ(w[22], 0xB0U); CHECK_EQ(w[23], 0x00U); CHECK_EQ(w[24], 0x10U);
+  CHECK_EQ(w[22U + 15U * 67U], 0xBFU);
+  CHECK_EQ(w[22U + 16U * 67U], 0xAFU);
+  // only changed pages are sent: logical (9, 3) is column 60, row 9
+  dc d(sh);
+  d.set_color(color::white);
+  io_stub::clear();
+  d.plot({ 9, 3 });
+  w = io_stub::written();
+  REQUIRE(io_stub::written_size() == 3U + 64U);
+  CHECK_EQ(w[0], 0xB1U); CHECK_EQ(w[3U + 60U], 0x02U);
+  io_stub::clear();
+  d.present_lock();
+  d.present_lock(false);
+  CHECK_EQ(io_stub::written_size(), 0U);
+  // 80 x 128 panels have the display offset 68h
+  head::SSD1306<80, 128, drv::orientation_0, head::SSD1306_SPI4, true, true, head::SSD1306_CTRL_SH1107> mid(nullptr);
+  io_stub::clear();
+  mid.init();
+  static const std::uint8_t mid_mux[4] = { 0xA8U, 0x4FU, 0xD3U, 0x68U };
+  CHECK_EQ(find_bytes(io_stub::written(), 40U, mid_mux, 4U), 1L);
+  // 128 x 128: no display offset, I2C control bytes, external VPP
+  head::SSD1306<128, 128, drv::orientation_0, head::SSD1306_I2C, true, false, head::SSD1306_CTRL_SH1107> big(nullptr);
+  io_stub::clear();
+  big.init();
+  static const std::uint8_t big_mux[6]  = { 0x00U, 0xAEU, 0xA8U, 0x7FU, 0xD3U, 0x00U };
+  static const std::uint8_t big_dcdc[2] = { 0xADU, 0x8AU };
+  CHECK_EQ(find_bytes(io_stub::written(), 40U, big_mux, 6U), 0L);
+  CHECK(find_bytes(io_stub::written(), 40U, big_dcdc, 2U) >= 0L);
+  // the display offset can be given, SSD1306 panels too
+  head::SSD1306<96, 96, drv::orientation_0, head::SSD1306_SPI4, true, true, head::SSD1306_CTRL_SH1107, 0U, 127U, 0x10U> grove(nullptr);
+  io_stub::clear();
+  grove.init();
+  static const std::uint8_t grove_mux[4] = { 0xA8U, 0x5FU, 0xD3U, 0x10U };
+  CHECK_EQ(find_bytes(io_stub::written(), 40U, grove_mux, 4U), 1L);
+  // the SSD1306 with 90 degree: 64 x 128 screen on the 128 x 64 panel, the remap commands stay at their defaults
+  head::SSD1306<64, 128, drv::orientation_90, head::SSD1306_SPI4> upright(nullptr);
+  io_stub::clear();
+  upright.init();
+  static const std::uint8_t up_mux[8] = { 0xA8U, 0x3FU, 0xD3U, 0x00U, 0x40U, 0xA0U, 0xC0U, 0xDAU };
+  CHECK_EQ(find_bytes(io_stub::written(), 40U, up_mux, 8U), 1L);
+}
+
+
 TEST_CASE(heads_PCD8544)
 {
   io_stub::clear();

@@ -11,6 +11,7 @@
 #include "dc.h"
 #include "head/memory.h"
 #include "head/MIPI_DCS.h"
+#include "head/SSD1306.h"
 
 using namespace vic;
 
@@ -108,6 +109,76 @@ std::size_t differences(Head& h, const color::value_type* colors, std::size_t co
   }
   CHECK(inked > 100U);    // the scene is on the screen
   return errors;
+}
+
+
+///////////////////////////////////////////////////////////////////////////////
+// SSD1306 family: pages of 8 rows
+
+std::uint8_t g_pages[16][256];
+std::size_t  g_page, g_col, g_col0, g_col1, g_page0, g_page1;
+bool         g_horizontal;          // horizontal addressing mode (SSD1306), else page addressing mode
+
+void hook_ssd1306(io::handle_type, std::uint32_t option, const std::uint8_t* data, std::size_t length)
+{
+  if (option == 1U) {
+    for (std::size_t i = 0U; i < length; ++i) {
+      g_pages[g_page & 15U][g_col & 255U] = data[i];
+      ++g_col;
+      if (g_horizontal && (g_col > g_col1)) {
+        g_col  = g_col0;
+        g_page = (g_page >= g_page1) ? g_page0 : g_page + 1U;
+      }
+    }
+    return;
+  }
+  for (std::size_t i = 0U; i < length; ++i) {
+    const std::uint8_t c = data[i];
+    if (g_horizontal) {
+      if (c == 0x21U) { g_col0 = data[i + 1U]; g_col1 = data[i + 2U]; g_col = g_col0; i += 2U; }
+      else if (c == 0x22U) { g_page0 = data[i + 1U]; g_page1 = data[i + 2U]; g_page = g_page0; i += 2U; }
+      else if (c == 0x20U) { CHECK_EQ(data[i + 1U], 0x00U); ++i; }
+    }
+    else if ((c & 0xF0U) == 0xB0U) { g_page = c & 0x0FU; }
+    else if (c < 0x10U) { g_col = (g_col & 0xF0U) | c; }
+    else if (c < 0x20U) { g_col = (g_col & 0x0FU) | static_cast<std::size_t>((c & 0x0FU) << 4U); }
+  }
+}
+
+// the RAM byte at the address pointer, for the read-modify-write without framebuffer
+bool read_ssd1306(io::handle_type, std::uint32_t option, std::uint8_t* data, std::size_t& length)
+{
+  CHECK_EQ(option, 1U);
+  data[0] = g_pages[g_page & 15U][g_col & 255U];
+  length  = 1U;
+  return true;
+}
+
+template<std::uint16_t PX, std::uint16_t PY, head::SSD1306_controller_type C, std::uint8_t Offset, bool Framebuffer, drv::orientation_type O>
+void frame_ssd1306()
+{
+  static head::SSD1306<rotated(O) ? PY : PX, rotated(O) ? PX : PY, O, Framebuffer ? head::SSD1306_SPI4 : head::SSD1306_MEM, Framebuffer, true, C, Offset> oled(nullptr);
+  io_stub::clear();
+  oled.init();
+  std::memset(g_pages, 0xA5, sizeof(g_pages));
+  g_horizontal = (C == head::SSD1306_CTRL_SSD1306);
+  g_page = g_col = 0U;
+  io_stub::set_write_hook(hook_ssd1306);
+  io_stub::set_read_hook(read_ssd1306);
+  static const color::value_type colors[3] = { color::white, color::black, color::yellow };
+  // the controller mirrors 0m, 180 and 180m itself, the RAM is in the logical orientation then
+  static const bool hardware = (C != head::SSD1306_CTRL_SH1107) && !rotated(O);
+  const std::size_t errors = differences<PX, PY, O>(oled, colors, 3U,
+    [](color::value_type c) { return static_cast<std::uint32_t>(color::color_to_L1(c)); },
+    [](std::size_t x, std::size_t y) {
+      if (hardware) {
+        const panel_pos p = on_panel(O, PX, PY, x, y);    // its own inverse
+        x = p.x; y = p.y;
+      }
+      return (static_cast<unsigned>(g_pages[y >> 3U][x + Offset]) >> (y & 7U)) & 1U;
+    }, true);
+  CHECK_EQ(errors, 0U);
+  io_stub::clear();
 }
 
 
@@ -215,6 +286,27 @@ void frame_nv3007()
   __VA_ARGS__, drv::orientation_90>();   __VA_ARGS__, drv::orientation_90m>();  \
   __VA_ARGS__, drv::orientation_180>();  __VA_ARGS__, drv::orientation_180m>(); \
   __VA_ARGS__, drv::orientation_270>();  __VA_ARGS__, drv::orientation_270m>()
+
+
+TEST_CASE(heads_frame_SSD1306)
+{
+  ALL_ORIENTATIONS(frame_ssd1306<128, 64, head::SSD1306_CTRL_SSD1306, 0U, true);
+  ALL_ORIENTATIONS(frame_ssd1306<72, 40, head::SSD1306_CTRL_SSD1306, 28U, true);
+  ALL_ORIENTATIONS(frame_ssd1306<128, 64, head::SSD1306_CTRL_SH1106, 2U, true);
+  // without framebuffer
+  ALL_ORIENTATIONS(frame_ssd1306<128, 64, head::SSD1306_CTRL_SSD1306, 0U, false);
+  ALL_ORIENTATIONS(frame_ssd1306<128, 64, head::SSD1306_CTRL_SH1106, 2U, false);
+}
+
+
+TEST_CASE(heads_frame_SH1107)
+{
+  ALL_ORIENTATIONS(frame_ssd1306<64, 128, head::SSD1306_CTRL_SH1107, 0U, true);
+  ALL_ORIENTATIONS(frame_ssd1306<128, 128, head::SSD1306_CTRL_SH1107, 0U, true);
+  ALL_ORIENTATIONS(frame_ssd1306<80, 128, head::SSD1306_CTRL_SH1107, 0U, true);
+  ALL_ORIENTATIONS(frame_ssd1306<96, 96, head::SSD1306_CTRL_SH1107, 16U, true);
+  ALL_ORIENTATIONS(frame_ssd1306<64, 128, head::SSD1306_CTRL_SH1107, 0U, false);
+}
 
 
 TEST_CASE(heads_frame_NV3007)

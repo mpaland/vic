@@ -23,7 +23,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 //
-// \brief SSD1306 / SSD1309 / SH1106 head, monochrome OLED controller (128 x 64 typical)
+// \brief SSD1306 / SSD1309 / SH1106 / SH1107 head, monochrome OLED controller (128 x 64 typical)
 // The controller RAM is organized in pages of 8 vertical pixels. With the (default)
 // framebuffer the pixels are rendered in RAM and the whole buffer is sent with
 // present(), which is the fastest option on a serial bus; horizontal and vertical
@@ -41,6 +41,8 @@
 // 128 pixels at column 2, 64 x 48 SSD1306 panels at column 32) use Column_Offset.
 // The SH1106 has no horizontal addressing mode, every page is addressed and sent
 // separately (see doc/SSD1306.md).
+// The SH1107 (128 x 128, 64 x 128 panels) has the same pages, but its columns are the COM lines and its pages the
+// segments: the mux ratio and the display offset belong to the X axis (see doc/SH1107.md).
 //
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -51,7 +53,7 @@
 
 
 // defines the head name and version
-#define VIC_HEAD_SSD1306_VERSION   "SSD1306 head 1.00"
+#define VIC_HEAD_SSD1306_VERSION   "SSD1306 head 1.01"
 
 namespace vic {
 namespace head {
@@ -69,39 +71,59 @@ typedef enum tag_SSD1306_interface_type {
 typedef enum tag_SSD1306_controller_type {
   SSD1306_CTRL_SSD1306,   // SSD1306: 128 columns, horizontal addressing mode, charge pump 8Dh
   SSD1306_CTRL_SSD1309,   // SSD1309: like the SSD1306 without charge pump
-  SSD1306_CTRL_SH1106     // SH1106: 132 columns (128 pixel panels at column 2), page addressing only, charge pump ADh
+  SSD1306_CTRL_SH1106,    // SH1106: 132 columns (128 pixel panels at column 2), page addressing only, charge pump ADh
+  SSD1306_CTRL_SH1107     // SH1107: 128 x 128, page addressing, COM lines along the columns, charge pump ADh
 } SSD1306_controller_type;
 
 
 /**
  * SSD1306 display controller
+ * The screen size is the LOGICAL size and must match the orientation, e.g. the 64 x 128 panel of the 128 x 64 SH1107
+ * modules is 128 x 64 with orientation_90 or 270.
  * \param Screen_Size_X Screen width in pixel, 128 typical
- * \param Screen_Size_Y Screen height in pixel, 64 or 32 typical, must be a multiple of 8
- * \param Orientation Hardware orientation of the display (0, 0m, 180, 180m); orientation_0 is the datasheet default,
- *                    the reference drivers (Adafruit_SSD1306, u8g2) use segment remap + COM scan remap (A1h, C8h) as
- *                    their rotation 0, which is orientation_180 here
+ * \param Screen_Size_Y Screen height in pixel, 64 or 32 typical; the physical height must be a multiple of 8
+ * \param Orientation Orientation of the display; orientation_0 is the datasheet default, the reference drivers
+ *                    (Adafruit_SSD1306, u8g2) use segment remap + COM scan remap (A1h, C8h) as their rotation 0, which
+ *                    is orientation_180 here. 0, 0m, 180 and 180m are done by the controller, 90 and 270 (and all
+ *                    orientations of the SH1107) in software
  * \param Interface_Mode Interface mode
  * \param Framebuffer True to render into a RAM framebuffer which is sent with present() (recommended)
- * \param Charge_Pump True to enable the internal charge pump (SSD1306 8Dh 14h, SH1106 ADh 8Bh), false for an
+ * \param Charge_Pump True to enable the internal charge pump (SSD1306 8Dh 14h, SH1106 / SH1107 ADh 8Bh), false for an
  *                    external VCC supply; the SSD1309 has no charge pump
- * \param Controller SSD1306 (default), SSD1309 or SH1106
+ * \param Controller SSD1306 (default), SSD1309, SH1106 or SH1107
  * \param Column_Offset First RAM column of the panel: 2 for 128 pixel SH1106 panels (132 column RAM), 32 for 64 x 48 SSD1306 panels
  * \param Density Pixels per inch of the display, see drv::screen_density(). 127 is one pixel per 0.2 mm
+ * \param Display_Offset Display offset (D3h), the COM line of the first row (SH1107: of the first column), 60h for the
+ *                       64 x 128 and 68h for the 80 x 128 panels of the SH1107
  */
 template<std::uint16_t Screen_Size_X = 128U, std::uint16_t Screen_Size_Y = 64U,   // X, Y size, must match the orientation
-         drv::orientation_type Orientation = drv::orientation_0,                  // hardware orientation of the display
+         drv::orientation_type Orientation = drv::orientation_0,                  // orientation of the display
          SSD1306_interface_type Interface_Mode = SSD1306_I2C,                     // interface mode
          bool Framebuffer = true,                                                 // use framebuffer for fast rendering and pixel read
          bool Charge_Pump = true,                                                 // enable the internal charge pump, false for external VCC
          SSD1306_controller_type Controller = SSD1306_CTRL_SSD1306,               // controller variant
          std::uint8_t Column_Offset = (Controller == SSD1306_CTRL_SH1106) ? 2U : 0U,  // first RAM column of the panel
-         std::uint16_t Density = 127U                                             // pixels per inch of the panel, 127: one layout unit (0.2 mm) is one pixel
+         std::uint16_t Density = 127U,                                            // pixels per inch of the panel, 127: one layout unit (0.2 mm) is one pixel
+         std::uint8_t Display_Offset = (Controller != SSD1306_CTRL_SH1107) ? 0x00U :
+                                       ((((Orientation == drv::orientation_90)  || (Orientation == drv::orientation_270) ||
+                                          (Orientation == drv::orientation_90m) || (Orientation == drv::orientation_270m)) ? Screen_Size_Y : Screen_Size_X) == 64U) ? 0x60U :
+                                       ((((Orientation == drv::orientation_90)  || (Orientation == drv::orientation_270) ||
+                                          (Orientation == drv::orientation_90m) || (Orientation == drv::orientation_270m)) ? Screen_Size_Y : Screen_Size_X) == 80U) ? 0x68U : 0x00U
 >
 class SSD1306 final : public drv
 {
-  static_assert(Screen_Size_Y % 8U == 0U, "SSD1306: Screen_Size_Y must be a multiple of 8 (page height)");
-
   static const bool SH1106 = (Controller == SSD1306_CTRL_SH1106);
+  static const bool SH1107 = (Controller == SSD1306_CTRL_SH1107);
+
+  // physical panel
+  static const bool          ROTATED = (Orientation == orientation_90)  || (Orientation == orientation_270) ||
+                                       (Orientation == orientation_90m) || (Orientation == orientation_270m);
+  static const bool          SOFT    = ROTATED || SH1107;                         // orientation done in software
+  static const std::uint16_t PHYS_X  = ROTATED ? Screen_Size_Y : Screen_Size_X;   // columns
+  static const std::uint16_t PHYS_Y  = ROTATED ? Screen_Size_X : Screen_Size_Y;   // rows, 8 per page
+
+  static_assert(PHYS_Y % 8U == 0U, "SSD1306: the physical height must be a multiple of 8 (page height)");
+  static_assert(!SH1107 || ((PHYS_X + Column_Offset <= 128U) && (PHYS_Y <= 128U)), "SSD1306: the panel exceeds the 128 x 128 RAM of the SH1107");
 
   // I²C control byte
   // bit 7 : Co : Continuation bit - 0: all following bytes are data/commands (stream), 1: single command
@@ -138,27 +160,32 @@ class SSD1306 final : public drv
 
   // Charge Pump Commands
   static const std::uint8_t CMD_CHARGE_PUMP         = 0x8DU;    // charge pump setting (SSD1306)
-  static const std::uint8_t CMD_SH1106_DCDC         = 0xADU;    // DC-DC control mode set (SH1106), 8Ah off, 8Bh on
+  static const std::uint8_t CMD_SH1106_DCDC         = 0xADU;    // DC-DC control mode set (SH1106, SH1107), 8Ah off, 8Bh on
 
-  // page addressing commands (SH1106)
+  // SH1107
+  static const std::uint8_t CMD_SH1107_PAGE_MODE    = 0x20U;    // page addressing mode, without parameter
+  static const std::uint8_t CMD_SH1107_START_LINE   = 0xDCU;    // display start line (RAM column), 40h is not a command here
+
+  // page addressing commands (SH1106, SH1107)
   static const std::uint8_t CMD_COLUMN_LOW          = 0x00U;    // lower nibble of the column address
   static const std::uint8_t CMD_COLUMN_HIGH         = 0x10U;    // upper nibble of the column address
   static const std::uint8_t CMD_PAGE_START          = 0xB0U;    // page start address
 
   // IO buffer for SPI and I²C: 32 data/cmd bytes + one control byte as max
   static const std::size_t IO_BUFFER_SIZE = 33U;
-  static const std::size_t PAGES          = Screen_Size_Y / 8U;
-  static const std::size_t FB_SIZE        = Framebuffer ? PAGES * Screen_Size_X : 1U;
+  static const std::size_t PAGES          = PHYS_Y / 8U;
+  static const std::size_t FB_SIZE        = Framebuffer ? PAGES * PHYS_X : 1U;
 
   // vars
   const io::handle_type device_handle_;
   struct tag_framebuffer_type {
     std::uint8_t ctrl;              // control byte, needed for I²C data streams, so that ctrl and data are sent as one block
-    std::uint8_t data[FB_SIZE];     // page organized pixel data: data[page * Screen_Size_X + x], bit (y & 7)
+    std::uint8_t data[FB_SIZE];     // page organized pixel data (physical orientation): data[page * PHYS_X + x], bit (y & 7)
   } framebuffer_;
   std::uint8_t          io_buffer_[IO_BUFFER_SIZE];
   std::size_t           io_buffer_idx_;
   bool                  io_data_;     // true if the current sequence is a data sequence
+  std::uint16_t         dirty_;       // SH1107: pages which changed since the last present(), one bit per page
 
 public:
 
@@ -183,6 +210,7 @@ public:
     , device_handle_(device_handle)
     , io_buffer_idx_(0U)
     , io_data_(false)
+    , dirty_(0xFFFFU)
   {
     framebuffer_.ctrl = I2C_CONTROL_DATA_STREAM;
     for (std::size_t i = 0U; i < FB_SIZE; ++i) {
@@ -211,17 +239,22 @@ public:
     // display off
     write_cmd(CMD_DISPLAY_OFF);
 
-    // set mux ratio to the number of rows
-    write_cmd(CMD_MUX_RATIO, static_cast<std::uint8_t>(Screen_Size_Y - 1U));
+    // set mux ratio to the number of COM lines: the rows, the columns of the SH1107
+    write_cmd(CMD_MUX_RATIO, static_cast<std::uint8_t>((SH1107 ? PHYS_X : PHYS_Y) - 1U));
 
-    // set the display offset to 0
-    write_cmd(CMD_DISPLAY_OFFSET, 0x00U);
+    // set the display offset
+    write_cmd(CMD_DISPLAY_OFFSET, Display_Offset);
 
     // set the display start line to 0
-    write_cmd(CMD_DISPLAY_START_LINE);
+    if (SH1107) {
+      write_cmd(CMD_SH1107_START_LINE, 0x00U);
+    }
+    else {
+      write_cmd(CMD_DISPLAY_START_LINE);
+    }
 
     // orientation
-    switch (Orientation) {
+    switch (SOFT ? orientation_0 : Orientation) {
       case orientation_0 :
         write_cmd(CMD_SEGMENT_REMAP_OFF);   // x-axis: normal
         write_cmd(CMD_SCAN_DIR_REMAP_OFF);  // y-axis: normal
@@ -239,14 +272,15 @@ public:
         write_cmd(CMD_SCAN_DIR_REMAP_ON);   // y-axis: mirror
         break;
       default :
-        // 90 and 270 degree need a rotated framebuffer, not supported yet
         write_cmd(CMD_SEGMENT_REMAP_OFF);
         write_cmd(CMD_SCAN_DIR_REMAP_OFF);
         break;
     }
 
-    // set COM pin map: alternative configuration for 64 lines, sequential for 32 lines
-    write_cmd(CMD_COM_PIN_REMAP, Screen_Size_Y > 32U ? 0x12U : 0x02U);
+    // set COM pin map: alternative configuration for 64 lines, sequential for 32 lines (the SH1107 has none)
+    if (!SH1107) {
+      write_cmd(CMD_COM_PIN_REMAP, PHYS_Y > 32U ? 0x12U : 0x02U);
+    }
 
     // set default contrast
     write_cmd(CMD_CONTRAST, 0x7FU);
@@ -258,11 +292,11 @@ public:
     write_cmd(CMD_INVERSE_OFF);
 
     // default oscillator clock
-    write_cmd(CMD_DISPLAY_CLK_DIV, 0x80U);
+    write_cmd(CMD_DISPLAY_CLK_DIV, SH1107 ? 0x50U : 0x80U);
 
     // enable the charge pump (must be set before display on), the SSD1309 has none;
-    // the SH1106 powers up with its DC-DC on, it is switched off for an external VPP
-    if (SH1106) {
+    // the SH1106 and SH1107 power up with their DC-DC on, it is switched off for an external VPP
+    if (SH1106 || SH1107) {
       write_cmd(CMD_SH1106_DCDC, static_cast<std::uint8_t>(Charge_Pump ? 0x8BU : 0x8AU));
     }
     else if (Charge_Pump && (Controller != SSD1306_CTRL_SSD1309)) {
@@ -272,21 +306,29 @@ public:
     // set the precharge cycles to high cap type
     write_cmd(CMD_PRECHARGE_PERIOD, 0x22U);
 
-    // set the V_COMH deselect voltage to max
-    write_cmd(CMD_VCOMH_DESELECT, 0x30U);
+    // set the V_COMH deselect voltage to max (SH1107: 0.77 x VPP, its reset value)
+    write_cmd(CMD_VCOMH_DESELECT, SH1107 ? 0x35U : 0x30U);
 
-    // use horizontal addressing mode as default (the SH1106 has page addressing only)
-    if (!SH1106) {
+    // use horizontal addressing mode as default (the SH1106 has page addressing only, the SH1107 has no horizontal mode)
+    if (SH1107) {
+      write_cmd(CMD_SH1107_PAGE_MODE);
+    }
+    else if (!SH1106) {
       write_cmd(CMD_MEMORY_ADDR_MODE, 0x00U);
     }
 
-    // turn the display on
-    write_cmd(CMD_DISPLAY_ON);
+    // turn the display on, the SH1107 wants its RAM cleared before
+    if (!SH1107) {
+      write_cmd(CMD_DISPLAY_ON);
+    }
 
     write_end();
 
     cls();
     present();
+    if (SH1107) {
+      display_enable(true);
+    }
   }
 
 
@@ -311,8 +353,8 @@ public:
 
 
   /**
-   * Access the framebuffer (page organized), only meaningful with Framebuffer = true
-   * \return Pointer to PAGES * Screen_Size_X bytes
+   * Access the framebuffer (page organized, physical orientation), only meaningful with Framebuffer = true
+   * \return Pointer to PAGES * PHYS_X bytes
    */
   inline const std::uint8_t* framebuffer() const
   {
@@ -337,13 +379,14 @@ protected:
       for (std::size_t i = 0U; i < FB_SIZE; ++i) {
         framebuffer_.data[i] = fill;
       }
+      dirty_ = 0xFFFFU;
     }
     else {
       // stream the whole GDDRAM page by page
       for (std::uint8_t page = 0U; page < static_cast<std::uint8_t>(PAGES); ++page) {
-        set_address(0U, static_cast<std::uint8_t>(Screen_Size_X - 1U), page, page);
+        set_address(0U, static_cast<std::uint8_t>(PHYS_X - 1U), page, page);
         write_begin(true);
-        for (std::size_t i = 0U; i < Screen_Size_X; ++i) {
+        for (std::size_t i = 0U; i < PHYS_X; ++i) {
           write_cmd(fill);
         }
         write_end();
@@ -353,24 +396,28 @@ protected:
 
 
   /**
-   * Primitive rendering is done, copy the framebuffer to the display
+   * Primitive rendering is done, copy the framebuffer to the display (SH1107: the changed pages)
    */
   virtual void present()
   {
     if (Framebuffer) {
-      if (SH1106) {
+      if (SH1106 || SH1107) {
         // page addressing: every page is addressed and sent separately
         for (std::uint8_t page = 0U; page < static_cast<std::uint8_t>(PAGES); ++page) {
-          set_address(0U, static_cast<std::uint8_t>(Screen_Size_X - 1U), page, page);
+          if (SH1107 && !((static_cast<unsigned>(dirty_) >> page) & 1U)) {
+            continue;
+          }
+          set_address(0U, static_cast<std::uint8_t>(PHYS_X - 1U), page, page);
           write_begin(true);
-          for (std::size_t i = 0U; i < Screen_Size_X; ++i) {
-            write_cmd(framebuffer_.data[page * Screen_Size_X + i]);
+          for (std::size_t i = 0U; i < PHYS_X; ++i) {
+            write_cmd(framebuffer_.data[page * PHYS_X + i]);
           }
           write_end();
         }
+        dirty_ = 0U;
       }
       else {
-        set_address(0U, static_cast<std::uint8_t>(Screen_Size_X - 1U), 0U, static_cast<std::uint8_t>(PAGES - 1U));
+        set_address(0U, static_cast<std::uint8_t>(PHYS_X - 1U), 0U, static_cast<std::uint8_t>(PAGES - 1U));
         write_framebuffer();
       }
     }
@@ -389,11 +436,13 @@ protected:
       return;
     }
 
+    vertex = to_phys(vertex);
     const std::uint8_t page = static_cast<std::uint8_t>(vertex.y >> 3U);
     const std::uint8_t mask = static_cast<std::uint8_t>(0x01U << (static_cast<unsigned>(vertex.y) & 0x07U));
 
     if (Framebuffer) {
-      std::uint8_t& data = framebuffer_.data[page * Screen_Size_X + vertex.x];
+      mark_page(page);
+      std::uint8_t& data = framebuffer_.data[page * PHYS_X + vertex.x];
       data = static_cast<std::uint8_t>(color::color_to_L1(color) ? (data | mask) : (data & ~mask));
     }
     else {
@@ -418,10 +467,11 @@ protected:
       return color::none;
     }
 
+    vertex = to_phys(vertex);
     const std::uint8_t page = static_cast<std::uint8_t>(vertex.y >> 3U);
     std::uint8_t data = 0U;
     if (Framebuffer) {
-      data = framebuffer_.data[page * Screen_Size_X + vertex.x];
+      data = framebuffer_.data[page * PHYS_X + vertex.x];
     }
     else {
       set_address(static_cast<std::uint8_t>(vertex.x), static_cast<std::uint8_t>(vertex.x), page, page);
@@ -432,7 +482,7 @@ protected:
 
 
   /**
-   * Horizontal line, written directly into the framebuffer: one bit per column byte
+   * Horizontal line, written directly into the framebuffer
    */
   virtual void line_horz(vertex_type v0, vertex_type v1, color::value_type color)
   {
@@ -446,17 +496,18 @@ protected:
     }
     if (v0.x < 0) { v0.x = 0; }
     if (v1.x >= static_cast<std::int16_t>(Screen_Size_X)) { v1.x = static_cast<std::int16_t>(Screen_Size_X - 1U); }
-    const bool         on   = color::color_to_L1(color) != 0U;
-    const std::uint8_t mask = static_cast<std::uint8_t>(0x01U << (static_cast<unsigned>(v0.y) & 0x07U));
-    std::uint8_t* p = &framebuffer_.data[static_cast<std::size_t>(v0.y >> 3U) * Screen_Size_X + static_cast<std::size_t>(v0.x)];
-    for (std::int_fast16_t x = v0.x; x <= v1.x; ++x, ++p) {
-      *p = static_cast<std::uint8_t>(on ? (*p | mask) : (*p & ~mask));
+    v1.y = v0.y;
+    if (ROTATED) {
+      fill_column(to_phys(v0), to_phys(v1), color);
+    }
+    else {
+      fill_row(to_phys(v0), to_phys(v1), color);
     }
   }
 
 
   /**
-   * Vertical line, written directly into the framebuffer: partial first and last page byte, whole bytes in between
+   * Vertical line, written directly into the framebuffer
    */
   virtual void line_vert(vertex_type v0, vertex_type v1, color::value_type color)
   {
@@ -470,20 +521,74 @@ protected:
     }
     if (v0.y < 0) { v0.y = 0; }
     if (v1.y >= static_cast<std::int16_t>(Screen_Size_Y)) { v1.y = static_cast<std::int16_t>(Screen_Size_Y - 1U); }
+    v1.x = v0.x;
+    if (ROTATED) {
+      fill_row(to_phys(v0), to_phys(v1), color);
+    }
+    else {
+      fill_column(to_phys(v0), to_phys(v1), color);
+    }
+  }
+
+
+private:
+
+  /**
+   * A page of the framebuffer is changed
+   */
+  inline void mark_page(std::size_t page)
+  {
+    if (SH1107) {
+      dirty_ = static_cast<std::uint16_t>(dirty_ | (1U << page));
+    }
+  }
+
+
+  /**
+   * Run of pixels in one physical row (inside the panel): one bit per column byte
+   */
+  void fill_row(vertex_type v0, vertex_type v1, color::value_type color)
+  {
+    if (SOFT) {
+      util::min_max_swap(v0.x, v1.x);
+    }
+    const bool         on   = color::color_to_L1(color) != 0U;
+    const std::uint8_t mask = static_cast<std::uint8_t>(0x01U << (static_cast<unsigned>(v0.y) & 0x07U));
+    mark_page(static_cast<std::size_t>(v0.y >> 3U));
+    std::uint8_t* p = &framebuffer_.data[static_cast<std::size_t>(v0.y >> 3U) * PHYS_X + static_cast<std::size_t>(v0.x)];
+    for (std::int_fast16_t x = v0.x; x <= v1.x; ++x, ++p) {
+      *p = static_cast<std::uint8_t>(on ? (*p | mask) : (*p & ~mask));
+    }
+  }
+
+
+  /**
+   * Run of pixels in one physical column (inside the panel): partial first and last page byte, whole bytes in between
+   */
+  void fill_column(vertex_type v0, vertex_type v1, color::value_type color)
+  {
+    if (SOFT) {
+      util::min_max_swap(v0.y, v1.y);
+    }
     const bool         on     = color::color_to_L1(color) != 0U;
     const std::size_t  first  = static_cast<std::size_t>(v0.y >> 3U);
     const std::size_t  last   = static_cast<std::size_t>(v1.y >> 3U);
     const std::uint8_t mask_f = static_cast<std::uint8_t>(0xFFU << (static_cast<unsigned>(v0.y) & 0x07U));           // v0.y to the end of its page
     const std::uint8_t mask_l = static_cast<std::uint8_t>(0xFFU >> (7U - (static_cast<unsigned>(v1.y) & 0x07U)));    // start of its page to v1.y
-    std::uint8_t* p = &framebuffer_.data[first * Screen_Size_X + static_cast<std::size_t>(v0.x)];
+    if (SH1107) {
+      for (std::size_t page = first; page <= last; ++page) {
+        mark_page(page);
+      }
+    }
+    std::uint8_t* p = &framebuffer_.data[first * PHYS_X + static_cast<std::size_t>(v0.x)];
     if (first == last) {
       const std::uint8_t mask = static_cast<std::uint8_t>(mask_f & mask_l);
       *p = static_cast<std::uint8_t>(on ? (*p | mask) : (*p & ~mask));
       return;
     }
     *p = static_cast<std::uint8_t>(on ? (*p | mask_f) : (*p & ~mask_f));
-    p += Screen_Size_X;
-    for (std::size_t page = first + 1U; page < last; ++page, p += Screen_Size_X) {
+    p += PHYS_X;
+    for (std::size_t page = first + 1U; page < last; ++page, p += PHYS_X) {
       *p = on ? 0xFFU : 0x00U;
     }
     *p = static_cast<std::uint8_t>(on ? (*p | mask_l) : (*p & ~mask_l));
@@ -525,13 +630,35 @@ public:
 private:
 
   /**
-   * Set the GDDRAM address window (horizontal addressing mode) or the page and column (SH1106, page addressing),
+   * Map a logical screen vertex to the physical panel if the orientation is done in software, the 'm' orientations mirror
+   * the panel top/bottom after the rotation
+   */
+  static inline vertex_type to_phys(vertex_type v)
+  {
+    const std::int16_t mx = static_cast<std::int16_t>(PHYS_X - 1U);
+    const std::int16_t my = static_cast<std::int16_t>(PHYS_Y - 1U);
+    switch (SOFT ? Orientation : orientation_0) {
+      case orientation_0m   : return { v.x, static_cast<std::int16_t>(my - v.y) };
+      case orientation_180  : return { static_cast<std::int16_t>(mx - v.x), static_cast<std::int16_t>(my - v.y) };
+      case orientation_180m : return { static_cast<std::int16_t>(mx - v.x), v.y };
+      case orientation_90   : return { static_cast<std::int16_t>(mx - v.y), v.x };
+      case orientation_90m  : return { static_cast<std::int16_t>(mx - v.y), static_cast<std::int16_t>(my - v.x) };
+      case orientation_270  : return { v.y, static_cast<std::int16_t>(my - v.x) };
+      case orientation_270m : return { v.y, v.x };
+      case orientation_0 :
+      default               : return v;
+    }
+  }
+
+
+  /**
+   * Set the GDDRAM address window (horizontal addressing mode) or the page and column (SH1106 / SH1107, page addressing),
    * the columns are panel columns, the RAM column offset of the panel is added
    */
   void set_address(std::uint8_t col_start, std::uint8_t col_end, std::uint8_t page_start, std::uint8_t page_end)
   {
     write_begin(false);
-    if (SH1106) {
+    if (SH1106 || SH1107) {
       (void)col_end; (void)page_end;
       const std::uint8_t col = static_cast<std::uint8_t>(col_start + Column_Offset);
       write_cmd(static_cast<std::uint8_t>(CMD_PAGE_START  | (page_start & 0x0FU)));

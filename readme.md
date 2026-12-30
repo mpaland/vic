@@ -273,7 +273,7 @@ Available heads are:
 | `JD79667` | JD79667 black / white / yellow / red e-paper |
 | `MIPI_DCS` | MIPI DCS TFT controllers (ILI9341, ILI9342C / E, ILI9488, ST7735, ST7789, ST7796, GC9A01, GC9107, JD9853, NV3007 ...) |
 | `PCD8544` | Nokia 5110 / 3310 LCD |
-| `SSD1306` | SSD1306 / SSD1309 / SH1106 monochrome OLEDs |
+| `SSD1306` | SSD1306 / SSD1309 / SH1106 / SH1107 monochrome OLEDs |
 | `SSD1322` | SSD1322 4 bit grayscale OLEDs |
 | `SSD1331`, `SSD1351` | 96 x 64 and 128 x 128 RGB565 OLEDs |
 | `SSD1680` | SSD1680 / SSD1681 e-paper |

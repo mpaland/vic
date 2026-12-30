@@ -19,6 +19,7 @@ namespace {
   std::size_t   g_read_size    = 0U;
   std::uint32_t g_read_option  = 0xFFFFFFFFUL;   // any
   io_stub::write_hook_type g_write_hook = nullptr;
+  io_stub::read_hook_type  g_read_hook  = nullptr;
 }
 
 
@@ -41,6 +42,7 @@ void clear()
   g_read_size    = 0U;
   g_read_option  = 0xFFFFFFFFUL;
   g_write_hook   = nullptr;
+  g_read_hook    = nullptr;
 }
 
 
@@ -54,6 +56,13 @@ void set_write_hook(write_hook_type hook)
 {
   g_write_hook = hook;
 }
+
+
+void set_read_hook(read_hook_type hook)
+{
+  g_read_hook = hook;
+}
+
 
 void set_read_data(const std::uint8_t* data, std::size_t length)
 {
@@ -109,8 +118,11 @@ bool read(handle_type device_handle,
           std::uint8_t* data_in, std::size_t& data_in_length,
           std::uint32_t timeout)
 {
-  (void)device_handle; (void)timeout;
+  (void)timeout;
   ++g_read_calls;
+  if (g_read_hook) {
+    return g_read_hook(device_handle, option, data_in, data_in_length);
+  }
   if ((g_read_option != 0xFFFFFFFFUL) && (option != g_read_option)) {
     data_in_length = 0U;
     return false;

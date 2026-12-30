@@ -37,6 +37,10 @@ void set_read_option(std::uint32_t option);
 typedef void (*write_hook_type)(vic::io::handle_type device_handle, std::uint32_t option, const std::uint8_t* data_out, std::size_t data_out_length);
 void set_write_hook(write_hook_type hook);
 
+// a function that answers every io::read() call instead of the read data (reset by clear())
+typedef bool (*read_hook_type)(vic::io::handle_type device_handle, std::uint32_t option, std::uint8_t* data_in, std::size_t& data_in_length);
+void set_read_hook(read_hook_type hook);
+
 } // namespace io_stub
 
 #endif  // _VIC_TEST_IO_STUB_H_
