@@ -427,6 +427,9 @@ class MIPI_DCS final : public drv
   static const std::size_t STREAM_PIXELS = 256U;
   static const std::size_t PIXEL_BYTES   = Color_18bit ? 3U : 2U;
 
+  // a palette up to this size is converted at once by blit_palette(), two bytes per color on the stack
+  static const std::size_t PALETTE_COLORS = 64U;
+
   // the ST7735 / ST7789 read the GRAM in the 18 bit pixel format only, an RGB565 head switches 3Ah for the read
   static const bool READ_COLMOD_18BIT = !Color_18bit && ((Controller == MIPI_DCS_ST7735) || (Controller == MIPI_DCS_ST7789));
   static const bool IS_NV3007 = (Controller == MIPI_DCS_NV3007) || (Controller == MIPI_DCS_NV3007_165);
@@ -725,9 +728,56 @@ protected:
     const color::value_type* row = pixels + skip_y * stride + skip_x;
     stream_begin();
     for (std::int16_t y = r.top; y < r.bottom; ++y, row += stride) {
-      const color::value_type* p = row;
-      for (std::int16_t x = r.left; x < r.right; ++x, ++p) {
-        stream_pixel(*p);
+      stream_row(row, static_cast<std::size_t>(r.width()));
+    }
+    stream_end();
+    advance(static_cast<std::size_t>(r.width()) * static_cast<std::size_t>(r.height()));
+  }
+
+
+  /**
+   * Write a block of pixels which are numbers of colors: one address window and a pixel stream
+   */
+  virtual void blit_palette(const rect_type& rect, const std::uint8_t* pixels, std::size_t stride, const color::value_type* palette, std::size_t colors)
+  {
+    rect_type r = rect;
+    std::size_t skip_x = 0U, skip_y = 0U;
+    if (r.left < 0) { skip_x = static_cast<std::size_t>(-r.left); r.left = 0; }
+    if (r.top  < 0) { skip_y = static_cast<std::size_t>(-r.top);  r.top  = 0; }
+    if (!clip(r)) {
+      return;
+    }
+    // the colors in the format of the display, so a pixel is only looked up
+    std::uint16_t table[PALETTE_COLORS];
+    const bool    ready = !Color_18bit && (colors <= PALETTE_COLORS);
+    for (std::size_t i = 0U; ready && (i < colors); ++i) {
+      table[i] = color::color_to_RGB565(palette[i]);
+    }
+    set_window(r.left, static_cast<std::int16_t>(r.right - 1), r.top, static_cast<std::int16_t>(r.bottom - 1));
+    const std::uint8_t* row = pixels + skip_y * stride + skip_x;
+    stream_begin();
+    for (std::int16_t y = r.top; y < r.bottom; ++y, row += stride) {
+      const std::uint8_t* p = row;
+      for (std::int16_t x = r.left; x < r.right; ) {
+        if (!ready) {
+          stream_pixel(palette[*p++]);
+          ++x;
+          continue;
+        }
+        const std::size_t left = static_cast<std::size_t>(r.right - x);
+        const std::size_t room = (STREAM_PIXELS * PIXEL_BYTES - stream_idx_) / PIXEL_BYTES;
+        const std::size_t n    = (left < room) ? left : room;
+        std::uint8_t*     d    = &stream_[stream_idx_];
+        for (const std::uint8_t* const end = p + n; p != end; d += 2) {
+          const std::uint16_t pixel = table[*p++];
+          d[0] = static_cast<std::uint8_t>(pixel >> 8U);
+          d[1] = static_cast<std::uint8_t>(pixel);
+        }
+        x = static_cast<std::int16_t>(x + static_cast<std::int16_t>(n));
+        stream_idx_ += n * PIXEL_BYTES;
+        if (n == room) {
+          stream_end();
+        }
       }
     }
     stream_end();
@@ -970,6 +1020,34 @@ private:
     }
     if (stream_idx_ >= STREAM_PIXELS * PIXEL_BYTES) {
       stream_end();
+    }
+  }
+
+  // pixels in a row, without a call per pixel in a build for size
+  void stream_row(const color::value_type* pixels, std::size_t count)
+  {
+    while (count != 0U) {
+      const std::size_t room = (STREAM_PIXELS * PIXEL_BYTES - stream_idx_) / PIXEL_BYTES;
+      const std::size_t n    = (count < room) ? count : room;
+      std::uint8_t*     d    = &stream_[stream_idx_];
+      for (std::size_t i = n; i != 0U; --i) {
+        const color::value_type color = *pixels++;
+        if (Color_18bit) {
+          *d++ = static_cast<std::uint8_t>(color::get_red(color)   & 0xFCU);
+          *d++ = static_cast<std::uint8_t>(color::get_green(color) & 0xFCU);
+          *d++ = static_cast<std::uint8_t>(color::get_blue(color)  & 0xFCU);
+        }
+        else {
+          const std::uint16_t pixel = color::color_to_RGB565(color);
+          *d++ = static_cast<std::uint8_t>(pixel >> 8U);
+          *d++ = static_cast<std::uint8_t>(pixel);
+        }
+      }
+      count       -= n;
+      stream_idx_ += n * PIXEL_BYTES;
+      if (n == room) {
+        stream_end();
+      }
     }
   }
 

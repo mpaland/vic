@@ -408,6 +408,37 @@ public:
 
 
   /**
+   * Write a block of pixels which are numbers of colors, a byte per pixel, e.g. a picture with few colors in a quarter of the RAM
+   * Without an active shader and with alpha blending disabled the block is handed to the head in one piece, otherwise every
+   * pixel takes the shader pipe
+   * \param rect Destination rect, right and bottom are outside the rect
+   * \param pixels Pixel block, row major, first pixel is the left/top pixel of rect
+   * \param stride Distance between two rows in pixels, normally rect.width()
+   * \param palette The colors in ARGB format
+   * \param colors Number of colors in the palette
+   */
+  void blit_palette(const rect_type& rect, const std::uint8_t* pixels, std::size_t stride, const color::value_type* palette, std::size_t colors)
+  {
+    if ((rect.right <= rect.left) || (rect.bottom <= rect.top)) {
+      return;
+    }
+    if (!shader_is_active() && !shader_output_.alpha_blending_is_enabled()) {
+      head_.blit_palette(rect, pixels, stride, palette, colors);
+    }
+    else {
+      shader::base* const pipe = shader_pipe();
+      for (std::int16_t y = rect.top; y < rect.bottom; ++y, pixels += stride) {
+        const std::uint8_t* p = pixels;
+        for (std::int16_t x = rect.left; x < rect.right; ++x) {
+          pipe->pixel_set({ x, y }, palette[*p++]);
+        }
+      }
+    }
+    present();
+  }
+
+
+  /**
    * Move display area
    * \param source Source rect
    * \param destination Destination top/left vertex

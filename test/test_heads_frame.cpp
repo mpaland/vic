@@ -540,6 +540,42 @@ void frame_nv3007()
   const color::value_type block[6] = { color::red, color::green, color::blue, color::white, color::red, color::green };
   d.blit({ -1, 60, 2, 62 }, block, 3U);
   d.line_vert({ 20, 30 }, { 20, 33 });
+  // numbers of colors: the same as the colors, clipped at the left edge, and longer than the buffer of the head
+  static std::uint8_t      numbers[40U * 20U];
+  static color::value_type plain[40U * 20U];
+  for (std::size_t i = 0U; i < sizeof(numbers); ++i) {
+    numbers[i] = static_cast<std::uint8_t>((i * 7U + i / 40U) % 6U);
+    plain[i]   = block[numbers[i]];
+  }
+  d.blit({ -3, 80, 35, 100 }, plain, 40U);
+  static std::uint16_t before[428][168];
+  std::memcpy(before, g_nv, sizeof(before));
+  d.box({ 0, 80, 35, 100 });
+  CHECK(std::memcmp(before, g_nv, sizeof(before)) != 0);
+  d.alpha_blending_enable(false);
+  d.blit_palette({ -3, 80, 35, 100 }, numbers, 40U, block, 6U);
+  CHECK(std::memcmp(before, g_nv, sizeof(before)) == 0);
+  d.box({ 0, 80, 35, 100 });
+  d.alpha_blending_enable(true);
+  d.blit_palette({ -3, 80, 35, 100 }, numbers, 40U, block, 6U);       // pixel by pixel
+  CHECK(std::memcmp(before, g_nv, sizeof(before)) == 0);
+  d.box({ 0, 80, 35, 100 });
+  d.alpha_blending_enable(false);
+  color::value_type many[200] = { color::none };                  // a palette too large to be converted at once
+  for (std::size_t i = 0U; i < 6U; ++i) { many[i] = block[i]; }
+  d.blit_palette({ -3, 80, 35, 100 }, numbers, 40U, many, 200U);
+  CHECK(std::memcmp(before, g_nv, sizeof(before)) == 0);
+  static head::memory<64, 24> mem;                                // the default of the base class
+  dc dm(mem);
+  dm.alpha_blending_enable(false);
+  dm.blit_palette({ -3, 2, 37, 22 }, numbers, 40U, block, 6U);
+  std::size_t other = 0U;
+  for (std::int16_t y = 0; y < 20; ++y) {
+    for (std::int16_t x = 0; x < 37; ++x) {
+      other += (dm.pixel_get({ x, static_cast<std::int16_t>(y + 2) }) != plain[static_cast<std::size_t>(y * 40 + x + 3)]) ? 1U : 0U;
+    }
+  }
+  CHECK_EQ(other, 0U);
   // no memory read, also with an io layer which could read
   static const std::uint8_t any[3] = { 0x80U, 0x80U, 0x80U };
   io_stub::set_read_data(any, 3U);

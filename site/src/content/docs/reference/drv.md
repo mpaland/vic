@@ -353,6 +353,24 @@ the block to the screen and calls `pixel_set()` for every pixel.
 | `pixels` | Pixel block in ARGB format, row major, the first pixel is the left/top pixel of `rect` |
 | `stride` | Distance between two rows in pixels |
 
+### `blit_palette()`
+
+```cpp
+virtual void blit_palette(const rect_type& rect, const std::uint8_t* pixels, std::size_t stride,
+                          const color::value_type* palette, std::size_t colors);
+```
+
+Writes a block of pixels which are numbers of colors, a byte per pixel. The fallback looks the colors up and calls
+`blit()` for pieces of a row. The `MIPI_DCS` head overrides it: one address window and a pixel stream.
+
+| Parameter | Description |
+|---|---|
+| `rect` | Destination rect on the screen, right/bottom exclusive |
+| `pixels` | Color numbers, row major, the first one is the left/top pixel of `rect` |
+| `stride` | Distance between two rows in pixels |
+| `palette` | The colors in ARGB format |
+| `colors` | Number of colors in the palette |
+
 ### `line_horz()`
 
 ```cpp

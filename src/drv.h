@@ -241,6 +241,35 @@ protected:
 
 
   /**
+   * Write a block of pixels which are numbers of colors, a byte per pixel
+   * The default looks the colors up and uses blit() in pieces of a row. A head with an autoincrementing GRAM window can
+   * override it and stream the block with one address setup.
+   * \param rect Destination rect on the screen, right and bottom are outside the rect
+   * \param pixels Pixel block, row major, first pixel is the left/top pixel of rect
+   * \param stride Distance between two rows in pixels, normally rect.width()
+   * \param palette The colors in ARGB format
+   * \param colors Number of colors in the palette
+   */
+  virtual void blit_palette(const rect_type& rect, const std::uint8_t* pixels, std::size_t stride, const color::value_type* palette, std::size_t colors)
+  {
+    (void)colors;
+    color::value_type line[32];
+    for (std::int16_t y = rect.top; y < rect.bottom; ++y, pixels += stride) {
+      const std::uint8_t* p = pixels;
+      for (std::int16_t x = rect.left; x < rect.right; ) {
+        const std::int16_t n = ((rect.right - x) > 32) ? static_cast<std::int16_t>(32) : static_cast<std::int16_t>(rect.right - x);
+        for (std::int16_t i = 0; i < n; ++i) {
+          line[i] = palette[*p++];
+        }
+        const rect_type r = { x, y, static_cast<std::int16_t>(x + n), static_cast<std::int16_t>(y + 1) };
+        blit(r, line, static_cast<std::size_t>(n));
+        x = static_cast<std::int16_t>(x + n);
+      }
+    }
+  }
+
+
+  /**
    * Write a block of pixels which is stored in a display format (raw bit block transfer)
    * This is the fast path of a framebuffer: a head whose display takes the pixels in this format streams the
    * block with one address setup and without the conversion of every pixel to ARGB and back.

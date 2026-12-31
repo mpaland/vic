@@ -120,6 +120,7 @@ order of benefit:
 | `line_vert(v0, v1, color)` | a one column window or a line command |
 | `box(rect, color)` | a window fill or a rectangle command; right and bottom of `rect` are outside |
 | `blit(rect, pixels, stride)` | an address window: clip the rect to the screen, set the window once and stream the converted pixels; used by the `framebuffer` head and for bitmaps |
+| `blit_palette(rect, pixels, stride, palette, colors)` | as for `blit()`, if converting the few colors once is worth it; the fallback uses `blit()` |
 | `move(source, destination)` | a copy command; the fallback needs `pixel_get()` |
 | `present()` | the head renders into a RAM buffer: send the buffer (or its changed part) here |
 

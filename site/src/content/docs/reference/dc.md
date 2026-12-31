@@ -409,6 +409,26 @@ of the head in one piece, otherwise every pixel takes the shader pipe. Presents.
 | `pixels` | Pixel block in ARGB format, row major, the first pixel is the left/top pixel of `rect` |
 | `stride` | Distance between two rows in pixels, normally `rect.width()` |
 
+### `blit_palette()`
+
+```cpp
+void blit_palette(const rect_type& rect, const std::uint8_t* pixels, std::size_t stride,
+                  const color::value_type* palette, std::size_t colors);
+```
+
+Like `blit()`, but every pixel is a byte, the number of its color in `palette`. A picture with few colors takes a quarter
+of the RAM, and a head with a native hook looks the pixels up in its own color format. Without an active shader and with
+alpha blending disabled the block is handed to the native `blit_palette()` of the head in one piece, otherwise every pixel
+takes the shader pipe. Presents.
+
+| Parameter | Description |
+|---|---|
+| `rect` | Destination rect, right/bottom exclusive |
+| `pixels` | Color numbers, row major, the first one is the left/top pixel of `rect` |
+| `stride` | Distance between two rows in pixels, normally `rect.width()` |
+| `palette` | The colors in ARGB format |
+| `colors` | Number of colors in the palette, up to 256 |
+
 ### `move()`
 
 ```cpp
