@@ -39,11 +39,25 @@
 
 
 // defines the head name and version
-#define VIC_HEAD_WINDOWS_VERSION   "Windows head 4.11"
+#define VIC_HEAD_WINDOWS_VERSION   "Windows head 4.12"
 
 
 namespace vic {
 namespace head {
+
+
+/**
+ * Window procedure of the heads: the close button (or Alt+F4) ends the program, like the SDL and X11 heads do.
+ * It runs in the window thread while the threads of the application go on, so the process is ended without
+ * destroying the static objects (std::exit()), which are still in use then.
+ */
+inline LRESULT CALLBACK windows_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+  if (msg == WM_CLOSE) {
+    ::ExitProcess(0U);
+  }
+  return ::DefWindowProcA(hwnd, msg, wparam, lparam);
+}
 
 
 /**
@@ -280,7 +294,7 @@ private:
     WNDCLASSEXA wc = { };
     wc.cbSize = sizeof(WNDCLASSEXA);
     wc.style = CS_HREDRAW | CS_VREDRAW;
-    wc.lpfnWndProc = ::DefWindowProcA;
+    wc.lpfnWndProc = &windows_proc;
     wc.cbClsExtra = 0;
     wc.cbWndExtra = 0;
     wc.hInstance = hInstance;
@@ -298,14 +312,14 @@ private:
     rect.top    = 0;
     rect.right  = d->viewport_width()  * d->zoom_x_;
     rect.bottom = d->viewport_height() * d->zoom_y_;
-    ::AdjustWindowRect(&rect, WS_POPUP | WS_CAPTION, FALSE);
+    ::AdjustWindowRect(&rect, WS_POPUP | WS_CAPTION | WS_SYSMENU, FALSE);
 
     // finally create and display the window
     d->hwnd_ = ::CreateWindowExA(
       0,
       className,
       d->caption_.c_str(),
-      WS_POPUP | WS_CAPTION,
+      WS_POPUP | WS_CAPTION | WS_SYSMENU,
       CW_USEDEFAULT, CW_USEDEFAULT,
       ::abs(rect.left) + ::abs(rect.right),
       ::abs(rect.top)  + ::abs(rect.bottom),
@@ -572,7 +586,7 @@ private:
     WNDCLASSEXA wc = { };
     wc.cbSize = sizeof(WNDCLASSEXA);
     wc.style = CS_HREDRAW | CS_VREDRAW;
-    wc.lpfnWndProc = ::DefWindowProcA;
+    wc.lpfnWndProc = &windows_proc;
     wc.cbClsExtra = 0;
     wc.cbWndExtra = 0;
     wc.hInstance = hInstance;
@@ -589,7 +603,7 @@ private:
       0,
       className,
       d->caption_.c_str(),
-      WS_POPUP | WS_CAPTION,
+      WS_POPUP | WS_CAPTION | WS_SYSMENU,
       CW_USEDEFAULT, CW_USEDEFAULT,
       1,
       1,
@@ -614,7 +628,7 @@ private:
     rect.top    = 0;
     rect.right  = d->window_size_x_;
     rect.bottom = d->window_size_y_;
-    ::AdjustWindowRect(&rect, WS_POPUP | WS_CAPTION, FALSE);
+    ::AdjustWindowRect(&rect, WS_POPUP | WS_CAPTION | WS_SYSMENU, FALSE);
     ::SetWindowPos(d->hwnd_, HWND_TOP, d->window_x_, d->window_y_, rect.right - rect.left, rect.bottom - rect.top, SWP_SHOWWINDOW);
 
     // create a bitmap in zoomed screen size for all drawing

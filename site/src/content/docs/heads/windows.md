@@ -9,6 +9,8 @@ The `windows` head emulates a graphic display in a Win32 window, `windows_text` 
 used to develop the application on the PC and run the vic demos on Windows; the pixels are zoomed so that small
 displays are readable. They need no `io::init()`, `io::write()` or `io::read()`, only `io::delay()`.
 
+The close button of the window (or Alt+F4) ends the program with `ExitProcess()`. Static objects are not destroyed then.
+
 ```cpp
 #include "head/Windows.h"
 ```
