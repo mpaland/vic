@@ -1,5 +1,33 @@
 # Changelog
 
+## [3.1.0](https://github.com/mpaland/vic/compare/v3.0.0...v3.1.0) (2027-01-01)
+
+
+### Features
+
+* **drv:** Added blit_palette(), pixels as numbers of colors, native in the MIPI DCS head, with test and docs ([3f2454b](https://github.com/mpaland/vic/commit/3f2454b65c3a77679f9a2cd821ac9ebeaca107d4))
+* **drv:** Added set_offset(), the screen offset (hardware scrolling), to all heads which support it, with test and docs ([efe3fa8](https://github.com/mpaland/vic/commit/efe3fa820a345c5ae711c16201ac18c9bd7e073d))
+* **head:** Added support for the GC9107 to the MIPI DCS head, with test and docs ([5027dab](https://github.com/mpaland/vic/commit/5027dab3f76bdc8e32b46008018ea45ff9fdf2bf))
+* **head:** Added support for the NV3007 to the MIPI DCS head, with test and docs ([8ca8281](https://github.com/mpaland/vic/commit/8ca82818859bfb553d23eaa8fe03509ad37dae73))
+* **head:** Added support for the SH1107 and the 90 / 270 degree orientations to the SSD1306 head, with test and docs ([a81fd5a](https://github.com/mpaland/vic/commit/a81fd5a7da9f20f9b7a07c1e516c1f319908fb7b))
+* **head:** Added support for the SSD1683 and SSD1677 to the SSD1680 head, with test and docs ([e29b8d2](https://github.com/mpaland/vic/commit/e29b8d2adf36bc05eb68b8cb46f493fbbf9f2da6))
+* **head:** Added the AMOLED head, CO5300 / SH8601 / RM67162 / RM690B0 with QSPI, with test and docs ([141bdfe](https://github.com/mpaland/vic/commit/141bdfec945770431f1da9b520de180d4431e945))
+* **head:** Added the burnin_guard head, burn-in protection for OLEDs with pixel shift, dimming in stages and wear map, with test, demo and docs ([a574442](https://github.com/mpaland/vic/commit/a574442942c2e910170d77c4b64785cd80a53cc2))
+* **head:** Added the close button to the Windows heads, it (or Alt+F4) ends the program, with docs ([d19c8e3](https://github.com/mpaland/vic/commit/d19c8e3c2c79aea93131e4fdbfb2de7a88acc030))
+* **head:** Added the SSD1327 head, 128 x 128 OLED with 16 gray levels, with test and docs ([6239eca](https://github.com/mpaland/vic/commit/6239eca5ee3b136cbe5788164b77b6b523989607))
+* **head:** Added the UC8151 head, UC8151 / UC8176 / UC8179 / UC8253 e-paper, with test and docs ([ee894aa](https://github.com/mpaland/vic/commit/ee894aa13f55f4e111a7c9472c0f45cd88884fb1))
+* **vicpic:** Added smooth scaling up, an enlarged image is mixed from its four neighbour pixels through the existing smooth path, with test and docs ([753fe73](https://github.com/mpaland/vic/commit/753fe733f9c8e862fea7019b9bbde94ce13ef305))
+
+
+### Bug Fixes
+
+* **head:** A command ends the memory write of the MIPI DCS and SSD1351 heads, the next pixel was lost ([76ad9dd](https://github.com/mpaland/vic/commit/76ad9dd1adcbdc6ad2adb1c4a4d451b4e8c6b5fc))
+
+
+### Documentation
+
+* **font:** Corrected the flash sizes of the fonts, added the missing demos to the readme ([5fea290](https://github.com/mpaland/vic/commit/5fea29076fbc2c2b86f2e1cdaefbf2a3f2d48bcf))
+
 ## [3.0.0](https://github.com/mpaland/vic/compare/v2.7.0...v3.0.0) (2026-12-28)
 
 
